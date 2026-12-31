@@ -23,7 +23,7 @@ s = s.split("\n").map((line) => {
   if (!c.fee || IGNORE.has(c.name) || /title only|inferred/i.test(c.note)) return line;
   const own = !OTHERS.test(c.source ?? "") && !/third.party/i.test(c.note);
   if (own) real++; else better++;
-  return line.replace(/fee: \d+/, `fee: ${Math.round(c.fee)}`).replace("est: true", `est: ${!own}`);
+  return line.replace(/fee: \d+/, `fee: ${Math.round(c.fee)}`).replace(/est: true(, rough: true)?/, `est: ${!own}`);
 }).filter((line) => line !== null).join("\n");
 fs.writeFileSync(FILE, s);
 console.log(`${real} real prices, ${better} better estimates, ${guest} now marked resort guests only, ${(s.match(/est: true/g) ?? []).length} still estimates${gone.length ? `, took out ${gone.join(", ")} (private)` : ""}`);

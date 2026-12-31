@@ -6,6 +6,8 @@ export type TripCourse = {
   fee: number;
   /** Rough guess, not checked against a published rate yet. */
   est: boolean;
+  /** No price we trust yet, so the fee is a guess from similar courses nearby. */
+  rough?: boolean;
   /** Requires a stay at the resort. */
   guest: boolean;
   /** 1-5, how far people fly for it. Used where there's no national rank. */

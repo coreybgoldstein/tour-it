@@ -16,9 +16,10 @@ import css from "./groupTrip.module.css";
 
 export function Rounds({ courses }: { courses: TripCourse[] }) {
   return (
-    <ul className={css.rounds}>
-      {courses.map((c) => <li key={c.id}><span>{c.url || !c.id.startsWith("w:") ? <a href={c.url ?? `/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a> : c.name}</span><span>{about(c.fee)}</span></li>)}
+    <><ul className={css.rounds}>
+      {courses.map((c) => <li key={c.id}><span>{c.url || !c.id.startsWith("w:") ? <a href={c.url ?? `/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a> : c.name}</span><span>{c.rough && <small>Rough guess</small>}{about(c.fee)}</span></li>)}
     </ul>
+    {courses.some((c) => c.rough) && <p className={css.roughNote}>Rough guess means we don&apos;t have a price we trust yet. It&apos;s based on similar courses nearby, and we&apos;re still digging.</p>}</>
   );
 }
 

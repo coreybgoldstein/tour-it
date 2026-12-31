@@ -1,0 +1,305 @@
+{
+"rtj-magnolia-grove": {
+"id": "4f684e81-8b03-4991-92a7-afa13f3a89ef",
+"lat": 30.738,
+"lng": -88.199
+},
+"rtj-lakewood-club": {
+"id": "6ff4d897-9071-4b3e-a3f2-34121fc0c162",
+"lat": 30.485,
+"lng": -87.918
+},
+"kiva-dunes": {
+"id": "21b878e4-7a33-426c-83ca-7fce6c102fba",
+"lat": 30.235,
+"lng": -87.895
+},
+"hot-springs-country-club": {
+"id": "93d03e3f-19d7-4541-92f7-6dfbb55fdf64",
+"lat": 34.479,
+"lng": -93.035,
+"pic": "course-images/hot-springs-country-club--cover.jpg"
+},
+"isabella-golf-course": {
+"id": "73056e31-7112-47e3-8c8a-405661f421bc",
+"lat": 34.631,
+"lng": -92.864
+},
+"dairy-creek-golf-course": {
+"id": "40128d47-77c5-4ad4-afcd-848c06f589ef",
+"lat": 35.337,
+"lng": -120.732
+},
+"hunter-ranch-golf-course": {
+"id": "226f856b-cfff-4e39-b784-2dfdb8a52817",
+"lat": 35.649,
+"lng": -120.621
+},
+"monarch-dunes-golf-club": {
+"id": "5b559522-01b3-4578-aa75-53699c6048b8",
+"lat": 35.033,
+"lng": -120.553
+},
+"commonground-golf-course": {
+"id": "e25ccd8e-1884-4630-b758-2fc726282f29",
+"lat": 39.714,
+"lng": -104.874,
+"pic": "course-images/commonground-golf-course--cover.jpg"
+},
+"fossil-trace-golf-club": {
+"id": "6b71df7e-4959-48d7-80db-d0021a2f257e",
+"lat": 39.741,
+"lng": -105.211
+},
+"murphy-creek-golf-course": {
+"id": "1c7cf6d9-fed9-4970-92d2-a5d084cebafd",
+"lat": 39.684,
+"lng": -104.708
+},
+"patty-jewett-golf-course": {
+"id": "c836e70f-2ad6-4e40-97ff-91ef4e42232b",
+"lat": 38.859,
+"lng": -104.802
+},
+"the-broadmoor-east-course": {
+"id": "43ec89ca-9f9a-47a8-936f-84f956c8f330",
+"lat": 38.782,
+"lng": -104.849,
+"pic": "course-images/43ec89ca-9f9a-47a8-936f-84f956c8f330-cover.jpg"
+},
+"the-ridge-at-castle-pines-north": {
+"id": "336ef938-51d6-4e56-8913-c090aff088ad",
+"lat": 39.471,
+"lng": -104.906
+},
+"sandestin-baytowne": {
+"id": "37e39612-ed0d-455e-8ee8-fc83b6186f42",
+"lat": 30.383,
+"lng": -86.324,
+"pic": "course-images/baytowne-golf-club--cover.jpg"
+},
+"sandestin-raven": {
+"id": "84e1042d-8b83-47a8-a812-43669ba2baaa",
+"lat": 30.392,
+"lng": -86.315
+},
+"eagle-lakes": {
+"id": "d32ff059-25a6-4795-aa9a-9ceb3315f192",
+"lat": 26.011,
+"lng": -81.628
+},
+"lely-mustang": {
+"id": "be7734ab-c037-46d9-98c8-64df8f095209",
+"lat": 26.08,
+"lng": -81.709
+},
+"tiburon-gold": {
+"id": "8857a978-1990-4585-a350-8a249115fde7",
+"lat": 26.25,
+"lng": -81.77,
+"pic": "covers/8857a978-1990-4585-a350-8a249115fde7/1780616601989.jpeg"
+},
+"mccall-golf-club": {
+"id": "13ed6e19-c83b-434b-ad48-2394a6b4daf6",
+"lat": 44.917,
+"lng": -116.08
+},
+"teton-springs-golf-club": {
+"id": "a2834d0c-5bee-4557-8a35-599c8849daee",
+"lat": 43.577,
+"lng": -111.11
+},
+"sun-valley-trail-creek": {
+"id": "bc916bc7-dd25-4f4c-9ab0-80f82face97b",
+"lat": 43.704,
+"lng": -114.345
+},
+"white-clouds-golf-course": {
+"id": "8dfd4317-f4f4-428a-97d4-2a46df78a3f5",
+"lat": 43.702,
+"lng": -114.355
+},
+"belgrade-lakes": {
+"id": "d60c5a3f-6b09-481d-9b99-568f1eb3d8ef",
+"lat": 44.515,
+"lng": -69.879,
+"pic": "course-images/belgrade-lakes-golf-club--cover.jpg"
+},
+"boothbay-harbor": {
+"id": "bce65c8b-c23f-489a-bac9-ffcc08cd5190",
+"lat": 43.876,
+"lng": -69.623
+},
+"cape-arundel": {
+"id": "59796389-831d-4f23-aee4-b7d51335a34d",
+"lat": 43.373,
+"lng": -70.48,
+"pic": "course-images/cape-arundel-golf-club--cover.jpg"
+},
+"great-chebeague": {
+"id": "a71a4c84-9cf3-4a2b-9783-8f6bafaa8390",
+"lat": 43.751,
+"lng": -70.105
+},
+"eagle-bend-golf-club": {
+"id": "257b4ec4-5174-4f8b-8110-11daddb112b5",
+"lat": 48.076,
+"lng": -114.106,
+"pic": "course-images/eagle-bend-golf-club--cover.jpg"
+},
+"whitefish-lake-golf-club": {
+"id": "25ff9613-1e0a-431c-88f1-60b62d05ecd8",
+"lat": 48.416,
+"lng": -114.363
+},
+"cree-meadows-golf-course": {
+"id": "2a52a679-dfa6-4f6b-a876-f4288ebf3c36",
+"lat": 33.339,
+"lng": -105.671
+},
+"inn-of-the-mountain-gods-golf-course": {
+"id": "c64415cc-3362-4234-a667-b4da76825e39",
+"lat": 33.296,
+"lng": -105.7
+},
+"the-links-at-sierra-blanca": {
+"id": "6108b5d8-54e7-4ad0-8b67-9ff4e1370642",
+"lat": 33.358,
+"lng": -105.663
+},
+"bailey-ranch-golf-club": {
+"id": "f86e8ab4-4607-4e82-a26c-1a54c8436c2a",
+"lat": 36.281,
+"lng": -95.862
+},
+"cherokee-hills-golf-club": {
+"id": "cd8e7182-c5b0-465f-8411-4e14daa14d99",
+"lat": 36.168,
+"lng": -95.768
+},
+"lafortune-park-golf-course": {
+"id": "d98022da-a14e-45a9-92e8-e226ac243088",
+"lat": 36.083,
+"lng": -95.918
+},
+"shangri-la-golf-club": {
+"id": "cb52d5d5-6f6c-42be-bb07-9c6fd0071f48",
+"lat": 36.569,
+"lng": -94.844
+},
+"woodloch-springs": {
+"id": "876916b2-1bd0-49af-9473-84aff340988e",
+"lat": 41.492,
+"lng": -75.109
+},
+"mount-airy": {
+"id": "89e223ee-7cd7-4fca-9ad0-61b919f08474",
+"lat": 41.112,
+"lng": -75.319
+},
+"shawnee-inn": {
+"id": "eebc5f60-399f-4d2b-94e0-cb386c47399a",
+"lat": 41.002,
+"lng": -75.119
+},
+"skytop": {
+"id": "5b682728-11e6-4d8e-a011-835980d834cd",
+"lat": 41.224,
+"lng": -75.239
+},
+"elkhorn-ridge-golf-club": {
+"id": "dc30e369-0689-427d-b500-b3850e8b3224",
+"lat": 44.48,
+"lng": -103.729
+},
+"bear-trace-cumberland": {
+"id": "31305755-9ae6-4665-b2bc-0236278e6c01",
+"lat": 35.891,
+"lng": -85.007
+},
+"gaylord-springs": {
+"id": "ab5197f9-ab6e-496f-82bf-2dd03b6cf1c0",
+"lat": 36.22,
+"lng": -86.68
+},
+"heatherhurst-brae": {
+"id": "308db072-559d-4a18-99a8-90a7b90e6c94",
+"lat": 36.037,
+"lng": -84.884
+},
+"hermitage-presidents": {
+"id": "3b749cc7-5088-444a-bc4c-678c704a99e3",
+"lat": 36.228,
+"lng": -86.642
+},
+"sweetens-cove": {
+"id": "029fd16a-52c2-4502-bff8-a389e3c47e7e",
+"lat": 35.053,
+"lng": -85.723,
+"pic": "course-images/sweetens-cove-golf-club--cover.jpg"
+},
+"sewanee": {
+"id": "2828072a-d5e3-4491-9b66-f4ff4ce52849",
+"lat": 35.213,
+"lng": -85.913
+},
+"horseshoe-bay-apple-rock": {
+"id": "1e57dd31-815e-47b1-b119-8634960a2b17",
+"lat": 30.546,
+"lng": -98.402
+},
+"horseshoe-bay-ram-rock": {
+"id": "e9dac03a-f87f-4c37-bf38-3b5faab6ed55",
+"lat": 30.539,
+"lng": -98.403
+},
+"horseshoe-bay-slick-rock": {
+"id": "11a05161-0270-4354-bc27-f2c173391ca6",
+"lat": 30.54,
+"lng": -98.369
+},
+"omni-barton-creek-fazio-foothills": {
+"id": "e3ac25e3-2d62-4d93-aa14-20a7d02af12b",
+"lat": 30.293,
+"lng": -97.86
+},
+"omni-barton-creek-coore-crenshaw": {
+"id": "a280b7b8-aeb8-4aba-a0e1-552dd857bc80",
+"lat": 30.284,
+"lng": -97.855
+},
+"blackhorse-golf-club": {
+"id": "e2b9973a-eb66-424f-a722-0514958c28c3",
+"lat": 29.956,
+"lng": -95.708
+},
+"cowboys-golf-club": {
+"id": "e7d8259a-56f8-4e95-b113-dee13ea570a3",
+"lat": 32.968,
+"lng": -97.049,
+"pic": "course-images/e7d8259a-56f8-4e95-b113-dee13ea570a3-cover.jpg"
+},
+"fields-ranch-east": {
+"id": "0e1af11a-86ea-4a27-a231-190916ba01b0",
+"lat": 33.207,
+"lng": -96.85,
+"pic": "covers/0e1af11a-86ea-4a27-a231-190916ba01b0/1777512606413.jpeg"
+},
+"fields-ranch-west": {
+"id": "4fe6e532-78ae-41b4-b8ee-1bbb4846f26b",
+"lat": 33.207,
+"lng": -96.863,
+"pic": "course-images/4fe6e532-78ae-41b4-b8ee-1bbb4846f26b-cover.jpg"
+},
+"memorial-park-golf-course": {
+"id": "e12f7f0b-ce61-4227-b590-ec90788e731e",
+"lat": 29.764,
+"lng": -95.428,
+"pic": "course-images/e12f7f0b-ce61-4227-b590-ec90788e731e-cover.jpg"
+},
+"wildcat-golf-club": {
+"id": "c32c395b-2270-4a49-98a3-3157814707d9",
+"lat": 29.657,
+"lng": -95.419
+}
+}

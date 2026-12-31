@@ -1,8 +1,11 @@
 // Turns the course research in research/courses into trip areas the planner can
 // use. Run: node src/scripts/build-trip-areas.mjs
-// An area only makes it in with 3 or more open courses that have a price and a
-// location. Prices from anywhere but the course's own site stay marked as
-// estimates. Nothing here touches the database.
+// An area needs 3 or more bookable courses. Prices from anywhere but the
+// course's own site stay marked as estimates (est). When we have no price we can
+// stand behind, the course goes in with a rough guess (rough), and lands on
+// research/courses/needs-price.csv so we know what to dig into next.
+// Courses with no source at all stay out: we can't say visitors can play them.
+// Nothing here touches the database.
 import fs from "fs";
 
 const DIR = "research/courses/", OUT = "src/lib/group-trip/";
@@ -27,12 +30,14 @@ const PLACE = {
 const EUROPE = { FR: "France", IT: "Italy", GR: "Greece", NL: "Netherlands", SE: "Sweden", DK: "Denmark", IS: "Iceland", BE: "Belgium", DE: "Germany", AT: "Austria", CH: "Switzerland", CZ: "Czechia", BG: "Bulgaria", CY: "Cyprus", TR: "Turkey", FI: "Finland" };
 for (const [k, v] of Object.entries(EUROPE)) PLACE[k] = ["EU", v, EU];
 /** State Department says don't go (Sinaloa) or reconsider (Sonora, Baja California), checked December 2026. */
-const SKIP_AREAS = new Set(["mazatlan", "puerto-penasco", "tijuana-ensenada", /* needs a flight between islands */ "madeira"]);
+const SKIP_AREAS = new Set(["mazatlan", "puerto-penasco", "tijuana-ensenada", /* needs a flight between islands */ "madeira",
+  // Home areas already covered in destinations.ts and moreDestinations.ts.
+  "rtj-montgomery-opelika", "rtj-birmingham", "golden-isles", "albuquerque-santa-fe", "chambers-bay-puget-sound"]);
 const KNOW = { "puerto-vallarta-nayarit": "Everyone needs a passport. The State Department says to reconsider travel to Jalisco, so read its latest advisory first.", "st-andrews": "The Old Course isn't guaranteed. Tee times come from a ballot or a package. Everyone needs a passport and a UK travel permit, called an ETA." };
 /** Shoulder seasons the research left out: these places play well in fall and winter too. */
 const SEASON = { "vilamoura-quinta-do-lago": [9, 6], "lagos-portimao": [9, 6], "eastern-algarve": [9, 6], "comporta-troia": [9, 6], "lisbon-cascais-sintra": [3, 11], belek: [9, 5], "costa-navarino": [3, 11], "lake-garda": [4, 10], bermuda: [4, 11], mallorca: [9, 6], "girona-costa-brava": [3, 11], marbella: [9, 6], sotogrande: [9, 6], "cabot-cape-breton": [6, 10] };
 /** Left out on purpose, checked December 2026: no visitor times left in 2027, closed, or members and guests only. */
-const LEAVE_OUT = new Set(["royal-birkdale-golf-club", "royal-liverpool-golf-club", "european-club", "san-lorenzo", "cabo-del-sol-cove-club", "apes-hill", "palmas-flamboyan", "palmas-palm", "dorado-beach-east", "dorado-beach-pineapple", "el-bosque-club-de-golf", "santa-maria", "troia"]);
+const LEAVE_OUT = new Set(["royal-birkdale-golf-club", "royal-liverpool-golf-club", "european-club", "san-lorenzo", "cabo-del-sol-cove-club", "apes-hill", "palmas-flamboyan", "palmas-palm", "dorado-beach-east", "dorado-beach-pineapple", "el-bosque-club-de-golf", "santa-maria", "troia", "tpc-treviso-bay", "hibiscus", "valencia-naples", "turtle-bay-fazio-course", "aguirre", "rio-bayamon"]);
 const NOW_CALLED = { "cabo-del-sol-desert": "Cabo del Sol Golf Course", "grand-coral": "Gran Coyote Golf Riviera Maya", "golf-du-medoc-chateaux": "Cabot Bordeaux, Châteaux", "golf-du-medoc-vignes": "Cabot Bordeaux, Vignes" };
 /** Hurricane country. */
 const STORMS = new Set(["DO", "PR", "JM", "BB", "BS", "BM", "MX", "TC", "AG"]);
@@ -48,6 +53,8 @@ const AIR = {
   LBA: [53.866, -1.661, 1, "Leeds"], EMA: [52.831, -1.328, 1, "East Midlands"], NCL: [55.038, -1.692, 1, "Newcastle"], BOH: [50.78, -1.842, 1, "Bournemouth"], BHX: [52.454, -1.748, 1, "Birmingham"],
   FNC: [32.698, -16.775, 1, "Madeira"], RAK: [31.607, -8.036, 1, "Marrakech"], AGA: [30.325, -9.413, 1, "Agadir"], LPA: [27.932, -15.387, 1, "Gran Canaria"], MAD: [40.472, -3.561, 0, "Madrid"], BIO: [43.301, -2.911, 1, "Bilbao"], REU: [41.147, 1.167, 1, "Reus"],
   NCE: [43.658, 7.216, 0, "Nice"], MRS: [43.436, 5.215, 1, "Marseille"], FLR: [43.81, 11.205, 1, "Florence"], VAR: [43.232, 27.825, 1, "Varna"], PRG: [50.101, 14.26, 1, "Prague"], EIN: [51.45, 5.374, 1, "Eindhoven"],
+  EXT: [50.734, -3.414, 1, "Exeter"], SOU: [50.95, -1.357, 1, "Southampton"], PFO: [34.718, 32.486, 1, "Paphos"], BRU: [50.901, 4.484, 0, "Brussels"], ARN: [59.652, 17.919, 0, "Stockholm"], INN: [47.26, 11.344, 1, "Innsbruck"], GVA: [46.238, 6.109, 0, "Geneva"], BER: [52.367, 13.503, 0, "Berlin"], HAM: [53.63, 9.988, 1, "Hamburg"], HEL: [60.317, 24.963, 0, "Helsinki"],
+  LEI: [36.844, -2.37, 1, "Almeria"], FUE: [28.453, -13.864, 1, "Fuerteventura"], SDR: [43.427, -3.82, 1, "Santander"], OVD: [43.564, -6.035, 1, "Asturias"], LCG: [43.302, -8.377, 1, "A Coruna"], VGO: [42.232, -8.627, 1, "Vigo"], BEB: [57.481, -7.363, 1, "Benbecula"],
   LPL: [53.334, -2.85, 1, "Liverpool"], LHR: [51.47, -0.454, 0, "London Heathrow"], LGW: [51.148, -0.19, 0, "London Gatwick"], MAN: [53.354, -2.275, 0, "Manchester"], BRS: [51.383, -2.719, 1, "Bristol"], NQY: [50.441, -4.995, 1, "Newquay"], CWL: [51.397, -3.343, 1, "Cardiff"], NWI: [52.676, 1.283, 1, "Norwich"],
   FAO: [37.014, -7.966, 1, "Faro"], LIS: [38.781, -9.136, 0, "Lisbon"], OPO: [41.248, -8.681, 0, "Porto"], AGP: [36.675, -4.499, 0, "Malaga"], PMI: [39.552, 2.739, 1, "Palma"], GRO: [41.901, 2.761, 1, "Girona"], BCN: [41.297, 2.078, 0, "Barcelona"], ALC: [38.282, -0.558, 1, "Alicante"], RMU: [37.803, -1.125, 1, "Murcia"], TFS: [28.045, -16.573, 1, "Tenerife"], XRY: [36.745, -6.06, 1, "Jerez"], VLC: [39.489, -0.482, 1, "Valencia"],
   AYT: [36.899, 30.801, 1, "Antalya"], KLX: [37.068, 22.026, 1, "Kalamata"], BIQ: [43.468, -1.531, 1, "Biarritz"], AMS: [52.309, 4.764, 0, "Amsterdam"], CPH: [55.618, 12.656, 0, "Copenhagen"], KEF: [63.985, -22.606, 0, "Reykjavik"], CDG: [49.01, 2.548, 0, "Paris"], BOD: [44.828, -0.716, 1, "Bordeaux"], VRN: [45.396, 10.889, 1, "Verona"], LIL: [50.562, 3.089, 1, "Lille"],
@@ -65,44 +72,95 @@ const fullName = (c) => {
   const name = clean(c.name), home = clean(c.facility).split(/ \(|, /)[0], words = plain(home).split(" ").filter((w) => w.length > 2 && !COMMON.has(w));
   return !home || !words.length || words.some((w) => plain(name).includes(w)) ? name : `${home}, ${name}`;
 };
-const areas = [], skipped = [], air = new Set();
+const TOWNS = read(`${DIR}towns/towns.json`), PAGES = read(`${DIR}towns/us-pages.json`);
+const US_AREA = { Texas: "TX", Montana: "MT", Colorado: "CO", Wyoming: "WY", Idaho: "ID", Oklahoma: "OK", Arkansas: "AR", "New Mexico": "NM", "South Dakota": "SD", California: "CA", Washington: "WA", Hawaii: "HI" };
+const HOME_AIRPORTS = new Set([...fs.readFileSync(`${OUT}airports.ts`, "utf8").matchAll(/^  ([A-Z]{3}): \[/gm)].map((m) => m[1]));
+const flies = (code) => !!AIR[code] || HOME_AIR.has(code) || HOME_AIRPORTS.has(code);
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+const rad = Math.PI / 180, miles = (a, b, c, d) => 3959 * Math.acos(Math.min(1, Math.sin(a * rad) * Math.sin(c * rad) + Math.cos(a * rad) * Math.cos(c * rad) * Math.cos((b - d) * rad)));
+const THIS_YEAR = 2026;
+
+/** Areas we already put together by hand. */
+const AT_HOME = new Set(["destinations.ts", "moreDestinations.ts"].flatMap((f) => [...fs.readFileSync(OUT + f, "utf8").matchAll(/slug: "([^"]+)"/g)].map((m) => m[1])));
+
+// 1. Read everything, and work out the best price we have for each course.
+const regions = [], everyone = [];
 for (const file of fs.readdirSync(DIR).filter((f) => /^[a-z-]+\.json$/.test(f)).sort()) {
   const one = read(DIR + file), rounds = ["prices", "prices3"].map((d) => read(`${DIR}${d}/${file}`)).filter(Boolean);
-  if (!one) continue;
   one.courses.push(...rounds.flatMap((r) => r.newCourses ?? []));
   // Later rounds win, unless they came back empty.
   const best = new Map();
   for (const c of rounds.flatMap((r) => r.courses ?? [])) { const old = best.get(c.key); best.set(c.key, old?.fee && !c.fee && c.open !== "no" ? { ...old, open: c.open } : { ...old, ...c, lat: c.lat || old?.lat, lng: c.lng || old?.lng }); }
-  const two = { courses: [...best.values()], areas: rounds.flatMap((r) => r.newAreas ?? []) };
-  const priced = new Map((two?.courses ?? []).map((c) => [c.key, c]));
-  const all = new Map(one.courses.map((c) => [c.key, c]));
-  const list = [...one.areas, ...(two?.areas ?? [])];
-  for (const a of list) {
-    if (a.country === "US" || SKIP_AREAS.has(a.slug)) continue; // US areas use courses from our own database.
-    const p = PLACE[a.country], extra = (two?.courses ?? []).filter((c) => c.area === a.slug).map((c) => c.key);
-    const courses = [...new Set([...a.courses, ...extra])].flatMap((k) => {
-      const c = all.get(k), q = priced.get(k);
-      if (!c || LEAVE_OUT.has(k) || q?.open === "no" || c.access === "private" || (c.holes ?? 18) < 9) return [];
-      // A second-round price wins. If that round looked and found nothing, the first one isn't good enough.
-      // Anything older than 2023 is too stale to plan on.
-      const from = q?.fee ? q : !q && c.fee && c.sources?.length && !c.sources.every((u) => u.includes("golfforkings")) ? c : null, rate = USD[from?.currency];
-      const lat = q?.lat || c.lat, lng = q?.lng || c.lng;
-      if (!from || !rate || !lat || !lng || (from.feeYear && from.feeYear < 2023)) return [];
-      const fee = near(from.fee * rate);
-      if (fee < 15 || fee > 1800) return [];
-      return [{ id: `w:${k}`, name: fullName(c), rank: null, stars: Math.min(5, Math.max(1, c.standout || 2)), lat: +lat.toFixed(3), lng: +lng.toFixed(3), fee, est: !q?.official, guest: !!c.guestOnly, ...(/^https:\/\//.test(c.website ?? "") ? { url: c.website } : {}) }];
-    }).sort((x, y) => y.stars - x.stars || y.fee - x.fee).slice(0, 8);
-    if (!p || !(AIR[a.airport] || HOME_AIR.has(a.airport)) || courses.length < 3) { if (p) skipped.push(`${a.slug} (${courses.length}${AIR[a.airport] || HOME_AIR.has(a.airport) ? "" : ", no airport"})`); continue; }
-    if (AIR[a.airport]) air.add(a.airport);
-    areas.push({ slug: a.slug, name: clean(a.name), area: clean(a.area || a.name).split(/[/,]/)[0].trim(), state: p[0], lodging: Math.min(4, Math.max(1, a.lodging || 3)), season: SEASON[a.slug] ?? a.season, stay: clean(a.stay), airport: a.airport, airportMin: a.airportMin, tags: a.tags.filter((t) => TAGS.has(t)).slice(0, 5), courses, abroad: { country: p[1], know: KNOW[a.slug] ?? p[2], ...(STORMS.has(p[0]) ? { storms: true } : {}) } });
+  const all = new Map();
+  for (const c of one.courses) {
+    const k = c.key, q = best.get(k), page = PAGES[k], place = c.country === "US" ? "US" : PLACE[c.country]?.[0];
+    if (!place || LEAVE_OUT.has(k) || q?.open === "no" || c.access === "private" || (c.holes ?? 18) < 9) continue;
+    if (!c.sources?.length && !q?.feeSource && !page) continue;
+    const lat = page?.lat ?? (q?.lat || c.lat || TOWNS[k]?.[0]), lng = page?.lng ?? (q?.lng || c.lng || TOWNS[k]?.[1]);
+    if (!lat || !lng) continue;
+    // A second-round price wins. If that round looked and found nothing, the first one isn't good enough
+    // to stand on, and neither is anything older than 2023. Both still beat a guess.
+    const usd = (x) => (x?.fee && USD[x.currency] ? x.fee * USD[x.currency] : 0), sane = (n) => n >= 15 && n <= 1800;
+    const from = q?.fee ? q : !q && c.fee && c.sources?.length && !c.sources.every((u) => u.includes("golfforkings")) ? c : null;
+    const solid = from && sane(usd(from)) && !(from.feeYear && from.feeYear < 2023) ? usd(from) : 0;
+    const weak = [q, c].find((x) => sane(usd(x)));
+    const grown = weak ? usd(weak) * 1.06 ** Math.max(0, THIS_YEAR - (weak.feeYear || THIS_YEAR)) : 0;
+    const item = { k, c, q, page, place, lat, lng, stars: Math.min(5, Math.max(1, c.standout || 2)), short: (c.holes ?? 18) < 18, solid, weak: solid ? 0 : grown };
+    all.set(k, item); everyone.push(item);
   }
+  regions.push({ list: [...one.areas, ...rounds.flatMap((r) => r.newAreas ?? [])].filter((a) => !SKIP_AREAS.has(a.slug) && !AT_HOME.has(a.slug)), all, tagged: rounds.flatMap((r) => r.courses ?? []) });
+}
+
+// 2. A rough guess: what courses this good cost in that country, pulled toward what the neighbors charge.
+const PART = { US: "us", CAN: "us", DO: "sun", PR: "sun", JM: "sun", BB: "sun", BM: "sun", BS: "sun", CW: "sun", AW: "sun", TC: "sun", AG: "sun", MX: "sun", CR: "sun", PA: "sun", SCT: "uk", IRL: "uk", ENG: "uk", WAL: "uk", PT: "eu", ES: "eu", EU: "eu" };
+function guess(x, near = []) {
+  const pool = (test) => everyone.filter((y) => y !== x && y.solid && !y.short && y.stars === x.stars && test(y)).map((y) => y.solid);
+  const here = pool((y) => y.place === x.place), wide = here.length >= 4 ? here : pool((y) => PART[y.place] === PART[x.place]);
+  const typical = median(wide.length ? wide : pool(() => true));
+  const next = near.filter((y) => y !== x && y.solid && !y.short && Math.abs(y.stars - x.stars) <= 1).map((y) => y.solid);
+  return (next.length >= 2 ? typical * 0.55 + median(next) * 0.45 : typical) * (x.short ? 0.6 : 1);
+}
+
+// 3. Build the areas.
+const areas = [], skipped = [], air = new Set(), used = new Set(), todo = [];
+const drafts = regions.flatMap(({ list, all, tagged }) => list.flatMap((a) => {
+  const p = a.country === "US" ? [US_AREA[a.area] ?? a.area] : PLACE[a.country];
+  if (!p) return [];
+  const has = [...new Set([...a.courses, ...tagged.filter((c) => c.area === a.slug).map((c) => c.key)])].flatMap((k) => all.get(k) ?? []);
+  return [{ a, p, has }];
+}));
+const taken = new Set(drafts.flatMap((d) => d.has));
+// Courses that weren't in anyone's area join the closest one within half an hour or so.
+for (const x of everyone) {
+  if (taken.has(x)) continue;
+  const to = drafts.filter((d) => d.p[0] === x.place && d.has.length >= 2 && flies(d.a.airport)).map((d) => ({ d, m: miles(x.lat, x.lng, median(d.has.map((y) => y.lat)), median(d.has.map((y) => y.lng))) })).sort((m, n) => m.m - n.m)[0];
+  if (to && to.m <= 25) { to.d.has.push(x); taken.add(x); }
+}
+for (const { a, p, has } of drafts) {
+  const courses = has.map((x) => {
+    const rough = !x.solid, fee = near(x.solid || Math.max(x.short ? 25 : 40, x.weak || guess(x, has)));
+    return { x, id: x.page?.id ?? `w:${x.k}`, name: fullName(x.c), rank: null, stars: x.stars, lat: +x.lat.toFixed(3), lng: +x.lng.toFixed(3), fee, est: rough || !x.q?.official, ...(rough ? { rough: true } : {}), guest: !!x.c.guestOnly, ...(!x.page && /^https:\/\//.test(x.c.website ?? "") ? { url: x.c.website } : {}) };
+  }).sort((m, n) => n.stars - m.stars || +!!m.rough - +!!n.rough || n.fee - m.fee).slice(0, 40);
+  if (!flies(a.airport) || courses.length < 3) { skipped.push(`${a.slug} (${courses.length}${flies(a.airport) ? "" : `, no airport ${a.airport}`})`); continue; }
+  if (AIR[a.airport]) air.add(a.airport);
+  for (const c of courses) { used.add(c.x); if (c.rough) todo.push([a.slug, c.name, c.x.c.country, c.fee, c.x.weak ? "old or unconfirmed price" : "guess from similar courses", c.x.c.website ?? "", c.stars]); }
+  const abroad = a.country === "US" ? {} : { abroad: { country: p[1], know: KNOW[a.slug] ?? p[2], ...(STORMS.has(p[0]) ? { storms: true } : {}) } };
+  areas.push({ slug: a.slug, name: clean(a.name), area: clean(a.area || a.name).split(/[/,]/)[0].trim(), state: p[0], lodging: Math.min(4, Math.max(1, a.lodging || 3)), season: SEASON[a.slug] ?? a.season, stay: clean(a.stay), airport: a.airport, airportMin: a.airportMin, tags: a.tags.filter((t) => TAGS.has(t)).slice(0, 5), courses: courses.map((c) => ({ ...c, x: undefined })), ...abroad });
 }
 const dupes = areas.map((a) => a.slug).filter((s, i, xs) => xs.indexOf(s) !== i);
 if (dupes.length) throw new Error(`Same area twice: ${dupes}`);
 const js = (o) => JSON.stringify(o);
-fs.writeFileSync(`${OUT}worldDestinations.ts`, `import type { Destination } from "./types";\n\n// Made by src/scripts/build-trip-areas.mjs from research/courses. Don't edit by hand.\n// Fees are peak-season ballparks in USD. est: true means the price didn't come from the course's own site.\nexport const WORLD_DESTINATIONS: Destination[] = [\n${areas.map((a) => { const { courses, ...rest } = a; return `  { ...${js(rest)}, courses: [\n${courses.map((c) => `    ${js(c)},`).join("\n")}\n  ] },`; }).join("\n")}\n];\n`.replace(/"season":\[(\d+),(\d+)\]/g, '"season":[$1,$2]'));
+const cell = (v) => `"${String(v).replaceAll('"', '""')}"`;
+fs.writeFileSync(`${DIR}needs-price.csv`, [["area", "course", "country", "our rough price (USD)", "where the guess came from", "website", "stars"], ...todo.sort((m, n) => n[6] - m[6] || (m[0] < n[0] ? -1 : 1))].map((row) => row.map(cell).join(",")).join("\n") + "\n");
+fs.writeFileSync(`${OUT}worldDestinations.ts`, `import type { Destination } from "./types";\n\n// Made by src/scripts/build-trip-areas.mjs from research/courses. Don't edit by hand.\n// Fees are peak-season ballparks in USD. est: true means the price didn't come from the course's own site. rough: true means we're guessing.\nexport const WORLD_DESTINATIONS: Destination[] = [\n${areas.map((a) => { const { courses, ...rest } = a; return `  { ...${js(rest)}, courses: [\n${courses.map((c) => `    ${js(c)},`).join("\n")}\n  ] },`; }).join("\n")}\n];\n`.replace(/"season":\[(\d+),(\d+)\]/g, '"season":[$1,$2]'));
 fs.writeFileSync(`${OUT}worldAirports.ts`, `// Made by src/scripts/build-trip-areas.mjs. [lat, lng, needs a connection, city]\nexport const WORLD_AIRPORTS: Record<string, readonly [number, number, 0 | 1, string]> = {\n${[...air].sort().map((k) => `  ${k}: ${js(AIR[k])},`).join("\n")}\n};\n`);
 fs.writeFileSync(`${OUT}worldTags.ts`, `// Made by src/scripts/build-trip-areas.mjs. Tags only, so the browser doesn't load every course.\nexport const WORLD_TAGS: Record<string, string[]> = {\n${areas.map((a) => `  ${js(a.slug)}: ${js(a.tags)},`).join("\n")}\n};\n`);
-console.log(`${areas.length} areas, ${areas.reduce((s, a) => s + a.courses.length, 0)} courses, ${areas.flatMap((a) => a.courses).filter((c) => c.est).length} estimated fees`);
-console.log("in:", areas.map((a) => `${a.slug} ${a.courses.length}`).join(", "));
+const flat = areas.flatMap((a) => a.courses), rough = flat.filter((c) => c.rough);
+console.log(`${areas.length} areas (${areas.filter((a) => a.abroad).length} abroad), ${new Set(flat.map((c) => c.id)).size} courses, ${rough.length} rough prices, ${flat.filter((c) => !c.est).length} from the course itself`);
+// How good is a guess? Hide each price we do know, guess it, and compare.
+const off = drafts.flatMap(({ has }) => has.filter((x) => x.solid && !x.short).map((x) => Math.abs(guess(x, has) - x.solid) / x.solid)).sort((m, n) => m - n);
+console.log(`Guesses miss by ${Math.round(median(off) * 100)}% on a typical course, ${Math.round(off[Math.floor(off.length * 0.8)] * 100)}% or less on 8 in 10`);
+console.log("new or changed:", areas.map((a) => `${a.slug} ${a.courses.length}`).join(", "));
 console.log("skipped:", skipped.join(", "));
+const left = everyone.filter((x) => !used.has(x) && x.place !== "US");
+console.log(`${left.length} abroad with nowhere to go:`, left.map((x) => `${x.k} ${x.c.country}`).join(", "));
