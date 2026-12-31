@@ -62,7 +62,7 @@ export default function QuoteForm({ token }: { token: string }) {
           <div><dt>Where</dt><dd>{b.where}<small>{b.area}</small></dd></div>
           <div><dt>When</dt><dd>{b.dates}<small>{b.nights} nights</small></dd></div>
           <div><dt>Who</dt><dd>{b.golfers} golfers<small>{b.rounds} rounds each</small></dd></div>
-          <div className={css.span}><dt>Courses they picked</dt><dd>{b.courses.join(", ")}</dd></div>
+          <div className={css.span}><dt>Courses they picked</dt><dd>{b.courses.map((c) => <div key={c}>{c}</div>)}</dd></div>
           {b.wants.map((w) => <div key={w.label}><dt>{w.label}</dt><dd>{w.value}</dd></div>)}
           {b.note && <div className={css.span}><dt>From the captain</dt><dd>{b.note}</dd></div>}
         </dl>
