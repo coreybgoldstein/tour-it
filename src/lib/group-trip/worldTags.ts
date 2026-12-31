@@ -120,7 +120,6 @@ export const WORLD_TAGS: Record<string, string[]> = {
   "poconos": ["mountain","resort","casino","value","family"],
   "mobile-bay-gulf-shores": ["beach","value","resort","food"],
   "maine-coast-lakes": ["ocean","food","breweries","remote"],
-  "sandestin-destin": ["beach","resort","family"],
   "cabot-cape-breton": ["links","ocean","walking","remote"],
   "banff-canmore": ["mountain","resort","city"],
   "austin-hill-country": ["resort","food","nightlife"],

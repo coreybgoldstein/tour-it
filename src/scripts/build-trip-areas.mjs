@@ -37,7 +37,13 @@ const KNOW = { "puerto-vallarta-nayarit": "Everyone needs a passport. The State 
 /** Shoulder seasons the research left out: these places play well in fall and winter too. */
 const SEASON = { "vilamoura-quinta-do-lago": [9, 6], "lagos-portimao": [9, 6], "eastern-algarve": [9, 6], "comporta-troia": [9, 6], "lisbon-cascais-sintra": [3, 11], belek: [9, 5], "costa-navarino": [3, 11], "lake-garda": [4, 10], bermuda: [4, 11], mallorca: [9, 6], "girona-costa-brava": [3, 11], marbella: [9, 6], sotogrande: [9, 6], "cabot-cape-breton": [6, 10] };
 /** Left out on purpose, checked December 2026: no visitor times left in 2027, closed, or members and guests only. */
-const LEAVE_OUT = new Set(["royal-birkdale-golf-club", "royal-liverpool-golf-club", "european-club", "san-lorenzo", "cabo-del-sol-cove-club", "apes-hill", "palmas-flamboyan", "palmas-palm", "dorado-beach-east", "dorado-beach-pineapple", "el-bosque-club-de-golf", "santa-maria", "troia", "tpc-treviso-bay", "hibiscus", "valencia-naples", "turtle-bay-fazio-course", "aguirre", "rio-bayamon"]);
+const LEAVE_OUT = new Set(["royal-birkdale-golf-club", "royal-liverpool-golf-club", "european-club", "san-lorenzo", "cabo-del-sol-cove-club", "apes-hill", "palmas-flamboyan", "palmas-palm", "dorado-beach-east", "dorado-beach-pineapple", "el-bosque-club-de-golf", "santa-maria", "troia", "tpc-treviso-bay", "hibiscus", "valencia-naples", "turtle-bay-fazio-course", "aguirre", "rio-bayamon",
+  // December 31: private with no visitor tee times, closed, or the same course listed twice.
+  "swinley-forest-golf-club", "new-zealand-golf-club", "golden-eagle", "real-club-de-golf-manises", "sandestin-raven", "higuera", "costa-esuri-golf"]);
+/** Only people staying there can play. */
+const GUESTS = new Set(["chileno-bay", "costa-palmas", "twin-dolphin", "diamante-oasis", "meldrum-house", "omni-barton-creek-fazio-foothills", "omni-barton-creek-coore-crenshaw", "fields-ranch-east", "horseshoe-bay-ram-rock", "horseshoe-bay-apple-rock", "horseshoe-bay-slick-rock"]);
+/** The lowest price of the year, or somebody's ballpark. Not enough to stop calling it a guess. */
+const SOFT = /\bfrom['"’]? |['"‘]from|starting from|off-?peak|off-?season|indicative|weak figure|weak\b|not a (confirmed )?peak|may not be the peak|average|looks low|may be old|deeper check|special rate/i;
 const NOW_CALLED = { "cabo-del-sol-desert": "Cabo del Sol Golf Course", "grand-coral": "Gran Coyote Golf Riviera Maya", "golf-du-medoc-chateaux": "Cabot Bordeaux, Châteaux", "golf-du-medoc-vignes": "Cabot Bordeaux, Vignes" };
 /** Hurricane country. */
 const STORMS = new Set(["DO", "PR", "JM", "BB", "BS", "BM", "MX", "TC", "AG"]);
@@ -86,7 +92,7 @@ const AT_HOME = new Set(["destinations.ts", "moreDestinations.ts"].flatMap((f) =
 // 1. Read everything, and work out the best price we have for each course.
 const regions = [], everyone = [];
 for (const file of fs.readdirSync(DIR).filter((f) => /^[a-z-]+\.json$/.test(f)).sort()) {
-  const one = read(DIR + file), rounds = ["prices", "prices3"].map((d) => read(`${DIR}${d}/${file}`)).filter(Boolean);
+  const one = read(DIR + file), rounds = ["prices", "prices3", "prices4"].map((d) => read(`${DIR}${d}/${file}`)).filter(Boolean);
   one.courses.push(...rounds.flatMap((r) => r.newCourses ?? []));
   // Later rounds win, unless they came back empty.
   const best = new Map();
@@ -102,10 +108,11 @@ for (const file of fs.readdirSync(DIR).filter((f) => /^[a-z-]+\.json$/.test(f)).
     // to stand on, and neither is anything older than 2023. Both still beat a guess.
     const usd = (x) => (x?.fee && USD[x.currency] ? x.fee * USD[x.currency] : 0), sane = (n) => n >= 15 && n <= 1800;
     const from = q?.fee ? q : !q && c.fee && c.sources?.length && !c.sources.every((u) => u.includes("golfforkings")) ? c : null;
-    const solid = from && sane(usd(from)) && !(from.feeYear && from.feeYear < 2023) ? usd(from) : 0;
+    const soft = !!q?.fee && !q.official && SOFT.test(q.note ?? "");
+    const solid = from && !soft && sane(usd(from)) && !(from.feeYear && from.feeYear < 2023) ? usd(from) : 0;
     const weak = [q, c].find((x) => sane(usd(x)));
     const grown = weak ? usd(weak) * 1.06 ** Math.max(0, THIS_YEAR - (weak.feeYear || THIS_YEAR)) : 0;
-    const item = { k, c, q, page, place, lat, lng, stars: Math.min(5, Math.max(1, c.standout || 2)), short: (c.holes ?? 18) < 18, solid, weak: solid ? 0 : grown };
+    const item = { k, c, q, page, place, lat, lng, stars: Math.min(5, Math.max(1, c.standout || 2)), short: (c.holes ?? 18) < 18, solid, soft, weak: solid ? 0 : grown };
     all.set(k, item); everyone.push(item);
   }
   regions.push({ list: [...one.areas, ...rounds.flatMap((r) => r.newAreas ?? [])].filter((a) => !SKIP_AREAS.has(a.slug) && !AT_HOME.has(a.slug)), all, tagged: rounds.flatMap((r) => r.courses ?? []) });
@@ -138,8 +145,8 @@ for (const x of everyone) {
 }
 for (const { a, p, has } of drafts) {
   const courses = has.map((x) => {
-    const rough = !x.solid, fee = near(x.solid || Math.max(x.short ? 25 : 40, x.weak || guess(x, has)));
-    return { x, id: x.page?.id ?? `w:${x.k}`, name: fullName(x.c), rank: null, stars: x.stars, lat: +x.lat.toFixed(3), lng: +x.lng.toFixed(3), fee, est: rough || !x.q?.official, ...(rough ? { rough: true } : {}), guest: !!x.c.guestOnly, ...(!x.page && /^https:\/\//.test(x.c.website ?? "") ? { url: x.c.website } : {}) };
+    const rough = !x.solid, fee = near(x.solid || Math.max(x.short ? 25 : 40, x.soft ? Math.max(x.weak, guess(x, has)) : x.weak || guess(x, has)));
+    return { x, id: x.page?.id ?? `w:${x.k}`, name: fullName(x.c), rank: null, stars: x.stars, lat: +x.lat.toFixed(3), lng: +x.lng.toFixed(3), fee, est: rough || !x.q?.official, ...(rough ? { rough: true } : {}), guest: !!x.c.guestOnly || GUESTS.has(x.k), ...(!x.page && /^https:\/\//.test(x.c.website ?? "") ? { url: x.c.website } : {}) };
   }).sort((m, n) => n.stars - m.stars || +!!m.rough - +!!n.rough || n.fee - m.fee).slice(0, 40);
   if (!flies(a.airport) || courses.length < 3) { skipped.push(`${a.slug} (${courses.length}${flies(a.airport) ? "" : `, no airport ${a.airport}`})`); continue; }
   if (AIR[a.airport]) air.add(a.airport);

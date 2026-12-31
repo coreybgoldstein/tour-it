@@ -1,0 +1,182 @@
+{
+ "courses": [
+  {
+   "key": "palmilla",
+   "fee": 291.8,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.cabovillas.com/golf/palmilla",
+   "official": false,
+   "open": "yes",
+   "access": "semi-private",
+   "note": "Highest morning 18-hole rate of several unlabelled seasonal blocks. Ocean nine most available; Mountain and Arroyo mainly members and One&Only guests."
+  },
+  {
+   "key": "twin-dolphin",
+   "fee": 700,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.montage.com/loscabos/?p=25986",
+   "official": true,
+   "open": "yes",
+   "access": "resort",
+   "note": "RESTRICTED: offered to Montage guests and owners. Fee is the hotel-guest rate; includes cart and caddie."
+  },
+  {
+   "key": "solmar-golf-links",
+   "fee": 399,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.underpar.com/courses/solmar-golf-links",
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "Third-party prepaid ticket incl. cart, food and drink. A 2023 article says Grand Solmar guests only; confirm access."
+  },
+  {
+   "key": "chileno-bay",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "private",
+   "note": "RESTRICTED: members-only; Chileno Bay resort guests may play (auberge.com). No price published."
+  },
+  {
+   "key": "oleada",
+   "fee": 395,
+   "currency": "USD",
+   "feeYear": 2026,
+   "feeSource": "https://www.hyattinclusivecollection.com/en/resorts-hotels/grand-hyatt/mexico/los-cabos/activities/golf/",
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "Peak Dec 1 2026-Mar 31 2027 morning, plus 16% tax. Twilight 309. Opened Dec 1 2026 per First Call Golf. Source is a partner hotel, not the course."
+  },
+  {
+   "key": "costa-palmas",
+   "fee": 300,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.fourseasons.com/eastcape/golf/",
+   "official": true,
+   "open": "yes",
+   "access": "private",
+   "note": "RESTRICTED: members and Four Seasons hotel guests only. 300 + tax is a special rate for a temporary 17-hole layout (Aug 29-Dec 31); normal rate not published, likely higher."
+  },
+  {
+   "key": "club-campestre-san-jose",
+   "fee": 260,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://questrogolf.com/campestre/",
+   "official": true,
+   "open": "yes",
+   "access": "public",
+   "note": "High season Nov 1-May 15 morning, incl. shared cart. Twilight 195."
+  },
+  {
+   "key": "diamante-oasis",
+   "fee": 50,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://ww.cabovillas.com/golfing.asp?pid=10",
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "RESTRICTED: only guests staying at Diamante. Approximate average, possibly old."
+  },
+  {
+   "key": "litibu",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "Appears to be the same course as Higuera (GolfPass id 30718 is listed under both names)."
+  },
+  {
+   "key": "higuera",
+   "fee": 6400,
+   "currency": "MXN",
+   "feeYear": 2026,
+   "feeSource": "https://bestofbucerias.com/golf/higuera-golf-club/",
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "18-hole list price; special 5440 MXN. Valid Sep 2025-Aug 2026."
+  },
+  {
+   "key": "vidanta-vallarta-nicklaus",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": "resort",
+   "note": "Only the Norman course price (195-270 USD) was found; not used."
+  },
+  {
+   "key": "cozumel-cc",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "No price found on GolfNow."
+  },
+  {
+   "key": "bijao",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "Searched only; no price seen."
+  },
+  {
+   "key": "flamingos",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "Searched only; no price seen."
+  },
+  {
+   "key": "vidanta-vallarta-lakes-par3",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": "resort",
+   "note": "No price found."
+  },
+  {
+   "key": "vidanta-riviera-maya",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": "resort",
+   "note": "Searched only; no price seen."
+  }
+ ],
+ "feeChecks": [],
+ "fixes": []
+}

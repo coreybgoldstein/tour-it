@@ -1,0 +1,94 @@
+{
+ "courses": [
+  {
+   "key": "tpc-dorado-beach",
+   "fee": 292,
+   "currency": "USD",
+   "feeYear": 2019,
+   "feeSource": "https://golf.com/travel/travel-tpc-dorado-beach/",
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "East course, 2019. TPC 2026 partner sheet (tpc.com) lists East 175 / West 325, which are network-member rates, not visitor."
+  },
+  {
+   "key": "dorado-beach-sugarcane",
+   "fee": 150,
+   "currency": "USD",
+   "feeYear": 2019,
+   "feeSource": "https://golf.com/travel/travel-tpc-dorado-beach/",
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "2019 rate; twilight 60."
+  },
+  {
+   "key": "el-conquistador",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "No price on GolfNow; season listed year-round."
+  },
+  {
+   "key": "la-romana-golf-club",
+   "fee": 185,
+   "currency": "USD",
+   "feeYear": 2017,
+   "feeSource": "https://www.golfpass.com/travel-advisor/articles/get-to-know-the-dominican-republics-latest-seaside-course-la-romana-golf-club",
+   "official": false,
+   "open": "unknown",
+   "access": "public",
+   "note": "Only a 2017 reader comment (with cart). Weak; needs deeper check. Public access inferred from the article."
+  },
+  {
+   "key": "dorado-del-mar",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "Searched only; no price seen."
+  },
+  {
+   "key": "barcelo-lakes",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.barcelo.com/en-us/barcelo-bavaro-beach/golf/",
+   "official": true,
+   "open": "unknown",
+   "access": "resort",
+   "note": "Open to hotel guests and public; no public rate published. Guests get one free green fee per night, mandatory cart extra. Email bavaro.golf@barcelo.com for rate."
+  },
+  {
+   "key": "rockley",
+   "fee": null,
+   "currency": "BBD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "No price on Chronogolf; phone +1 246 435-7873."
+  },
+  {
+   "key": "curacao-golf-squash",
+   "fee": 110,
+   "currency": "ANG",
+   "feeYear": null,
+   "feeSource": "https://www.leadingcourses.com/clubs/caribbean+cura%C3%A7ao/cura%C3%A7ao-golf-squash-club",
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "Listing price, undated (about US$61)."
+  }
+ ],
+ "feeChecks": [],
+ "fixes": []
+}

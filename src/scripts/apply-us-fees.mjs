@@ -9,9 +9,9 @@ const OTHERS = /golfscout|greenfeetracker|lieoftheland|localgreenfees|carl\.golf
 /** Read by hand and not good enough to use. */
 const IGNORE = new Set(["MetroWest Golf Club", "Silverado Golf Club", "Painted Desert Golf Club", "Bay Harbor Golf Club"]);
 const checks = new Map();
-for (const d of ["prices", "prices3"]) for (const f of ["us-east", "us-west-canada"]) {
+for (const d of ["prices", "prices3", "prices4"]) for (const f of ["us-east", "us-west-canada"]) {
   const p = `research/courses/${d}/${f}.json`;
-  if (fs.existsSync(p)) for (const c of JSON.parse(fs.readFileSync(p, "utf8")).feeChecks ?? []) if (c.fee || !checks.get(c.id)?.fee) checks.set(c.id, { ...c, note: [checks.get(c.id)?.note, c.note].filter(Boolean).join(" ") });
+  if (fs.existsSync(p)) for (const c of JSON.parse(fs.readFileSync(p, "utf8")).feeChecks ?? []) if (c.fee || !checks.get(c.id)?.fee) checks.set(c.id, { ...c, note: c.official ? c.note ?? "" : [checks.get(c.id)?.note, c.note].filter(Boolean).join(" ") });
 }
 const gone = [];
 let s = fs.readFileSync(FILE, "utf8"), real = 0, better = 0, guest = 0;
@@ -19,9 +19,12 @@ s = s.split("\n").map((line) => {
   const c = checks.get(line.match(/\{id: "([^"]+)"/)?.[1]);
   if (c && /ANSWER: private/.test(c.note)) { gone.push(c.name); return null; }
   if (!c || !/est: true/.test(line)) return line;
+  if (c.official && /public can book/i.test(c.note)) line = line.replace("guest: true", "guest: false");
   if (GUEST_ONLY.test(c.note)) { if (/guest: false/.test(line)) guest++; line = line.replace("guest: false", "guest: true"); }
   if (!c.fee || IGNORE.has(c.name) || /title only|inferred/i.test(c.note)) return line;
-  const own = !OTHERS.test(c.source ?? "") && !/third.party/i.test(c.note);
+  // A "from" price or a ballpark isn't better than our guess, so the guess and its label stay.
+  if (!c.official && /\bfrom['"]? |['"]from|off-?peak|off-?season|indicative|weak\b|average|not a (confirmed )?peak/i.test(c.note)) return line;
+  const own = c.official ?? (!OTHERS.test(c.source ?? "") && !/third.party/i.test(c.note));
   if (own) real++; else better++;
   return line.replace(/fee: \d+/, `fee: ${Math.round(c.fee)}`).replace(/est: true(, rough: true)?/, `est: ${!own}`);
 }).filter((line) => line !== null).join("\n");

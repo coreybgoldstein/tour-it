@@ -68,8 +68,8 @@ export const DESTINATIONS: Destination[] = [
   ] },
   { slug: "greenbrier-stretch", name: "The Greenbrier", area: "Appalachia", state: "WV", lodging: 4, season: [5,10], stay: "The Greenbrier itself, stay on property, full access, the whole point", airport: "ROA", airportMin: 90, tags: ["resort","mountain","casino"], courses: [
     {id: "f035e2f5-19f3-451e-b916-aaf21f3e1ab3", name: "Greenbrier, The Old White TPC", rank: 39, lat: 37.789, lng: -80.317, fee: 475, est: false, guest: true},
-    {id: "c06f167b-d959-4411-9495-5b7ea375a3a7", name: "Greenbrier, Greenbrier Course", rank: null, lat: 37.779, lng: -80.322, fee: 300, est: true, rough: true, guest: true},
-    {id: "2dda4b7f-62da-42c8-83ed-fab130decabf", name: "Greenbrier, Meadows Course", rank: null, lat: 37.78, lng: -80.322, fee: 275, est: true, rough: true, guest: true},
+    {id: "c06f167b-d959-4411-9495-5b7ea375a3a7", name: "Greenbrier, Greenbrier Course", rank: null, lat: 37.779, lng: -80.322, fee: 355, est: false, guest: true},
+    {id: "2dda4b7f-62da-42c8-83ed-fab130decabf", name: "Greenbrier, Meadows Course", rank: null, lat: 37.78, lng: -80.322, fee: 455, est: false, guest: true},
     {id: "9364bb6b-16b8-4d2c-bac6-8c96f88f96e4", name: "The Cascades", rank: 42, lat: 37.951, lng: -79.87, fee: 362, est: false, guest: false},
   ] },
   { slug: "hilton-head-lowcountry", name: "Hilton Head Lowcountry", area: "Lowcountry", state: "SC", lodging: 3, season: [3,5], stay: "Sea Pines villa or Marriott Grande Ocean, split a place with the group", airport: "SAV", airportMin: 45, tags: ["beach","family","ocean","resort"], courses: [
@@ -161,12 +161,12 @@ export const DESTINATIONS: Destination[] = [
   ] },
   { slug: "orlando-family-sampler", name: "Orlando Family Sampler", area: "Central Florida", state: "FL", lodging: 3, season: [1,5], stay: "Reunion Resort or a Disney Springs hotel, both work for non-golfers", airport: "MCO", airportMin: 30, tags: ["family","resort","parkland"], courses: [
     {id: "221690eb-d535-41b4-9367-36b5ffa2fe1e", name: "Bay Hill Golf Club", rank: 110, lat: 28.462, lng: -81.509, fee: 475, est: false, guest: true},
-    {id: "e3093b0f-c79a-401f-a0b2-d8ca8bf2349e", name: "Disney's Palm Golf Course", rank: null, lat: 28.372, lng: -81.524, fee: 130, est: true, rough: true, guest: false},
-    {id: "2d33f45c-276e-4a4a-8da4-9e34f3d69f5a", name: "Disney's Magnolia Golf Course", rank: null, lat: 28.404, lng: -81.598, fee: 175, est: true, rough: true, guest: false},
+    {id: "e3093b0f-c79a-401f-a0b2-d8ca8bf2349e", name: "Disney's Palm Golf Course", rank: null, lat: 28.372, lng: -81.524, fee: 169, est: true, guest: false},
+    {id: "2d33f45c-276e-4a4a-8da4-9e34f3d69f5a", name: "Disney's Magnolia Golf Course", rank: null, lat: 28.404, lng: -81.598, fee: 169, est: true, guest: false},
     {id: "863c0587-a3c3-41aa-9542-45bc7534f30f", name: "Reunion Resort Golf Course", rank: null, lat: 28.275, lng: -81.595, fee: 175, est: true, rough: true, guest: true},
     {id: "ff964c71-fc86-40b6-ae11-bdb9eb708f78", name: "The Ritz-Carlton Golf Club", rank: null, lat: 28.401, lng: -81.431, fee: 375, est: true, guest: false},
     {id: "02ea3a1d-69c3-40ca-b736-f7bb55dd7940", name: "Glen Abbey Golf Club", rank: null, lat: 28.897, lng: -81.296, fee: 60, est: true, rough: true, guest: false},
-    {id: "07f1736e-8617-43e5-9ca2-d9a1988b0d97", name: "Kissimmee Oaks Golf Club", rank: null, lat: 28.256, lng: -81.426, fee: 60, est: true, rough: true, guest: false},
+    {id: "07f1736e-8617-43e5-9ca2-d9a1988b0d97", name: "Kissimmee Oaks Golf Club", rank: null, lat: 28.256, lng: -81.426, fee: 97, est: true, guest: false},
     {id: "0f91eaf8-39e9-400e-8b6d-c9e25f5258eb", name: "The Legends", rank: null, lat: 28.367, lng: -81.605, fee: 90, est: true, rough: true, guest: false},
     {id: "12431df6-3a66-4793-83c5-ea268c56837f", name: "MetroWest Golf Club", rank: null, lat: 28.516, lng: -81.484, fee: 90, est: true, rough: true, guest: false},
   ] },
@@ -179,7 +179,7 @@ export const DESTINATIONS: Destination[] = [
   { slug: "park-city-altitude", name: "Park City Altitude", area: "Wasatch Mountains", state: "UT", lodging: 2, season: [6,9], stay: "Park City Main Street, old mining town, modern bars, 25 min to both courses", airport: "SLC", airportMin: 45, tags: ["mountain","value","outdoors"], courses: [
     {id: "9d0875df-fcd9-41f1-8838-5d5000bcb721", name: "Soldier Hollow Golf Course", rank: null, lat: 40.486, lng: -111.495, fee: 82, est: false, guest: false},
     {id: "c5a3ab4e-673b-407a-9e09-927f048156f2", name: "Wasatch Mountain State Golf Course", rank: null, lat: 40.541, lng: -111.501, fee: 82, est: false, guest: false},
-    {id: "606abdb6-3553-49d7-a803-25eaf9082b14", name: "Thanksgiving Point Golf Club", rank: null, lat: 40.428, lng: -111.903, fee: 130, est: true, rough: true, guest: false},
+    {id: "606abdb6-3553-49d7-a803-25eaf9082b14", name: "Thanksgiving Point Golf Club", rank: null, lat: 40.428, lng: -111.903, fee: 125, est: false, guest: false},
   ] },
   { slug: "pinehurst-pilgrimage", name: "Pinehurst Pilgrimage", area: "Carolina Sandhills", state: "NC", lodging: 3, season: [3,5], stay: "The Carolina Hotel, stay in the village, everything is walkable", airport: "RDU", airportMin: 75, tags: ["walking","resort","parkland"], courses: [
     {id: "c50c2fa3-7360-4510-82d2-ad91894d1a1b", name: "Pinehurst No. 2", rank: 6, lat: 35.192, lng: -79.464, fee: 595, est: false, guest: true},
@@ -194,10 +194,10 @@ export const DESTINATIONS: Destination[] = [
   ] },
   { slug: "san-diego-coastal", name: "San Diego Coastal", area: "Southern California", state: "CA-S", lodging: 3, season: [3,6], stay: "La Jolla Cove or Carlsbad, both within 25 min of all three courses", airport: "SAN", airportMin: 25, tags: ["ocean","city","food","beach"], courses: [
     {id: "a4f292fc-6000-423b-a6d6-5e9c00e72d5f", name: "Torrey Pines South Course", rank: 40, lat: 32.897, lng: -117.248, fee: 322, est: false, guest: false},
-    {id: "0a4d5dbf-ab88-447a-8797-a5376f1d28c3", name: "Aviara Golf Club", rank: null, lat: 33.1, lng: -117.287, fee: 325, est: true, rough: true, guest: false},
+    {id: "0a4d5dbf-ab88-447a-8797-a5376f1d28c3", name: "Aviara Golf Club", rank: null, lat: 33.1, lng: -117.287, fee: 325, est: false, guest: false},
     {id: "c3dc5787-1089-4b7b-94d4-b0e9fcc0717d", name: "Torrey Pines North Course", rank: null, lat: 32.909, lng: -117.249, fee: 204, est: false, guest: false},
     {id: "2f254d90-0bd7-4cb3-bae4-fb222200cf15", name: "Omni La Costa Golf Club", rank: 139, lat: 33.108, lng: -117.263, fee: 369, est: false, guest: true},
-    {id: "d7dc5f33-dfe4-4ac5-b6d4-e4a4a9d56540", name: "The Grand Golf Club", rank: null, lat: 32.939, lng: -117.198, fee: 250, est: true, rough: true, guest: true},
+    {id: "d7dc5f33-dfe4-4ac5-b6d4-e4a4a9d56540", name: "The Grand Golf Club", rank: null, lat: 32.939, lng: -117.198, fee: 480, est: false, guest: false},
     {id: "634a4147-030e-4db0-9efa-690d8f1339eb", name: "Monarch Beach Golf Links", rank: null, lat: 33.486, lng: -117.716, fee: 299, est: true, guest: false},
   ] },
   { slug: "scottsdale-desert-run", name: "Scottsdale Desert Run", area: "Arizona", state: "AZ", lodging: 3, season: [1,4], stay: "Scottsdale or Fountain Hills, central to all three courses", airport: "PHX", airportMin: 30, tags: ["desert","nightlife","food"], courses: [
@@ -216,7 +216,6 @@ export const DESTINATIONS: Destination[] = [
     {id: "699e3c37-d249-432c-bb81-c07748ca2a8d", name: "Streamsong Blue Course", rank: 26, lat: 27.638, lng: -81.824, fee: 425, est: false, guest: false},
     {id: "3af1f0ca-7343-4300-bb54-2df13d62d8b1", name: "Streamsong Black Course", rank: 33, lat: 27.668, lng: -81.929, fee: 425, est: false, guest: false},
     {id: "13c0d11a-ad6b-4c31-ab67-bad72dfe5545", name: "Scepter Golf Club", rank: null, lat: 27.696, lng: -82.375, fee: 45, est: true, rough: true, guest: false},
-    {id: "8ef30fc7-41c6-4487-8df9-4946c37c9bb8", name: "Stonegate Golf Club - Oaks Course", rank: null, lat: 28.128, lng: -81.481, fee: 75, est: true, rough: true, guest: false},
   ] },
   { slug: "tahoe-summer", name: "Tahoe Summer", area: "Sierra Nevada", state: "NV", lodging: 3, season: [6,9], stay: "Truckee or Tahoe City rental, central to all three", airport: "RNO", airportMin: 50, tags: ["mountain","lake","casino","outdoors"], courses: [
     {id: "321da61a-4710-4571-bf4a-d39219886276", name: "Edgewood Tahoe Golf Course", rank: 83, lat: 38.968, lng: -119.943, fee: 475, est: false, guest: false},
