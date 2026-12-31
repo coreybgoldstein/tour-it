@@ -19,12 +19,13 @@
 
 // ─── Caching layer ───────────────────────────────────────────────────────────
 
-const VERSION = "v2";
+const VERSION = "v3";
 const KILL_SWITCH = false;
 
 const STATIC_CACHE = `tour-it-static-${VERSION}`;
 const HTML_CACHE = `tour-it-html-${VERSION}`;
 const IMAGE_CACHE = `tour-it-images-${VERSION}`;
+const PLANNER = /^\/(plan|t)(\/|$)/;
 const OWNED_CACHES = [STATIC_CACHE, HTML_CACHE, IMAGE_CACHE];
 
 const IMAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -58,6 +59,13 @@ self.addEventListener("activate", event => {
       .filter(k => k.startsWith("tour-it-") && !OWNED_CACHES.includes(k))
       .map(k => caches.delete(k)));
     await self.clients.claim();
+    // Anyone who just opened the planner through the old worker got a saved,
+    // out-of-date page. Refresh those tabs once. Drafts are kept.
+    if (keys.some(k => k === "tour-it-html-v2")) {
+      for (const c of await self.clients.matchAll({ type: "window" })) {
+        if (PLANNER.test(new URL(c.url).pathname)) c.navigate(c.url).catch(() => {});
+      }
+    }
   })());
 });
 
@@ -90,6 +98,10 @@ self.addEventListener("fetch", event => {
     event.respondWith(cacheFirst(req, STATIC_CACHE));
     return;
   }
+
+  // Trip planner and group links always come from the network. A saved copy
+  // could show an old design, or a vote that has already moved on.
+  if (PLANNER.test(url.pathname)) return;
 
   const isNavigation = req.mode === "navigate";
   const acceptsHtml = (req.headers.get("accept") || "").includes("text/html");
