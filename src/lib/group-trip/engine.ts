@@ -259,7 +259,9 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
   }
   // Every spot not already on screen, best first. Each slot steps through
   // its own third of the list so two slots never land on the same place.
-  const rest = byDest.filter(clear(MIN_MILES_APART[0]));
+  // With a hard ceiling, everything under it comes before anything over it.
+  const cap = list(input.answers, "ceil")[0] === "Hard ceiling" ? (num(input.answers, "target") ?? Infinity) * 1.03 : Infinity;
+  const rest = byDest.filter(clear(MIN_MILES_APART[0])).sort((x, y) => +(x[0].avg > cap) - +(y[0].avg > cap));
   /** What's on screen in each slot, for writing it up. */
   const chosen: (Candidate | null)[] = [];
   const picks = slots.flatMap(({ label, found, first, ai }, i) => {
