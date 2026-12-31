@@ -148,6 +148,7 @@ export const AIRPORTS: Record<string, Airport> = {
   SAV: [32.13,-81.2,0,705,381,"Savannah"],
   SBA: [34.43,-119.84,1,130,312,"Santa Barbara"],
   SBN: [41.71,-86.32,1,610,216,"South Bend"],
+  SBY: [38.34,-75.51,1,767,254,"Salisbury"],
   SBP: [35.24,-120.64,1,122,295,"San Luis Obispo"],
   SDF: [38.17,-85.74,0,625,280,"Louisville"],
   SEA: [47.45,-122.31,0,159,74,"Seattle"],

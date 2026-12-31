@@ -22,7 +22,7 @@ const team = (kind: League, text: string, teams = 1): Fun => ({ kind, text, team
 const pga = (text: string, from: string, to: string): Fun => ({ kind: "pga", text, on: [from, to] });
 const f = (kind: FunKind, text: string, months?: [number, number]): Fun => ({ kind, text, months });
 
-/** Abroad. Long-standing places only, nothing that needs a schedule. */
+/** Abroad, plus the newer areas at home. Long-standing places only, nothing that needs a schedule. */
 const ABROAD: Record<string, Fun[]> = {
   "punta-cana": [f("boat", "Catamaran day to Saona Island"), f("casino", "Resort casinos in Bavaro"), f("nightlife", "Late nights in Bavaro")],
   "casa-de-campo": [f("boat", "Boat to Catalina Island"), f("sight", "Altos de Chavón, the stone village on the property")],
@@ -61,6 +61,13 @@ const ABROAD: Record<string, Fun[]> = {
   "banff-canmore": [f("outdoors", "Lake Louise and Moraine Lake"), f("outdoors", "Banff hot springs")],
   "cabot-cape-breton": [f("sight", "The Cabot Trail drive"), f("shortcourse", "The Nest, a short course at Cabot")],
   "kelowna-okanagan": [f("drinks", "Okanagan wineries"), f("boat", "Boat day on Okanagan Lake")],
+  "kohler-erin-hills": [f("boat", "Lake Michigan charters", [5, 9]), f("drinks", "Milwaukee breweries")],
+  "rtj-trail-birmingham": [f("food", "Birmingham barbecue"), f("racing", "Barber Motorsports Museum")],
+  "french-lick": [f("casino", "French Lick casino on property"), f("sight", "The dome at West Baden Springs")],
+  "brainerd-lakes": [f("boat", "Pontoon day on Gull Lake", [5, 9]), f("fish", "Walleye guides", [5, 10])],
+  "jekyll-island": [f("fish", "Inshore fishing charters"), f("sight", "Driftwood Beach")],
+  "ocean-city-md": [f("nightlife", "The boardwalk and Seacrets", [5, 9]), f("fish", "White marlin charters", [6, 9])],
+  albuquerque: [f("casino", "Sandia and Santa Ana casinos"), f("sight", "Sandia Peak Tramway")],
   pei: [f("food", "Lobster suppers"), f("sight", "Red sand beaches at Cavendish")],
 };
 

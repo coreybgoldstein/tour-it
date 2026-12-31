@@ -13,8 +13,8 @@ export const milesBetween = (a: Destination, b: Destination) =>
 
 const REGIONS: Record<string, string[]> = {
   Southeast: ["NC", "SC", "GA", "AL", "MS", "KY", "WV", "VA"], Florida: ["FL"],
-  Northeast: ["NY", "MA", "VT", "CT", "ME"], Midwest: ["IL", "WI", "MI", "MO", "NE"],
-  Southwest: ["AZ", "NV", "UT", "CA-S"], West: ["CA", "CA-S", "OR", "ID", "CO", "NV", "UT", "WA", "NM", "MT"], Hawaii: ["HI"],
+  Northeast: ["NY", "MA", "VT", "CT", "ME", "MD", "NJ"], Midwest: ["IL", "WI", "MI", "MO", "NE", "IN", "MN"],
+  Southwest: ["AZ", "NV", "UT", "CA-S", "NM"], West: ["CA", "CA-S", "OR", "ID", "CO", "NV", "UT", "WA", "MT"], Hawaii: ["HI"],
   Caribbean: ["DO", "PR", "JM", "BB", "BM", "BS", "CW", "AW", "TC", "AG"], "Mexico and Central America": ["MX", "CR", "PA"], Canada: ["CAN"],
   Scotland: ["SCT"], Ireland: ["IRL"], "England and Wales": ["ENG", "WAL"], "Spain and Portugal": ["ES", "PT"], "Europe and beyond": ["EU"],
 };

@@ -69,6 +69,11 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:north-foreland-golf-club","name":"North Foreland Golf Club","rank":null,"stars":2,"lat":51.375,"lng":1.437,"fee":160,"est":false,"guest":false},
     {"id":"w:walmer-and-kingsdown-golf-club","name":"Walmer & Kingsdown Golf Club","rank":null,"stars":2,"lat":51.185,"lng":1.403,"fee":90,"est":false,"guest":false},
   ] },
+  { ...{"slug":"lytham-and-the-fylde-coast","name":"Lytham & the Fylde coast","area":"Lancashire","state":"ENG","lodging":2,"season":[5,9],"stay":"Lytham St Annes seafront hotels, or Blackpool for budget","airport":"MAN","airportMin":70,"tags":["links","beach","nightlife","value"],"abroad":{"country":"England","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
+    {"id":"w:royal-lytham-and-st-annes-golf-club","name":"Royal Lytham & St Annes Golf Club","rank":null,"stars":5,"lat":53.749,"lng":-3.021,"fee":560,"est":false,"guest":false,"url":"https://www.royallytham.org"},
+    {"id":"w:st-annes-old-links-golf-club","name":"St Annes Old Links Golf Club","rank":null,"stars":3,"lat":53.766,"lng":-3.045,"fee":170,"est":false,"guest":false},
+    {"id":"w:fairhaven-golf-club","name":"Fairhaven Golf Club","rank":null,"stars":3,"lat":53.744,"lng":-2.989,"fee":160,"est":true,"guest":false},
+  ] },
   { ...{"slug":"north-devon-and-somerset-links","name":"North Devon & Somerset links","area":"Devon","state":"ENG","lodging":2,"season":[5,9],"stay":"Saunton, Westward Ho! or Barnstaple","airport":"BRS","airportMin":100,"tags":["links","beach","walking","value"],"abroad":{"country":"England","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
     {"id":"w:burnham-and-berrow-golf-club","name":"Burnham & Berrow Golf Club","rank":null,"stars":4,"lat":51.258,"lng":-3.011,"fee":300,"est":false,"guest":false},
     {"id":"w:saunton-golf-club-east","name":"Saunton Golf Club (East)","rank":null,"stars":4,"lat":51.117,"lng":-4.215,"fee":230,"est":true,"guest":false,"url":"https://www.sauntongolf.co.uk"},
@@ -113,6 +118,50 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:sheringham-golf-club","name":"Sheringham Golf Club","rank":null,"stars":3,"lat":52.947,"lng":1.19,"fee":210,"est":false,"guest":false},
     {"id":"w:royal-cromer-golf-club","name":"Royal Cromer Golf Club","rank":null,"stars":3,"lat":52.932,"lng":1.32,"fee":180,"est":false,"guest":false},
     {"id":"w:great-yarmouth-and-caister-golf-club","name":"Great Yarmouth & Caister Golf Club","rank":null,"stars":2,"lat":52.645,"lng":1.728,"fee":70,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"woodhall-spa-and-lincolnshire","name":"Woodhall Spa & Lincolnshire","area":"Lincolnshire","state":"ENG","lodging":2,"season":[5,10],"stay":"Woodhall Spa village hotels","airport":"EMA","airportMin":90,"tags":["parkland","value","walking"],"abroad":{"country":"England","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
+    {"id":"w:woodhall-spa-golf-club-hotchkin","name":"Woodhall Spa Golf Club (Hotchkin)","rank":null,"stars":5,"lat":53.155,"lng":-0.205,"fee":340,"est":false,"guest":false,"url":"https://www.woodhallspagolf.com"},
+    {"id":"w:woodhall-spa-golf-club-bracken","name":"Woodhall Spa Golf Club (Bracken)","rank":null,"stars":3,"lat":53.155,"lng":-0.205,"fee":190,"est":false,"guest":false,"url":"https://www.woodhallspagolf.com"},
+    {"id":"w:seacroft-golf-club","name":"Seacroft Golf Club","rank":null,"stars":3,"lat":53.122,"lng":0.343,"fee":120,"est":true,"guest":false},
+    {"id":"w:lincoln-golf-club","name":"Lincoln Golf Club","rank":null,"stars":2,"lat":53.301,"lng":-0.75,"fee":130,"est":true,"guest":false},
+    {"id":"w:north-shore-golf-club","name":"North Shore Golf Club","rank":null,"stars":1,"lat":53.16,"lng":0.35,"fee":50,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"harrogate-and-leeds","name":"Harrogate & Leeds","area":"Yorkshire","state":"ENG","lodging":2,"season":[5,9],"stay":"Harrogate spa hotels or York","airport":"LBA","airportMin":25,"tags":["parkland","city","food","breweries"],"abroad":{"country":"England","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
+    {"id":"w:moortown-golf-club","name":"Moortown Golf Club","rank":null,"stars":4,"lat":53.855,"lng":-1.52,"fee":330,"est":true,"guest":false},
+    {"id":"w:alwoodley-golf-club","name":"Alwoodley Golf Club","rank":null,"stars":4,"lat":53.868,"lng":-1.517,"fee":310,"est":true,"guest":false,"url":"https://alwoodleygolfclub.com"},
+    {"id":"w:fulford-golf-club","name":"Fulford Golf Club","rank":null,"stars":3,"lat":53.93,"lng":-1.05,"fee":210,"est":false,"guest":false},
+    {"id":"w:pannal-golf-club","name":"Pannal Golf Club","rank":null,"stars":3,"lat":53.963,"lng":-1.542,"fee":190,"est":false,"guest":false},
+    {"id":"w:york-golf-club","name":"York Golf Club","rank":null,"stars":2,"lat":54.03,"lng":-1.04,"fee":190,"est":false,"guest":false},
+    {"id":"w:ilkley-golf-club","name":"Ilkley Golf Club","rank":null,"stars":2,"lat":53.93,"lng":-1.83,"fee":160,"est":false,"guest":false},
+  ] },
+  { ...{"slug":"ganton-and-the-yorkshire-coast","name":"Ganton & the Yorkshire coast","area":"Yorkshire","state":"ENG","lodging":2,"season":[5,9],"stay":"York or Scarborough","airport":"LBA","airportMin":100,"tags":["beach","city","value"],"abroad":{"country":"England","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
+    {"id":"w:ganton-golf-club","name":"Ganton Golf Club","rank":null,"stars":5,"lat":54.188,"lng":-0.495,"fee":310,"est":true,"guest":false,"url":"https://www.gantongolfclub.com"},
+    {"id":"w:fulford-golf-club","name":"Fulford Golf Club","rank":null,"stars":3,"lat":53.93,"lng":-1.05,"fee":210,"est":false,"guest":false},
+    {"id":"w:york-golf-club","name":"York Golf Club","rank":null,"stars":2,"lat":54.03,"lng":-1.04,"fee":190,"est":false,"guest":false},
+    {"id":"w:scarborough-north-cliff-golf-club","name":"Scarborough North Cliff Golf Club","rank":null,"stars":2,"lat":54.302,"lng":-0.425,"fee":70,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"northumberland-coast","name":"Northumberland coast","area":"Northumberland","state":"ENG","lodging":2,"season":[5,9],"stay":"Alnwick, Bamburgh or Alnmouth","airport":"NCL","airportMin":60,"tags":["links","beach","remote","value","breweries"],"abroad":{"country":"England","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
+    {"id":"w:goswick-links-golf-club","name":"Goswick Links Golf Club","rank":null,"stars":3,"lat":55.7,"lng":-1.915,"fee":160,"est":true,"guest":false},
+    {"id":"w:bamburgh-castle-golf-club","name":"Bamburgh Castle Golf Club","rank":null,"stars":3,"lat":55.613,"lng":-1.72,"fee":120,"est":true,"guest":false},
+    {"id":"w:alnwick-castle-golf-club","name":"Alnwick Castle Golf Club","rank":null,"stars":1,"lat":55.415,"lng":-1.69,"fee":55,"est":false,"guest":false},
+  ] },
+  { ...{"slug":"bournemouth-and-poole","name":"Bournemouth & Poole","area":"Dorset","state":"ENG","lodging":2,"season":[4,10],"stay":"Bournemouth seafront hotels","airport":"BOH","airportMin":20,"tags":["parkland","beach","nightlife","city"],"abroad":{"country":"England","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
+    {"id":"w:parkstone-golf-club","name":"Parkstone Golf Club","rank":null,"stars":4,"lat":50.722,"lng":-1.95,"fee":270,"est":true,"guest":false},
+    {"id":"w:broadstone-golf-club","name":"Broadstone Golf Club","rank":null,"stars":4,"lat":50.762,"lng":-1.99,"fee":210,"est":false,"guest":false},
+    {"id":"w:ferndown-golf-club-old","name":"Ferndown Golf Club (Old)","rank":null,"stars":3,"lat":50.805,"lng":-1.89,"fee":240,"est":true,"guest":false},
+    {"id":"w:isle-of-purbeck-golf-club","name":"Isle of Purbeck Golf Club","rank":null,"stars":3,"lat":50.645,"lng":-1.985,"fee":160,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"birmingham-and-the-belfry","name":"Birmingham & The Belfry","area":"West Midlands","state":"ENG","lodging":3,"season":[5,9],"stay":"The Belfry resort","airport":"BHX","airportMin":20,"tags":["resort","parkland","nightlife","city"],"abroad":{"country":"England","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
+    {"id":"w:the-belfry-brabazon","name":"The Belfry (Brabazon)","rank":null,"stars":4,"lat":52.552,"lng":-1.74,"fee":210,"est":true,"guest":false,"url":"https://www.thebelfry.com"},
+    {"id":"w:little-aston-golf-club","name":"Little Aston Golf Club","rank":null,"stars":4,"lat":52.6,"lng":-1.868,"fee":180,"est":false,"guest":false},
+    {"id":"w:beau-desert-golf-club","name":"Beau Desert Golf Club","rank":null,"stars":3,"lat":52.72,"lng":-1.98,"fee":190,"est":false,"guest":false},
+    {"id":"w:whittington-heath-golf-club","name":"Whittington Heath Golf Club","rank":null,"stars":3,"lat":52.667,"lng":-1.775,"fee":110,"est":false,"guest":false},
+  ] },
+  { ...{"slug":"cumbria-and-the-solway","name":"Cumbria & the Solway","area":"Cumbria","state":"ENG","lodging":1,"season":[5,9],"stay":"Silloth, Carlisle or the Lake District","airport":"NCL","airportMin":100,"tags":["links","mountain","remote","value","walking"],"abroad":{"country":"England","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
+    {"id":"w:silloth-on-solway-golf-club","name":"Silloth on Solway Golf Club","rank":null,"stars":4,"lat":54.875,"lng":-3.39,"fee":160,"est":true,"guest":false},
+    {"id":"w:seascale-golf-club","name":"Seascale Golf Club","rank":null,"stars":3,"lat":54.404,"lng":-3.49,"fee":80,"est":true,"guest":false},
+    {"id":"w:carlisle-golf-club","name":"Carlisle Golf Club","rank":null,"stars":2,"lat":54.9,"lng":-2.865,"fee":110,"est":true,"guest":false},
+    {"id":"w:windermere-golf-club","name":"Windermere Golf Club","rank":null,"stars":2,"lat":54.357,"lng":-2.878,"fee":110,"est":true,"guest":false},
   ] },
   { ...{"slug":"kerry","name":"Kerry","area":"County Kerry","state":"IRL","lodging":3,"season":[5,9],"stay":"Killarney (most choice) or Ballybunion/Tralee","airport":"KIR","airportMin":40,"tags":["links","ocean","mountain","nightlife","food"],"abroad":{"country":"Ireland","know":"Everyone needs a passport. Ask about tee times first, because the top links fill up early."}}, courses: [
     {"id":"w:ballybunion-old","name":"Ballybunion Golf Club (Old Course)","rank":null,"stars":5,"lat":52.49,"lng":-9.677,"fee":590,"est":false,"guest":false,"url":"https://www.ballybuniongolfclub.com/"},
@@ -172,7 +221,7 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:cork-little-island","name":"Cork Golf Club","rank":null,"stars":4,"lat":51.9,"lng":-8.36,"fee":230,"est":true,"guest":false},
     {"id":"w:fota-island","name":"Fota Island Resort","rank":null,"stars":3,"lat":51.89,"lng":-8.3,"fee":140,"est":true,"guest":false,"url":"https://www.fotaisland.ie/"},
   ] },
-  { ...{"slug":"los-cabos","name":"Los Cabos","area":"Baja California Sur","state":"MX","lodging":4,"season":[11,5],"stay":"Resorts along the Corridor; the hotel chosen decides which private-access courses open up","airport":"SJD","airportMin":40,"tags":["desert","ocean","resort","nightlife","beach"],"abroad":{"country":"Mexico","know":"Everyone needs a passport.","storms":true}}, courses: [
+  { ...{"slug":"los-cabos","name":"Los Cabos","area":"Baja California Sur","state":"MX","lodging":4,"season":[11,5],"stay":"Resorts along the Corridor; the hotel chosen decides which private-access courses open up","airport":"SJD","airportMin":40,"tags":["desert","ocean","resort","nightlife","beach"],"abroad":{"country":"Mexico","know":"Everyone needs a passport. Read the latest State Department advisory before you book.","storms":true}}, courses: [
     {"id":"w:diamante-el-cardonal","name":"Diamante, El Cardonal","rank":null,"stars":5,"lat":22.93,"lng":-110.03,"fee":500,"est":true,"guest":true},
     {"id":"w:diamante-dunes","name":"Diamante Dunes Course","rank":null,"stars":5,"lat":22.93,"lng":-110.04,"fee":500,"est":true,"guest":true},
     {"id":"w:quivira","name":"Pueblo Bonito resorts, Quivira Golf Club","rank":null,"stars":5,"lat":22.9,"lng":-109.96,"fee":470,"est":false,"guest":true,"url":"https://www.quiviraloscabos.com/golf"},
@@ -181,7 +230,7 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:cabo-real","name":"Questro Golf, Cabo Real Golf Club","rank":null,"stars":3,"lat":22.96,"lng":-109.8,"fee":260,"est":true,"guest":false},
     {"id":"w:cabo-san-lucas-cc","name":"Cabo San Lucas Country Club","rank":null,"stars":2,"lat":22.9,"lng":-109.89,"fee":210,"est":true,"guest":false},
   ] },
-  { ...{"slug":"puerto-vallarta-nayarit","name":"Puerto Vallarta, Punta Mita & Riviera Nayarit","area":"Nayarit","state":"MX","lodging":3,"season":[11,5],"stay":"Nuevo Vallarta resorts for groups; Punta Mita for luxury","airport":"PVR","airportMin":30,"tags":["beach","ocean","resort","nightlife","food"],"abroad":{"country":"Mexico","know":"Everyone needs a passport.","storms":true}}, courses: [
+  { ...{"slug":"puerto-vallarta-nayarit","name":"Puerto Vallarta, Punta Mita & Riviera Nayarit","area":"Nayarit","state":"MX","lodging":3,"season":[11,5],"stay":"Nuevo Vallarta resorts for groups; Punta Mita for luxury","airport":"PVR","airportMin":30,"tags":["beach","ocean","resort","nightlife","food"],"abroad":{"country":"Mexico","know":"Everyone needs a passport. The State Department says to reconsider travel to Jalisco, so read its latest advisory first.","storms":true}}, courses: [
     {"id":"w:punta-mita-pacifico","name":"Punta Mita Golf Club, Pacifico Course","rank":null,"stars":5,"lat":20.77,"lng":-105.53,"fee":390,"est":true,"guest":true,"url":"https://www.fourseasons.com/puntamita/golf.html"},
     {"id":"w:vidanta-vallarta-norman","name":"Vidanta Nuevo Vallarta, Norman Signature Course","rank":null,"stars":5,"lat":20.69,"lng":-105.29,"fee":270,"est":true,"guest":false},
     {"id":"w:vista-vallarta-nicklaus","name":"Vista Vallarta Nicklaus Course","rank":null,"stars":4,"lat":20.68,"lng":-105.2,"fee":320,"est":true,"guest":false},
@@ -189,7 +238,7 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:el-tigre","name":"Paradise Village, El Tigre Golf & Country Club","rank":null,"stars":3,"lat":20.7,"lng":-105.3,"fee":300,"est":true,"guest":false},
     {"id":"w:marina-vallarta","name":"Marina Vallarta Club de Golf","rank":null,"stars":2,"lat":20.67,"lng":-105.26,"fee":250,"est":false,"guest":false},
   ] },
-  { ...{"slug":"riviera-maya","name":"Riviera Maya (Playa del Carmen to Tulum)","area":"Quintana Roo","state":"MX","lodging":3,"season":[11,4],"stay":"All-inclusives in Playa Paraiso, Akumal/Tulum, or Mayakoba for luxury","airport":"CUN","airportMin":45,"tags":["beach","resort","nightlife"],"abroad":{"country":"Mexico","know":"Everyone needs a passport.","storms":true}}, courses: [
+  { ...{"slug":"riviera-maya","name":"Riviera Maya (Playa del Carmen to Tulum)","area":"Quintana Roo","state":"MX","lodging":3,"season":[11,4],"stay":"All-inclusives in Playa Paraiso, Akumal/Tulum, or Mayakoba for luxury","airport":"CUN","airportMin":45,"tags":["beach","resort","nightlife"],"abroad":{"country":"Mexico","know":"Everyone needs a passport. Read the latest State Department advisory before you book.","storms":true}}, courses: [
     {"id":"w:el-camaleon-mayakoba","name":"Mayakoba, El Camaleon Golf Course","rank":null,"stars":5,"lat":20.69,"lng":-87.03,"fee":380,"est":true,"guest":false,"url":"https://www.fairmont.com/en/hotels/riviera-maya/fairmont-mayakoba/golf.html"},
     {"id":"w:moon-spa-golf","name":"Moon Spa & Golf Club","rank":null,"stars":4,"lat":20.98,"lng":-86.85,"fee":310,"est":true,"guest":false},
     {"id":"w:pga-riviera-maya","name":"Bahia Principe, PGA Riviera Maya (Riviera Maya Golf Club)","rank":null,"stars":3,"lat":20.33,"lng":-87.36,"fee":310,"est":true,"guest":false},
@@ -197,7 +246,7 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:iberostar-playa-paraiso","name":"Iberostar Playa Paraiso Golf Club","rank":null,"stars":3,"lat":20.76,"lng":-86.97,"fee":210,"est":true,"guest":false},
     {"id":"w:hard-rock-riviera-maya","name":"Hard Rock Golf Club Riviera Maya","rank":null,"stars":2,"lat":20.62,"lng":-87.09,"fee":250,"est":false,"guest":false},
   ] },
-  { ...{"slug":"cancun","name":"Cancun","area":"Quintana Roo","state":"MX","lodging":3,"season":[11,4],"stay":"Hotel Zone, Playa Mujeres or Moon Palace","airport":"CUN","airportMin":25,"tags":["beach","nightlife","resort","value"],"abroad":{"country":"Mexico","know":"Everyone needs a passport.","storms":true}}, courses: [
+  { ...{"slug":"cancun","name":"Cancun","area":"Quintana Roo","state":"MX","lodging":3,"season":[11,4],"stay":"Hotel Zone, Playa Mujeres or Moon Palace","airport":"CUN","airportMin":25,"tags":["beach","nightlife","resort","value"],"abroad":{"country":"Mexico","know":"Everyone needs a passport. Read the latest State Department advisory before you book.","storms":true}}, courses: [
     {"id":"w:moon-spa-golf","name":"Moon Spa & Golf Club","rank":null,"stars":4,"lat":20.98,"lng":-86.85,"fee":310,"est":true,"guest":false},
     {"id":"w:puerto-cancun","name":"Puerto Cancun Golf Course","rank":null,"stars":4,"lat":21.16,"lng":-86.8,"fee":260,"est":true,"guest":false},
     {"id":"w:playa-mujeres","name":"Playa Mujeres Golf Club","rank":null,"stars":4,"lat":21.24,"lng":-86.81,"fee":250,"est":true,"guest":false},
@@ -211,6 +260,12 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:reserva-conchal","name":"Reserva Conchal Golf Club","rank":null,"stars":4,"lat":10.4,"lng":-85.8,"fee":190,"est":true,"guest":false},
     {"id":"w:hacienda-pinilla","name":"Hacienda Pinilla Golf Club","rank":null,"stars":4,"lat":10.24,"lng":-85.83,"fee":160,"est":true,"guest":false},
   ] },
+  { ...{"slug":"panama-pacific-beaches","name":"Panama Pacific beaches","area":"Cocle","state":"PA","lodging":3,"season":[12,4],"stay":"Playa Blanca all-inclusives, Coronado or Buenaventura","airport":"PTY","airportMin":110,"tags":["beach","resort","value","ocean"],"abroad":{"country":"Panama","know":"Everyone needs a passport. October and November are the wettest months."}}, courses: [
+    {"id":"w:buenaventura","name":"Buenaventura Golf Club","rank":null,"stars":5,"lat":8.35,"lng":-80.14,"fee":250,"est":true,"guest":false,"url":"https://www.marriott.com/en-us/hotels/ptykp-the-buenaventura-golf-and-beach-resort-panama-autograph-collection/golf"},
+    {"id":"w:coronado","name":"Coronado Golf Club","rank":null,"stars":3,"lat":8.51,"lng":-79.9,"fee":180,"est":true,"guest":false},
+    {"id":"w:vista-mar","name":"Vista Mar Golf Course","rank":null,"stars":3,"lat":8.46,"lng":-79.95,"fee":140,"est":true,"guest":false},
+    {"id":"w:mantarraya","name":"Mantarraya Golf Club","rank":null,"stars":2,"lat":8.36,"lng":-80.13,"fee":55,"est":true,"guest":false},
+  ] },
   { ...{"slug":"vilamoura-quinta-do-lago","name":"Vilamoura and Quinta do Lago","area":"Algarve","state":"PT","lodging":3,"season":[9,6],"stay":"Vilamoura marina hotels or villas; Quinta do Lago for higher budgets","airport":"FAO","airportMin":25,"tags":["resort","beach","nightlife","parkland","food"],"abroad":{"country":"Portugal","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
     {"id":"w:vilamoura-old-course","name":"Old Course Vilamoura","rank":null,"stars":5,"lat":37.095,"lng":-8.12,"fee":350,"est":true,"guest":false},
     {"id":"w:quinta-do-lago-south","name":"Quinta do Lago South Course","rank":null,"stars":5,"lat":37.045,"lng":-8.02,"fee":310,"est":true,"guest":false},
@@ -221,7 +276,10 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:vila-sol","name":"Vila Sol","rank":null,"stars":3,"lat":37.09,"lng":-8.09,"fee":250,"est":true,"guest":false},
   ] },
   { ...{"slug":"lisbon-cascais-sintra","name":"Cascais, Estoril and Sintra","area":"Lisbon Coast","state":"PT","lodging":3,"season":[3,11],"stay":"Cascais town","airport":"LIS","airportMin":30,"tags":["city","ocean","food","nightlife","beach"],"abroad":{"country":"Portugal","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
-    {"id":"w:oitavos-dunes","name":"Oitavos Dunes","rank":null,"stars":5,"lat":38.72,"lng":-9.47,"fee":210,"est":true,"guest":false},
+    {"id":"w:oitavos-dunes","name":"Oitavos Dunes","rank":null,"stars":5,"lat":38.72,"lng":-9.47,"fee":230,"est":true,"guest":false},
+    {"id":"w:penha-longa-atlantic","name":"Penha Longa Atlantic Course","rank":null,"stars":4,"lat":38.76,"lng":-9.39,"fee":200,"est":true,"guest":false},
+    {"id":"w:aroeira-1","name":"Aroeira No. 1 (Pines)","rank":null,"stars":3,"lat":38.57,"lng":-9.16,"fee":140,"est":true,"guest":false},
+    {"id":"w:aroeira-2","name":"Aroeira No. 2","rank":null,"stars":3,"lat":38.57,"lng":-9.16,"fee":140,"est":true,"guest":false},
     {"id":"w:quinta-da-marinha","name":"Quinta da Marinha","rank":null,"stars":3,"lat":38.7,"lng":-9.465,"fee":120,"est":true,"guest":false},
     {"id":"w:estoril","name":"Estoril Golf Club Championship Course","rank":null,"stars":3,"lat":38.72,"lng":-9.4,"fee":100,"est":true,"guest":false},
   ] },
@@ -238,12 +296,55 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:boavista","name":"Boavista Golf","rank":null,"stars":3,"lat":37.095,"lng":-8.715,"fee":130,"est":true,"guest":false},
     {"id":"w:espiche","name":"Espiche Golf","rank":null,"stars":3,"lat":37.11,"lng":-8.73,"fee":120,"est":true,"guest":false},
   ] },
+  { ...{"slug":"marrakech","name":"Marrakech","area":"Marrakech-Safi","state":"EU","lodging":3,"season":[10,4],"stay":"Resort hotels in Palmeraie or riads in the medina","airport":"RAK","airportMin":25,"tags":["city","nightlife","casino","food","desert"],"abroad":{"country":"Morocco","know":"Everyone needs a passport."}}, courses: [
+    {"id":"w:assoufid","name":"Assoufid Golf Club","rank":null,"stars":5,"lat":31.57,"lng":-8.08,"fee":140,"est":true,"guest":false},
+    {"id":"w:royal-palm-marrakech","name":"Fairmont Royal Palm Golf","rank":null,"stars":4,"lat":31.52,"lng":-8.07,"fee":150,"est":true,"guest":false},
+    {"id":"w:al-maaden","name":"Al Maaden Golf Resort","rank":null,"stars":4,"lat":31.6,"lng":-7.94,"fee":150,"est":true,"guest":false},
+    {"id":"w:amelkis","name":"Amelkis Golf Club","rank":null,"stars":4,"lat":31.6,"lng":-7.92,"fee":100,"est":true,"guest":false},
+    {"id":"w:royal-marrakech","name":"Royal Golf Marrakech","rank":null,"stars":3,"lat":31.6,"lng":-7.93,"fee":130,"est":true,"guest":false},
+    {"id":"w:samanah","name":"Samanah Golf Club","rank":null,"stars":3,"lat":31.5,"lng":-8.08,"fee":120,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"comporta-troia","name":"Comporta and Troia","area":"Setubal","state":"PT","lodging":4,"season":[9,6],"stay":"Comporta or Troia resorts","airport":"LIS","airportMin":80,"tags":["beach","remote","ocean","resort","food"],"abroad":{"country":"Portugal","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:comporta-dunas","name":"Terras da Comporta Dunas Course","rank":null,"stars":5,"lat":38.33,"lng":-8.78,"fee":240,"est":true,"guest":false},
+    {"id":"w:comporta-torre","name":"Terras da Comporta Torre Course","rank":null,"stars":4,"lat":38.35,"lng":-8.77,"fee":240,"est":true,"guest":false},
+    {"id":"w:quinta-do-peru","name":"Quinta do Peru Golf & Country Club","rank":null,"stars":3,"lat":38.52,"lng":-9.08,"fee":90,"est":true,"guest":false},
+  ] },
   { ...{"slug":"eastern-algarve","name":"Tavira and Eastern Algarve","area":"Eastern Algarve","state":"PT","lodging":2,"season":[9,6],"stay":"Tavira or Monte Gordo","airport":"FAO","airportMin":45,"tags":["beach","value","remote","food"],"abroad":{"country":"Portugal","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
     {"id":"w:monte-rei-north","name":"Monte Rei North Course","rank":null,"stars":5,"lat":37.21,"lng":-7.555,"fee":370,"est":true,"guest":false},
     {"id":"w:quinta-da-ria","name":"Quinta da Ria","rank":null,"stars":3,"lat":37.165,"lng":-7.54,"fee":180,"est":true,"guest":false},
     {"id":"w:quinta-de-cima","name":"Quinta de Cima","rank":null,"stars":3,"lat":37.17,"lng":-7.54,"fee":180,"est":true,"guest":false},
     {"id":"w:castro-marim","name":"Castro Marim Golfe (Atlantico, Guadiana, Grouse)","rank":null,"stars":3,"lat":37.22,"lng":-7.47,"fee":140,"est":true,"guest":false},
     {"id":"w:benamor","name":"Benamor Golf","rank":null,"stars":2,"lat":37.14,"lng":-7.68,"fee":150,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"porto-north","name":"Porto and the North","area":"Porto and North","state":"PT","lodging":2,"season":[5,9],"stay":"Central Porto","airport":"OPO","airportMin":30,"tags":["city","food","links","nightlife","value"],"abroad":{"country":"Portugal","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:oporto-golf-club","name":"Oporto Golf Club","rank":null,"stars":4,"lat":40.99,"lng":-8.645,"fee":120,"est":true,"guest":false},
+    {"id":"w:estela","name":"Estela Golf Club","rank":null,"stars":3,"lat":41.45,"lng":-8.775,"fee":90,"est":true,"guest":false},
+    {"id":"w:amarante","name":"Amarante Golf Clube","rank":null,"stars":2,"lat":41.26,"lng":-8.11,"fee":80,"est":true,"guest":false},
+    {"id":"w:ponte-de-lima","name":"Axis Golfe Ponte de Lima","rank":null,"stars":2,"lat":41.73,"lng":-8.59,"fee":70,"est":true,"guest":false},
+    {"id":"w:vale-pisao","name":"Golfe Vale Pisao","rank":null,"stars":1,"lat":41.29,"lng":-8.45,"fee":80,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"agadir-taghazout","name":"Agadir and Taghazout","area":"Souss-Massa","state":"EU","lodging":2,"season":[10,4],"stay":"Taghazout Bay or Agadir beachfront","airport":"AGA","airportMin":35,"tags":["beach","value","ocean","resort"],"abroad":{"country":"Morocco","know":"Everyone needs a passport."}}, courses: [
+    {"id":"w:tazegzout","name":"Taghazout Bay Resort, Tazegzout Golf","rank":null,"stars":4,"lat":30.53,"lng":-9.69,"fee":60,"est":true,"guest":false},
+    {"id":"w:golf-de-l-ocean","name":"Golf de l'Ocean","rank":null,"stars":3,"lat":30.39,"lng":-9.54,"fee":90,"est":true,"guest":false},
+    {"id":"w:golf-du-soleil","name":"Golf du Soleil","rank":null,"stars":3,"lat":30.39,"lng":-9.57,"fee":90,"est":true,"guest":false},
+    {"id":"w:golf-les-dunes","name":"Golf les Dunes","rank":null,"stars":3,"lat":30.39,"lng":-9.55,"fee":60,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"belek","name":"Belek","area":"Antalya","state":"EU","lodging":3,"season":[9,5],"stay":"All-inclusive golf hotels in Belek","airport":"AYT","airportMin":35,"tags":["resort","beach","value"],"abroad":{"country":"Turkey","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:carya","name":"Carya Golf Club","rank":null,"stars":5,"lat":36.87,"lng":31.01,"fee":260,"est":true,"guest":false},
+    {"id":"w:cornelia-faldo","name":"Cornelia Golf Club (Faldo)","rank":null,"stars":4,"lat":36.86,"lng":31.03,"fee":220,"est":false,"guest":false},
+    {"id":"w:gloria-old","name":"Gloria Golf Club - Old Course","rank":null,"stars":4,"lat":36.86,"lng":31.02,"fee":170,"est":true,"guest":false},
+    {"id":"w:national-antalya","name":"National Golf Club Belek","rank":null,"stars":3,"lat":36.87,"lng":31,"fee":220,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"costa-navarino","name":"Costa Navarino","area":"Peloponnese","state":"EU","lodging":4,"season":[3,11],"stay":"Resort hotels on site","airport":"KLX","airportMin":45,"tags":["resort","beach","ocean","food","family"],"abroad":{"country":"Greece","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:navarino-dunes","name":"Costa Navarino, The Dunes Course","rank":null,"stars":5,"lat":37,"lng":21.65,"fee":270,"est":false,"guest":false},
+    {"id":"w:navarino-bay","name":"Costa Navarino, The Bay Course","rank":null,"stars":5,"lat":36.95,"lng":21.66,"fee":270,"est":false,"guest":false},
+    {"id":"w:navarino-hills","name":"Costa Navarino, The Hills Course","rank":null,"stars":4,"lat":37.02,"lng":21.69,"fee":270,"est":false,"guest":false},
+    {"id":"w:navarino-olympic","name":"Costa Navarino, International Olympic Academy Golf Course","rank":null,"stars":4,"lat":37.01,"lng":21.69,"fee":270,"est":false,"guest":false},
+  ] },
+  { ...{"slug":"biarritz","name":"Biarritz and the Landes","area":"Nouvelle-Aquitaine","state":"EU","lodging":3,"season":[5,10],"stay":"Biarritz or Hossegor hotels and villas","airport":"BIQ","airportMin":30,"tags":["ocean","beach","food","nightlife","city"],"abroad":{"country":"France","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:seignosse","name":"Golf de Seignosse","rank":null,"stars":5,"lat":43.7,"lng":-1.42,"fee":170,"est":false,"guest":false},
+    {"id":"w:chiberta","name":"Golf de Chiberta","rank":null,"stars":4,"lat":43.5,"lng":-1.54,"fee":100,"est":true,"guest":false},
+    {"id":"w:makila","name":"Makila Golf Club","rank":null,"stars":3,"lat":43.45,"lng":-1.45,"fee":100,"est":false,"guest":false},
   ] },
   { ...{"slug":"copenhagen-malmo","name":"Skåne and Copenhagen","area":"Skåne","state":"EU","lodging":3,"season":[5,9],"stay":"Malmö city hotels or Barsebäck Resort","airport":"CPH","airportMin":40,"tags":["links","parkland","city","food","walking"],"abroad":{"country":"Sweden","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
     {"id":"w:falsterbo","name":"Falsterbo Golfklubb","rank":null,"stars":5,"lat":55.39,"lng":12.82,"fee":210,"est":true,"guest":false},
@@ -263,10 +364,27 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:hardelot-les-dunes","name":"Golf d'Hardelot - Les Dunes","rank":null,"stars":4,"lat":50.63,"lng":1.6,"fee":180,"est":true,"guest":false},
     {"id":"w:le-touquet-la-foret","name":"Le Touquet Golf Resort - La Forêt","rank":null,"stars":3,"lat":50.52,"lng":1.6,"fee":140,"est":false,"guest":false},
   ] },
+  { ...{"slug":"cote-dazur","name":"Cannes and the Var hills","area":"Côte d'Azur","state":"EU","lodging":4,"season":[4,6],"stay":"Terre Blanche resort or Cannes hotels","airport":"NCE","airportMin":40,"tags":["resort","food","nightlife","beach","city"],"abroad":{"country":"France","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:terre-blanche-le-chateau","name":"Terre Blanche - Le Château","rank":null,"stars":5,"lat":43.62,"lng":6.72,"fee":220,"est":false,"guest":false,"url":"https://www.terre-blanche.com"},
+    {"id":"w:old-course-cannes-mandelieu","name":"Old Course Golf Club de Cannes-Mandelieu","rank":null,"stars":4,"lat":43.53,"lng":6.94,"fee":150,"est":true,"guest":false},
+    {"id":"w:monte-carlo-golf-club","name":"Monte-Carlo Golf Club","rank":null,"stars":3,"lat":43.76,"lng":7.41,"fee":230,"est":true,"guest":false},
+    {"id":"w:royal-mougins","name":"Royal Mougins Golf Club","rank":null,"stars":3,"lat":43.62,"lng":6.99,"fee":190,"est":true,"guest":false},
+    {"id":"w:grande-bastide","name":"Golf de la Grande Bastide","rank":null,"stars":2,"lat":43.66,"lng":7,"fee":120,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"provence","name":"Provence","area":"Bouches-du-Rhône and Var","state":"EU","lodging":3,"season":[4,6],"stay":"Aix-en-Provence hotels or golf resorts","airport":"MRS","airportMin":45,"tags":["food","parkland","city"],"abroad":{"country":"France","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:sainte-baume","name":"Golf de la Sainte-Baume","rank":null,"stars":3,"lat":43.38,"lng":5.79,"fee":150,"est":false,"guest":false},
+    {"id":"w:barbaroux","name":"Golf de Barbaroux","rank":null,"stars":3,"lat":43.39,"lng":6.09,"fee":120,"est":true,"guest":false},
+    {"id":"w:fregate","name":"Dolce Frégate Golf","rank":null,"stars":3,"lat":43.18,"lng":5.68,"fee":110,"est":true,"guest":false},
+  ] },
   { ...{"slug":"lake-garda","name":"Lake Garda","area":"Lombardy and Veneto","state":"EU","lodging":3,"season":[4,10],"stay":"Desenzano or Sirmione lakeside hotels","airport":"VRN","airportMin":35,"tags":["resort","food","parkland","family"],"abroad":{"country":"Italy","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
     {"id":"w:gardagolf","name":"Gardagolf Country Club","rank":null,"stars":4,"lat":45.59,"lng":10.52,"fee":190,"est":false,"guest":false,"url":"https://gardagolf.it"},
     {"id":"w:arzaga","name":"Arzaga Golf Club","rank":null,"stars":4,"lat":45.51,"lng":10.46,"fee":130,"est":true,"guest":false},
     {"id":"w:chervo-san-vigilio","name":"Chervò Golf San Vigilio","rank":null,"stars":3,"lat":45.42,"lng":10.58,"fee":140,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"bulgaria-black-sea","name":"Kavarna and Balchik","area":"Black Sea coast","state":"EU","lodging":2,"season":[5,10],"stay":"On-site resort villas","airport":"VAR","airportMin":60,"tags":["ocean","resort","value","beach"],"abroad":{"country":"Bulgaria","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:thracian-cliffs","name":"Thracian Cliffs","rank":null,"stars":5,"lat":43.4,"lng":28.46,"fee":150,"est":true,"guest":false,"url":"https://thraciancliffs.com"},
+    {"id":"w:blacksearama","name":"BlackSeaRama Golf & Villas","rank":null,"stars":4,"lat":43.41,"lng":28.26,"fee":100,"est":true,"guest":false},
+    {"id":"w:lighthouse","name":"Lighthouse Golf & Spa Resort","rank":null,"stars":3,"lat":43.41,"lng":28.22,"fee":110,"est":false,"guest":false},
   ] },
   { ...{"slug":"iceland","name":"Reykjavik midnight golf","area":"Capital region","state":"EU","lodging":3,"season":[6,8],"stay":"Reykjavik hotels","airport":"KEF","airportMin":45,"tags":["links","remote","city","nightlife","ocean"],"abroad":{"country":"Iceland","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
     {"id":"w:brautarholt","name":"Brautarholt Golf Club","rank":null,"stars":5,"lat":64.24,"lng":-21.84,"fee":130,"est":true,"guest":false},
@@ -278,6 +396,11 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:etretat","name":"Golf d'Étretat","rank":null,"stars":4,"lat":49.71,"lng":0.19,"fee":90,"est":true,"guest":false},
     {"id":"w:deauville-barriere","name":"Golf Barrière de Deauville","rank":null,"stars":3,"lat":49.34,"lng":0.09,"fee":160,"est":true,"guest":false},
     {"id":"w:saint-gatien","name":"Golf de Deauville Saint-Gatien","rank":null,"stars":2,"lat":49.35,"lng":0.19,"fee":100,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"bordeaux","name":"Bordeaux wine country","area":"Gironde","state":"EU","lodging":3,"season":[5,10],"stay":"Bordeaux city or Golf du Médoc resort","airport":"BOD","airportMin":30,"tags":["food","city","parkland"],"abroad":{"country":"France","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:golf-de-lacanau","name":"UGOLF Lacanau","rank":null,"stars":3,"lat":45,"lng":-1.17,"fee":110,"est":true,"guest":false},
+    {"id":"w:golf-de-margaux","name":"Golf de Margaux","rank":null,"stars":2,"lat":45.04,"lng":-0.7,"fee":70,"est":true,"guest":false},
+    {"id":"w:golf-de-teynac","name":"Golf de Teynac","rank":null,"stars":2,"lat":44.92,"lng":-0.32,"fee":50,"est":true,"guest":false},
   ] },
   { ...{"slug":"st-andrews","name":"St Andrews and Fife","area":"Fife","state":"SCT","lodging":3,"season":[5,9],"stay":"St Andrews town hotels, guesthouses or rented townhouses","airport":"EDI","airportMin":80,"tags":["links","ocean","city","nightlife","walking"],"abroad":{"country":"Scotland","know":"The Old Course isn't guaranteed. Tee times come from a ballot or a package. Everyone needs a passport and a UK travel permit, called an ETA."}}, courses: [
     {"id":"w:kingsbarns","name":"Kingsbarns Golf Links","rank":null,"stars":5,"lat":56.303,"lng":-2.645,"fee":700,"est":true,"guest":false},
@@ -348,10 +471,10 @@ export const WORLD_DESTINATIONS: Destination[] = [
   ] },
   { ...{"slug":"mallorca","name":"Mallorca","area":"Balearics","state":"ES","lodging":3,"season":[9,6],"stay":"Palma, with drives to the north and east","airport":"PMI","airportMin":30,"tags":["city","beach","food","nightlife","resort"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
     {"id":"w:club-de-golf-alcanada","name":"Club de Golf Alcanada","rank":null,"stars":5,"lat":39.836,"lng":3.16,"fee":270,"est":false,"guest":false},
-    {"id":"w:golf-son-gual","name":"Golf Son Gual","rank":null,"stars":4,"lat":39.565,"lng":2.775,"fee":180,"est":true,"guest":false},
+    {"id":"w:golf-son-gual","name":"Golf Son Gual","rank":null,"stars":4,"lat":39.565,"lng":2.775,"fee":190,"est":true,"guest":false},
     {"id":"w:golf-son-muntaner","name":"Arabella Golf Mallorca, Golf Son Muntaner","rank":null,"stars":3,"lat":39.598,"lng":2.6,"fee":260,"est":true,"guest":false},
     {"id":"w:t-golf-palma","name":"T Golf Palma","rank":null,"stars":3,"lat":39.61,"lng":2.75,"fee":180,"est":true,"guest":false},
-    {"id":"w:golf-de-andratx","name":"Golf de Andratx","rank":null,"stars":3,"lat":39.545,"lng":2.43,"fee":160,"est":true,"guest":false},
+    {"id":"w:golf-de-andratx","name":"Golf de Andratx","rank":null,"stars":3,"lat":39.545,"lng":2.43,"fee":160,"est":false,"guest":false},
     {"id":"w:golf-santa-ponsa-i","name":"Golf Santa Ponsa I","rank":null,"stars":2,"lat":39.525,"lng":2.48,"fee":190,"est":true,"guest":false},
   ] },
   { ...{"slug":"girona-costa-brava","name":"Girona & Costa Brava","area":"Girona","state":"ES","lodging":3,"season":[3,11],"stay":"Camiral resort, Girona city or a Costa Brava beach town","airport":"GRO","airportMin":20,"tags":["resort","food","beach","parkland","city"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
@@ -384,10 +507,23 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:amarilla-golf","name":"Amarilla Golf","rank":null,"stars":2,"lat":28.02,"lng":-16.61,"fee":130,"est":true,"guest":false},
     {"id":"w:golf-las-americas","name":"Golf Las Américas","rank":null,"stars":2,"lat":28.07,"lng":-16.72,"fee":130,"est":true,"guest":false},
   ] },
+  { ...{"slug":"gran-canaria","name":"Maspalomas & Gran Canaria","area":"Canary Islands","state":"ES","lodging":2,"season":[11,3],"stay":"Maspalomas or Meloneras","airport":"LPA","airportMin":30,"tags":["beach","nightlife","resort","value"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:anfi-tauro-golf","name":"Anfi Tauro Golf","rank":null,"stars":3,"lat":27.805,"lng":-15.715,"fee":200,"est":false,"guest":false},
+    {"id":"w:meloneras-golf","name":"Meloneras Golf","rank":null,"stars":3,"lat":27.75,"lng":-15.61,"fee":170,"est":true,"guest":false},
+    {"id":"w:salobre-golf-new-course","name":"Salobre Golf New Course","rank":null,"stars":3,"lat":27.79,"lng":-15.64,"fee":170,"est":true,"guest":false},
+    {"id":"w:real-club-de-golf-de-las-palmas","name":"Real Club de Golf de Las Palmas","rank":null,"stars":3,"lat":28.035,"lng":-15.46,"fee":140,"est":true,"guest":false},
+    {"id":"w:maspalomas-golf","name":"Maspalomas Golf","rank":null,"stars":3,"lat":27.75,"lng":-15.585,"fee":140,"est":true,"guest":false},
+    {"id":"w:salobre-golf-old-course","name":"Salobre Golf Old Course","rank":null,"stars":2,"lat":27.79,"lng":-15.635,"fee":170,"est":true,"guest":false},
+  ] },
   { ...{"slug":"jerez-costa-de-la-luz","name":"Jerez & Cadiz Coast","area":"Cadiz","state":"ES","lodging":2,"season":[3,6],"stay":"Chiclana's Novo Sancti Petri or Jerez","airport":"XRY","airportMin":35,"tags":["beach","food","value","resort"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
     {"id":"w:novo-sancti-petri-mar-y-pinos","name":"Novo Sancti Petri Mar y Pinos","rank":null,"stars":3,"lat":36.355,"lng":-6.165,"fee":130,"est":true,"guest":false},
     {"id":"w:montecastillo-golf","name":"Montecastillo Golf","rank":null,"stars":3,"lat":36.7,"lng":-6.04,"fee":110,"est":true,"guest":false},
     {"id":"w:sherry-golf-jerez","name":"Sherry Golf Jerez","rank":null,"stars":2,"lat":36.71,"lng":-6.12,"fee":150,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"huelva","name":"Huelva Coast","area":"Huelva","state":"ES","lodging":1,"season":[3,6],"stay":"El Rompido or Islantilla resort hotels","airport":"FAO","airportMin":70,"tags":["beach","value","resort","remote"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:el-rompido-golf","name":"El Rompido Golf","rank":null,"stars":3,"lat":37.22,"lng":-7.105,"fee":140,"est":true,"guest":false},
+    {"id":"w:golf-nuevo-portil","name":"Golf Nuevo Portil","rank":null,"stars":2,"lat":37.23,"lng":-7.045,"fee":90,"est":true,"guest":false},
+    {"id":"w:islantilla-golf-club","name":"Islantilla Golf Club","rank":null,"stars":2,"lat":37.215,"lng":-7.23,"fee":80,"est":true,"guest":false},
   ] },
   { ...{"slug":"barcelona","name":"Barcelona & Sitges","area":"Barcelona","state":"ES","lodging":3,"season":[4,6],"stay":"Barcelona or Sitges","airport":"BCN","airportMin":35,"tags":["city","food","nightlife","beach"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
     {"id":"w:real-club-de-golf-el-prat","name":"Real Club de Golf El Prat","rank":null,"stars":4,"lat":41.605,"lng":1.99,"fee":150,"est":true,"guest":false,"url":"https://www.realclubdegolfelprat.com"},
@@ -396,6 +532,29 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:club-de-golf-sant-cugat","name":"Club de Golf Sant Cugat","rank":null,"stars":2,"lat":41.475,"lng":2.075,"fee":150,"est":true,"guest":false,"url":"https://www.golfsantcugat.com"},
     {"id":"w:club-de-golf-montanya","name":"Club de Golf Montanyà","rank":null,"stars":2,"lat":41.8,"lng":2.295,"fee":150,"est":true,"guest":false,"url":"https://www.golfmontanya.com"},
     {"id":"w:club-de-golf-de-barcelona","name":"Club de Golf de Barcelona","rank":null,"stars":2,"lat":41.505,"lng":1.88,"fee":130,"est":true,"guest":false,"url":"https://www.golfbarcelona.com"},
+  ] },
+  { ...{"slug":"costa-daurada","name":"Costa Daurada","area":"Tarragona","state":"ES","lodging":2,"season":[4,6],"stay":"Salou or the Infinitum resort","airport":"REU","airportMin":15,"tags":["beach","resort","value"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:infinitum-golf-lumine","name":"Infinitum Golf (Lumine)","rank":null,"stars":4,"lat":41.08,"lng":1.17,"fee":130,"est":true,"guest":false},
+    {"id":"w:golf-costa-daurada","name":"Golf Costa Daurada","rank":null,"stars":2,"lat":41.16,"lng":1.34,"fee":90,"est":true,"guest":false},
+    {"id":"w:gaudi-golf-club","name":"Gaudí Golf Club","rank":null,"stars":2,"lat":41.145,"lng":1.14,"fee":70,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"denia-benidorm","name":"Benidorm & Dénia","area":"Alicante","state":"ES","lodging":2,"season":[10,5],"stay":"Benidorm or Dénia","airport":"ALC","airportMin":60,"tags":["beach","nightlife","mountain","value"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:melia-villaitana-poniente-and-levante","name":"Meliá Villaitana Poniente and Levante","rank":null,"stars":3,"lat":38.56,"lng":-0.145,"fee":150,"est":true,"guest":false,"url":"https://www.meliavillaitanagolf.com"},
+    {"id":"w:la-sella-golf","name":"La Sella Golf","rank":null,"stars":3,"lat":38.795,"lng":0.065,"fee":150,"est":true,"guest":false,"url":"https://www.lasellagolf.com"},
+    {"id":"w:oliva-nova-golf","name":"Oliva Nova Golf","rank":null,"stars":2,"lat":38.93,"lng":-0.1,"fee":120,"est":true,"guest":false,"url":"https://www.olivanova.com"},
+    {"id":"w:altea-club-de-golf","name":"Altea Club de Golf","rank":null,"stars":2,"lat":38.62,"lng":-0.07,"fee":80,"est":true,"guest":false,"url":"https://www.alteaclubdegolf.com"},
+    {"id":"w:club-de-golf-javea","name":"Club de Golf Jávea","rank":null,"stars":2,"lat":38.765,"lng":0.15,"fee":80,"est":true,"guest":false,"url":"https://www.clubdegolfjavea.com"},
+    {"id":"w:club-de-golf-ifach","name":"Club de Golf Ifach","rank":null,"stars":1,"lat":38.65,"lng":0.075,"fee":60,"est":true,"guest":false,"url":"https://www.golfifach.com"},
+  ] },
+  { ...{"slug":"madrid","name":"Madrid","area":"Madrid","state":"ES","lodging":3,"season":[4,6],"stay":"Central Madrid","airport":"MAD","airportMin":35,"tags":["city","food","nightlife","parkland"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:club-de-golf-lomas-bosque","name":"Club de Golf Lomas Bosque","rank":null,"stars":2,"lat":40.375,"lng":-3.925,"fee":180,"est":true,"guest":false},
+    {"id":"w:club-de-golf-retamares","name":"Club de Golf Retamares","rank":null,"stars":2,"lat":40.625,"lng":-3.475,"fee":140,"est":true,"guest":false},
+    {"id":"w:el-encin-golf","name":"El Encín Golf","rank":null,"stars":2,"lat":40.52,"lng":-3.315,"fee":80,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"bilbao-san-sebastian","name":"Basque Country","area":"Basque Country","state":"ES","lodging":3,"season":[5,10],"stay":"Bilbao or San Sebastián","airport":"BIO","airportMin":30,"tags":["food","city","ocean","mountain"],"abroad":{"country":"Spain","know":"Everyone needs a passport that's good for at least three months after the trip."}}, courses: [
+    {"id":"w:meaztegi-golf","name":"Meaztegi Golf","rank":null,"stars":3,"lat":43.305,"lng":-3.05,"fee":90,"est":true,"guest":false},
+    {"id":"w:izki-golf","name":"Izki Golf","rank":null,"stars":3,"lat":42.695,"lng":-2.5,"fee":40,"est":true,"guest":false},
+    {"id":"w:uraburu-golf","name":"Uraburu Golf","rank":null,"stars":2,"lat":43.215,"lng":-2.835,"fee":100,"est":true,"guest":false},
   ] },
   { ...{"slug":"cabot-cape-breton","name":"Cabot Cape Breton","area":"Nova Scotia","state":"CAN","lodging":4,"season":[6,10],"stay":"Cabot lodge and villas in Inverness","airport":"YQY","airportMin":120,"tags":["links","ocean","walking","remote"],"abroad":{"country":"Canada","know":"Everyone needs a passport. The golf season is short, so summer tee times go early."}}, courses: [
     {"id":"w:cabot-links","name":"Cabot Links","rank":null,"stars":5,"lat":46.23,"lng":-61.31,"fee":410,"est":false,"guest":false,"url":"https://cabot.com/capebreton/"},

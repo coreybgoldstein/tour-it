@@ -37,4 +37,12 @@ export const DESTINATIONS: Record<string, string[]> = {
   "vermont-fall-foliage": ["mountain","food","outdoors"],
   "williamsburg-historic": ["family","parkland","resort"],
   "wisconsin-sand": ["links","walking","resort"],
+  "kohler-erin-hills": ["links","resort","walking","breweries"],
+  "rtj-trail-birmingham": ["value","parkland","food","resort"],
+  "rtj-trail-montgomery": ["value","parkland","resort"],
+  "french-lick": ["resort","casino","parkland"],
+  "brainerd-lakes": ["resort","lake","family","value"],
+  "jekyll-island": ["ocean","beach","family","value"],
+  "ocean-city-md": ["beach","ocean","value","nightlife"],
+  "albuquerque": ["desert","mountain","casino","value"],
 };

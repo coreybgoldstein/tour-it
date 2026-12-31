@@ -17,7 +17,7 @@ const PLACE = {
   DO: ["DO", "Dominican Republic", HEAT], JM: ["JM", "Jamaica", HEAT], BB: ["BB", "Barbados", HEAT], BS: ["BS", "Bahamas", HEAT], CW: ["CW", "Curacao", "Everyone needs a passport."],
   PR: ["PR", "Puerto Rico", "No passport needed for US citizens."],
   BM: ["BM", "Bermuda", "Everyone needs a passport. Visitors can't rent cars, so plan on taxis."],
-  MX: ["MX", "Mexico", "Everyone needs a passport."], PA: ["PA", "Panama", "Everyone needs a passport. October and November are the wettest months."], AW: ["AW", "Aruba", "Everyone needs a passport."], TC: ["TC", "Turks and Caicos", HEAT], AG: ["AG", "Antigua", HEAT],
+  MX: ["MX", "Mexico", "Everyone needs a passport. Read the latest State Department advisory before you book."], PA: ["PA", "Panama", "Everyone needs a passport. October and November are the wettest months."], AW: ["AW", "Aruba", "Everyone needs a passport."], TC: ["TC", "Turks and Caicos", HEAT], AG: ["AG", "Antigua", HEAT],
   MA: ["EU", "Morocco", "Everyone needs a passport."], CR: ["CR", "Costa Rica", "Everyone needs a passport. September and October are the wettest months."],
   CA: ["CAN", "Canada", "Everyone needs a passport. The golf season is short, so summer tee times go early."],
   "GB-SCT": ["SCT", "Scotland", UK], "GB-ENG": ["ENG", "England", UK], "GB-WLS": ["WAL", "Wales", UK], "GB-NIR": ["IRL", "Northern Ireland", UK],
@@ -26,11 +26,13 @@ const PLACE = {
 };
 const EUROPE = { FR: "France", IT: "Italy", GR: "Greece", NL: "Netherlands", SE: "Sweden", DK: "Denmark", IS: "Iceland", BE: "Belgium", DE: "Germany", AT: "Austria", CH: "Switzerland", CZ: "Czechia", BG: "Bulgaria", CY: "Cyprus", TR: "Turkey", FI: "Finland" };
 for (const [k, v] of Object.entries(EUROPE)) PLACE[k] = ["EU", v, EU];
-const KNOW = { "st-andrews": "The Old Course isn't guaranteed. Tee times come from a ballot or a package. Everyone needs a passport and a UK travel permit, called an ETA." };
+/** State Department says don't go (Sinaloa) or reconsider (Sonora, Baja California), checked December 2026. */
+const SKIP_AREAS = new Set(["mazatlan", "puerto-penasco", "tijuana-ensenada", /* needs a flight between islands */ "madeira"]);
+const KNOW = { "puerto-vallarta-nayarit": "Everyone needs a passport. The State Department says to reconsider travel to Jalisco, so read its latest advisory first.", "st-andrews": "The Old Course isn't guaranteed. Tee times come from a ballot or a package. Everyone needs a passport and a UK travel permit, called an ETA." };
 /** Shoulder seasons the research left out: these places play well in fall and winter too. */
 const SEASON = { "vilamoura-quinta-do-lago": [9, 6], "lagos-portimao": [9, 6], "eastern-algarve": [9, 6], "comporta-troia": [9, 6], "lisbon-cascais-sintra": [3, 11], belek: [9, 5], "costa-navarino": [3, 11], "lake-garda": [4, 10], bermuda: [4, 11], mallorca: [9, 6], "girona-costa-brava": [3, 11], marbella: [9, 6], sotogrande: [9, 6], "cabot-cape-breton": [6, 10] };
 /** Left out on purpose, checked December 2026: no visitor times left in 2027, closed, or members and guests only. */
-const LEAVE_OUT = new Set(["royal-birkdale-golf-club", "royal-liverpool-golf-club", "european-club", "san-lorenzo", "cabo-del-sol-cove-club", "apes-hill", "palmas-flamboyan", "palmas-palm", "dorado-beach-east", "dorado-beach-pineapple", "el-bosque-club-de-golf"]);
+const LEAVE_OUT = new Set(["royal-birkdale-golf-club", "royal-liverpool-golf-club", "european-club", "san-lorenzo", "cabo-del-sol-cove-club", "apes-hill", "palmas-flamboyan", "palmas-palm", "dorado-beach-east", "dorado-beach-pineapple", "el-bosque-club-de-golf", "santa-maria", "troia"]);
 const NOW_CALLED = { "cabo-del-sol-desert": "Cabo del Sol Golf Course", "grand-coral": "Gran Coyote Golf Riviera Maya", "golf-du-medoc-chateaux": "Cabot Bordeaux, Châteaux", "golf-du-medoc-vignes": "Cabot Bordeaux, Vignes" };
 /** Hurricane country. */
 const STORMS = new Set(["DO", "PR", "JM", "BB", "BS", "BM", "MX", "TC", "AG"]);
@@ -76,7 +78,7 @@ for (const file of fs.readdirSync(DIR).filter((f) => /^[a-z-]+\.json$/.test(f)).
   const all = new Map(one.courses.map((c) => [c.key, c]));
   const list = [...one.areas, ...(two?.areas ?? [])];
   for (const a of list) {
-    if (a.country === "US") continue; // US areas use courses from our own database.
+    if (a.country === "US" || SKIP_AREAS.has(a.slug)) continue; // US areas use courses from our own database.
     const p = PLACE[a.country], extra = (two?.courses ?? []).filter((c) => c.area === a.slug).map((c) => c.key);
     const courses = [...new Set([...a.courses, ...extra])].flatMap((k) => {
       const c = all.get(k), q = priced.get(k);

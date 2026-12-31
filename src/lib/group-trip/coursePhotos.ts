@@ -104,4 +104,12 @@ export const COURSE_PHOTOS: Record<string, string> = {
   "1ec5d71a-bd1e-4768-8387-aaf91b7dafb8": "course-images/1ec5d71a-bd1e-4768-8387-aaf91b7dafb8-cover.jpg", // Yocha Dehe Golf Club
   "0da8b1ed-ddb5-481c-bb6f-85152baa2863": "course-images/0da8b1ed-ddb5-481c-bb6f-85152baa2863-cover.jpg", // The Prairie Club
   "043c8047-07f4-47cf-9e97-252e86a2e3f8": "course-images/043c8047-07f4-47cf-9e97-252e86a2e3f8-cover.jpg", // Wild Horse Golf Club
+  "2a412092-5a01-4e96-9151-20db268d4562": "course-images/2a412092-5a01-4e96-9151-20db268d4562-cover.jpg",
+  "317d7a3f-8a3b-40eb-8940-afc235f5d8a4": "course-images/317d7a3f-8a3b-40eb-8940-afc235f5d8a4-cover.jpg",
+  "37bc91e6-3741-48dd-b7b9-aa2533578b9c": "course-images/blackwolf-run--cover.jpg",
+  "43c72348-ccf7-4770-8c59-c8fc88ec8db4": "course-images/43c72348-ccf7-4770-8c59-c8fc88ec8db4-cover.jpg",
+  "8e162b0e-4df0-4f3a-883a-50e7edf41834": "course-images/8e162b0e-4df0-4f3a-883a-50e7edf41834-cover.jpg",
+  "a8f6f7de-421f-4693-94af-78f6efd27150": "course-images/erin-hills--cover.jpg",
+  "f33f60d3-3b81-4320-a853-c6d73b290195": "course-images/rum-pointe-seaside-golf-links--cover.jpg",
+  "182d9238-d951-4f96-8d59-e69a82349ea2": "covers/182d9238-d951-4f96-8d59-e69a82349ea2/1780831546683.webp",
 };
