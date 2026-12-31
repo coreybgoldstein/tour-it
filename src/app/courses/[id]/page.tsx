@@ -2232,52 +2232,31 @@ const [editDescription, setEditDescription] = useState("");
                   <button
                     onClick={async () => {
                       setSavingScorecard(true);
-                      const supabase = createClient();
-                      const saved: typeof editedHoles = [];
-                      for (const h of editedHoles) {
-                        if (h.id.startsWith("new-")) {
-                          const now = new Date().toISOString();
-                          const { data } = await supabase.from("Hole").insert({ courseId: id, holeNumber: h.holeNumber, par: h.par, yardage: h.yardage, handicapRank: h.handicapRank, createdAt: now, updatedAt: now }).select("id").single();
-                          saved.push(data ? { ...h, id: data.id } : h);
-                        } else {
-                          await supabase.from("Hole").update({ par: h.par, yardage: h.yardage, handicapRank: h.handicapRank }).eq("id", h.id);
-                          saved.push(h);
-                        }
+                      // Saved through the server so the edit is checked and
+                      // rate limited (Hole/TeeBox aren't writable from the browser).
+                      const res = await fetch(`/api/courses/${id}/scorecard`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          holes: editedHoles.map(h => ({ id: h.id.startsWith("new-") ? undefined : h.id, holeNumber: h.holeNumber, par: h.par, yardage: h.yardage, handicapRank: h.handicapRank })),
+                          tees: editedTees.map(t => ({
+                            color: t.color,
+                            slope: t.slope.trim() === "" || Number.isNaN(parseInt(t.slope)) ? null : parseInt(t.slope),
+                            rating: t.rating.trim() === "" || Number.isNaN(parseFloat(t.rating)) ? null : parseFloat(t.rating),
+                          })),
+                        }),
+                      });
+                      const out = await res.json().catch(() => null);
+                      if (!res.ok || !out?.ok) {
+                        alert(out?.error ?? "Couldn't save the scorecard. Please try again.");
+                        setSavingScorecard(false);
+                        return;
                       }
+                      const savedById = new Map((out.holes as Array<{ id: string; holeNumber: number }>).map(h => [h.holeNumber, h.id]));
+                      const saved = editedHoles.map(h => ({ ...h, id: savedById.get(h.holeNumber) ?? h.id }));
                       setHoles(saved);
                       setEditedHoles(saved);
-
-                      // Tee slope/rating: write across every hole of each color
-                      // (TeeBox stores them per hole; yardage column is required,
-                      // so preserve any existing yardage, else fall back to the
-                      // hole yardage, else 0).
-                      const nextCourseTees: typeof courseTees = [];
-                      for (const t of editedTees) {
-                        const slopeNum = t.slope.trim() === "" ? null : parseInt(t.slope);
-                        const ratingNum = t.rating.trim() === "" ? null : parseFloat(t.rating);
-                        if ((slopeNum == null || Number.isNaN(slopeNum)) && (ratingNum == null || Number.isNaN(ratingNum))) continue;
-                        const cleanSlope = slopeNum != null && !Number.isNaN(slopeNum) ? slopeNum : null;
-                        const cleanRating = ratingNum != null && !Number.isNaN(ratingNum) ? ratingNum : null;
-                        const { data: existingTees } = await supabase.from("TeeBox").select("id, holeId, yardage").eq("courseId", id).eq("color", t.color);
-                        const exByHole = new Map((existingTees ?? []).map((r: any) => [r.holeId, r]));
-                        const now = new Date().toISOString();
-                        const rows = saved.map(h => {
-                          const ex = exByHole.get(h.id);
-                          return {
-                            id: ex?.id ?? crypto.randomUUID(),
-                            courseId: id,
-                            holeId: h.id,
-                            color: t.color,
-                            yardage: ex?.yardage ?? h.yardage ?? 0,
-                            slope: cleanSlope,
-                            rating: cleanRating,
-                            updatedAt: now,
-                          };
-                        });
-                        await supabase.from("TeeBox").upsert(rows, { onConflict: "holeId,color" });
-                        nextCourseTees.push({ color: t.color, slope: cleanSlope, rating: cleanRating });
-                      }
-                      setCourseTees(nextCourseTees);
+                      setCourseTees(out.tees);
 
                       setScorecardEditMode(false);
                       setSavingScorecard(false);
@@ -2351,12 +2330,16 @@ const [editDescription, setEditDescription] = useState("");
                 setUploadingScorecardPhoto(true);
                 const supabase = createClient();
                 const ext = file.name.split(".").pop();
-                const path = `scorecards/${course.id}.${ext}`;
+                const path = `scorecards/${course.id}/${Date.now()}.${ext}`;
                 const { error: upErr } = await supabase.storage.from("tour-it-photos").upload(path, file, { upsert: true });
                 let publicUrl: string | null = null;
                 if (!upErr) {
                   publicUrl = supabase.storage.from("tour-it-photos").getPublicUrl(path).data.publicUrl;
-                  await supabase.from("Course").update({ scorecardImageUrl: publicUrl }).eq("id", course.id);
+                  await fetch(`/api/courses/${course.id}/scorecard`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ scorecardImageUrl: publicUrl }),
+                  });
                   setCourse(c => c ? { ...c, scorecardImageUrl: publicUrl } : c);
                 }
                 setUploadingScorecardPhoto(false);
