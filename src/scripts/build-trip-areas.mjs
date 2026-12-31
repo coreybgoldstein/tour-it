@@ -89,10 +89,13 @@ const THIS_YEAR = 2026;
 /** Areas we already put together by hand. */
 const AT_HOME = new Set(["destinations.ts", "moreDestinations.ts"].flatMap((f) => [...fs.readFileSync(OUT + f, "utf8").matchAll(/slug: "([^"]+)"/g)].map((m) => m[1])));
 
+/** Oldest first, and the nightly run always last. */
+const ROUNDS = fs.readdirSync(DIR).filter((d) => /^prices/.test(d)).sort((a, b) => (a === "prices-nightly") - (b === "prices-nightly") || (a < b ? -1 : 1));
+
 // 1. Read everything, and work out the best price we have for each course.
 const regions = [], everyone = [];
 for (const file of fs.readdirSync(DIR).filter((f) => /^[a-z-]+\.json$/.test(f)).sort()) {
-  const one = read(DIR + file), rounds = ["prices", "prices3", "prices4"].map((d) => read(`${DIR}${d}/${file}`)).filter(Boolean);
+  const one = read(DIR + file), rounds = ROUNDS.map((d) => read(`${DIR}${d}/${file}`)).filter(Boolean);
   one.courses.push(...rounds.flatMap((r) => r.newCourses ?? []));
   // Later rounds win, unless they came back empty.
   const best = new Map();
