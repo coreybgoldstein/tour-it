@@ -5,6 +5,7 @@
 // User.isAdmin on every call.
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { PassOn, Past, Paste, ReplyCheck, type DeskMessage } from "@/components/group-trip/ReplyDesk";
 import { Shell, api, copyText, message } from "@/components/group-trip/ui";
 import { usd } from "@/lib/group-trip/format";
@@ -40,7 +41,16 @@ export default function AdminQuotes() {
     setBusy("");
   };
 
-  if (fail) return <Shell><h1>Quotes</h1><p className={css.lead}>{fail === "Unauthorized" ? "Log in to Tour It first, then come back to this page." : fail}</p></Shell>;
+  if (fail) {
+    const out = fail === "Unauthorized", wrong = fail === "Admin only";
+    return (
+      <Shell>
+        <h1>Rickie&apos;s desk</h1>
+        <p className={css.lead}>{out ? "This page is only for Tour It admins. Log in and you'll come right back here." : wrong ? "You're logged in, but not with an admin account. Log in with the one that runs Tour It." : fail}</p>
+        {(out || wrong) && <Link className={css.btn} style={{ marginTop: 22 }} href="/login?next=/admin/quotes">Log in</Link>}
+      </Shell>
+    );
+  }
   if (!d) return <Shell><p className={css.mut} role="status">Loading quotes</p></Shell>;
   // Trips waiting on Corey come first.
   const waiting = new Set(d.quotes.filter((q) => q.messages.some((m) => m.status === "NEW")).map((q) => q.tripId));
