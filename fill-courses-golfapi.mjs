@@ -8,7 +8,10 @@ import { existsSync, readFileSync, writeFileSync, createWriteStream } from 'fs';
 
 const SUPABASE_URL = 'https://awlbxzpevwidowxxvuef.supabase.co';
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const GOLF_API_KEY = '6IRZMMWMW2T7G5UM7POZTKGSXQ';
+const GOLF_API_KEY = process.env.GOLF_COURSE_API_KEY;
+if (!SERVICE_KEY || !GOLF_API_KEY) {
+  throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY or GOLF_COURSE_API_KEY in env');
+}
 const GOLF_API_BASE = 'https://api.golfcourseapi.com/v1';
 const PROGRESS_FILE = 'golfapi-progress.json';
 const LOG_FILE = 'golfapi-log.txt';
