@@ -9,6 +9,8 @@ import { budgetFit } from "./engine";
 import { cleanAnswers } from "./questions";
 import { captainQuotes } from "./quotes";
 import { travel } from "./travel";
+import { voteClosed } from "./deadline";
+import { safeSite } from "./booking";
 import type { AiNote, CostLine, CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
 
 // Group trips have no login. The captain's browser holds a secret key and each
@@ -134,6 +136,17 @@ function optionView(o: OptionRow, votes: VoteRow[]): OptionView {
   };
 }
 
+/** Websites we have for the courses on a locked-in trip, for the booking links. */
+async function courseSites(o: OptionRow | null): Promise<Record<string, string>> {
+  const ids = (o?.courses ?? []).map((c) => c.id).filter(Boolean);
+  if (!ids.length) return {};
+  const { data, error } = await db().from("Course").select("id,websiteUrl").in("id", ids);
+  if (error) { console.error("[group-trips] course sites", error.message); return {}; }
+  const out: Record<string, string> = {};
+  for (const c of (data ?? []) as { id: string; websiteUrl: string | null }[]) { const s = safeSite(c.websiteUrl); if (s) out[c.id] = s; }
+  return out;
+}
+
 export async function captainView(t: TripRow): Promise<CaptainTrip> {
   const [golfers, { options, votes }] = await Promise.all([loadGolfers(t.id), loadBallot(t.id)]);
   const voted = new Set(votes.map((v) => v.golferId));
@@ -155,6 +168,9 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
       };
     }),
     budgetsIn: golfers.filter((g) => g.maxBudget != null).length,
+    voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
+    email: t.contactEmail,
+    sites: await courseSites(options.find((o) => o.id === t.pickedOptionId) ?? null),
     quotes: await captainQuotes(t, options.find((o) => o.id === t.pickedOptionId) ?? null),
   };
 }
@@ -166,6 +182,8 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
   return {
     slug: t.slug, name: t.name, status: t.status, voteDeadline: t.voteDeadline,
     windows: t.windows.filter((w) => w.start && w.end), pickedOptionId: t.pickedOptionId,
+    voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
+    sites: t.status === "LOCKED" ? await courseSites(options.find((o) => o.id === t.pickedOptionId) ?? null) : {},
     captainName: golfers.find((g) => g.isCaptain)?.name ?? "Your captain",
     golfers: golfers.map((g) => ({ id: g.id, name: g.name, claimed: !!g.claimHash, voted: voted.has(g.id), mine: g.id === me?.id,
       prefill: g.claimHash ? null : { homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake ?? {} },

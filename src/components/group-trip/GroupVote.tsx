@@ -12,6 +12,7 @@ import { travel } from "@/lib/group-trip/travel";
 import type { GroupView } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
 import { Pic } from "./Reveal";
+import Book from "./Book";
 import { CostList, FunList, Rounds, TripPhoto } from "./Trips";
 import { HandicapInput, PlacePick, Shell, api, message } from "./ui";
 import css from "./groupTrip.module.css";
@@ -63,11 +64,28 @@ export default function GroupVote({ slug }: { slug: string }) {
         {picked.costs && <><h4 style={{ marginTop: 20 }}>What you&apos;d pay</h4><CostList costs={picked.costs} there={f.homeAirport ? travel(f.homeAirport, picked.destAirport, picked.airportMin).cost : Math.max(0, picked.avgCost - picked.baseCost)} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average"} totalNote={f.homeAirport ? "For you" : "Average per person"} /></>}
         <p className={css.hint} style={{ marginTop: 14 }}>Tap a course to scout it. Prices are ballparks. {captain} takes it from here.</p>
         <div className={css.q}><FunList items={funFor(picked.destSlug, picked.start, picked.end).slice(0, 4)} notes /></div>
+        <Book option={picked} crew={trip.golfers.length} home={f.homeAirport} sites={trip.sites} captain={trip.isCaptainDevice ? undefined : captain} />
         <div className={css.q} style={{ marginTop: 18 }}><h2 className={css.lb}>The crew</h2><p>{trip.golfers.map((g) => g.name).join(", ")}</p></div>
         {trip.isCaptainDevice && <Link className={`${css.btn} ${css.full}`} href={`/plan/${slug}`}>Back to your trip</Link>}
       </div>
     </Shell>
   );
+
+  if (trip.voteClosed && trip.options.length) {
+    const top = Math.max(1, ...trip.options.map((o) => o.points));
+    return (
+      <Shell>
+        <div className={css.ballot}>
+          <h1>Voting&apos;s closed on {trip.name}</h1>
+          <p className={css.hint} style={{ marginTop: 10 }}>The vote ended {trip.voteDeadline ? day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" }) : ""}. {captain} picks the winner from here, and this link will show it.</p>
+          <div className={css.stand}>
+            {[...trip.options].sort((x, y) => y.points - x.points).map((o) => <div key={o.id} style={{ marginTop: 12 }}><div className={`${css.row} ${css.between}`}><b>{o.destName}</b><span>{o.points} {o.points === 1 ? "point" : "points"}</span></div><div className={css.bar}><i style={{ width: `${(o.points / top) * 100}%` }} /></div></div>)}
+          </div>
+          {trip.isCaptainDevice && <Link className={`${css.btn} ${css.full}`} style={{ marginTop: 20 }} href={`/plan/${slug}`}>Back to your trip</Link>}
+        </div>
+      </Shell>
+    );
+  }
 
   const chosen = f.golferId === NEW ? null : trip.golfers.find((g) => g.id === f.golferId);
   const count = trip.options.length, left = f.votes.length < Math.min(3, count);
