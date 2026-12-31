@@ -1,51 +1,116 @@
 name: Deploy to TestFlight
 
+# Run by hand from the Actions tab ("Run workflow") and enter a build number.
+# It used to run on every push to main, but it never succeeded once and sent a
+# failure email each time. Once a manual run works, the push trigger can come
+# back (see the commented block below).
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Build number (must be higher than the last build in App Store Connect for this version)"
+        required: true
+  # push:
+  #   branches:
+  #     - main
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: macos-latest
+    timeout-minutes: 60
+
+    env:
+      TEAM_ID: 47228CWZLX
+      BUILD_NUMBER: ${{ inputs.build_number }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # The iOS app is a Capacitor shell that loads https://www.touritgolf.com
+      # (server.url in capacitor.config.ts), so CI does not need `next build`.
+      # Building Next here only failed for lack of Supabase env vars.
+      # Capacitor 8's CLI needs Node 22.
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          # Next.js 16 requires Node >= 20. Was on 18 and every build failed
-          # at `next build` in <1s with no logs — fixed 2026-05-13.
-          node-version: 20
+          node-version: 22
+          cache: npm
+
+      - name: Check build number
+        run: |
+          if ! [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "Build number must be a whole number, got: $BUILD_NUMBER"
+            exit 1
+          fi
 
       - name: Install dependencies
-        run: npm install
+        # Scripts skipped: only the Capacitor CLI and plugin sources are needed.
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Generate Prisma client
-        # `next build` imports @prisma/client; without this CI may skip the
-        # postinstall codegen and fail with "Module not found: @prisma/client".
-        run: npx prisma generate
-
-      - name: Build Next.js
-        run: npm run build
-
+      # Copies capacitor.config.json and writes ios/App/CapApp-SPM/Package.swift.
+      # The project uses Swift Package Manager, so there is no CocoaPods step
+      # and no .xcworkspace.
       - name: Sync Capacitor
         run: npx cap sync ios
 
-      - name: Install CocoaPods
+      - name: Write App Store Connect API key
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
         run: |
-          cd ios/App
-          pod install
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          printf '%s\n' "$APP_STORE_CONNECT_API_KEY_CONTENT" > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
-      - name: Build and upload to TestFlight
+      - name: Show Xcode version and schemes
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project ios/App/App.xcodeproj
+
+      # Signing uses Xcode's cloud-managed certificates through the App Store
+      # Connect API key, so no .p12 or provisioning profile secrets are needed.
+      # The key must have the Admin role for this to work.
+      - name: Archive
         env:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
         run: |
-          echo "$APP_STORE_CONNECT_API_KEY_CONTENT" > AuthKey.p8
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -archivePath build/App.xcarchive archive CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=4723BCWZLX
-          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/export -exportOptionsPlist ios/ExportOptions.plist
-          xcrun altool --upload-app --type ios --file build/export/App.ipa --apiKey $APP_STORE_CONNECT_API_KEY_ID --apiIssuer $APP_STORE_CONNECT_ISSUER_ID --apiKeyPath AuthKey.p8
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$APP_STORE_CONNECT_API_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
+      # ExportOptions.plist has destination=upload, so this step signs for the
+      # App Store and uploads straight to App Store Connect / TestFlight.
+      - name: Export and upload to TestFlight
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$APP_STORE_CONNECT_API_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+
+      - name: Remove API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
