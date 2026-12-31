@@ -95,6 +95,7 @@ export type BookingView = { by: BookBy | null; asked: number; quoted: number; wo
 export type CaptainGolfer = {
   id: string; name: string; homeAirport: string | null; handicap: number | null;
   canMake: Record<string, boolean>; isCaptain: boolean; answered: boolean; claimed: boolean; voted: boolean;
+  /** Signed up for updates, and how. Never the number itself. */ reach: Reach["by"] | null;
 };
 
 export type OptionView = {
@@ -126,6 +127,11 @@ export type QuoteView = {
   talk: Talk[];
 };
 
+/** How a golfer hears from us. `to` is only ever sent to that golfer. */
+export type Reach = { by: "text" | "email"; to: string };
+/** Something the captain told the group. */
+export type TripUpdate = { id: string; text: string; sent: number; at: string };
+
 export type CaptainTrip = {
   slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   answers: Answers; windows: DateWindow[]; voteDeadline: string | null;
@@ -144,6 +150,8 @@ export type CaptainTrip = {
   quotes: { askedAt: string; email: string; list: QuoteView[] } | null;
   bookBy: BookBy | null;
   plan: PlanView | null;
+  /** The captain's own sign-up. */
+  reach: Reach | null; canText: boolean; updates: TripUpdate[];
 };
 
 export type GroupView = {
@@ -164,8 +172,9 @@ export type GroupView = {
   options: OptionView[];
   me: {
     id: string; name: string; homeAirport: string | null; handicap: number | null;
-    maxBudget: number | null; canMake: Record<string, boolean>; answered: boolean; votes: string[];
+    maxBudget: number | null; canMake: Record<string, boolean>; answered: boolean; votes: string[]; reach: Reach | null;
   } | null;
+  canText: boolean; updates: TripUpdate[];
   isCaptainDevice: boolean;
   /** Both only once a trip is locked in. */
   booking: BookingView | null; plan: PlanView | null;

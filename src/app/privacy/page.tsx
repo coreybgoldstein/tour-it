@@ -16,7 +16,7 @@ export default function PrivacyPage() {
         <div style={{ marginBottom: 36 }}>
           <div style={{ fontSize: 22, fontWeight: 700, color: "#fff", fontFamily: "'Playfair Display', serif", marginBottom: 8 }}>Tour It</div>
           <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", lineHeight: 1.6 }}>
-            Last updated: April 2026
+            Last updated: December 2026
           </div>
           <div style={{ marginTop: 16, fontSize: 14, color: "rgba(255,255,255,0.65)", lineHeight: 1.7 }}>
             Tour It is a golf course scouting platform. We built this for golfers. Here's exactly what we collect, why, and how we use it — including advertising.
@@ -25,6 +25,7 @@ export default function PrivacyPage() {
 
         <Section title="What we collect">
           <Item label="Account info" value="Your email address and the username and profile details you choose to provide (display name, handicap, home course)." />
+          <Item label="Phone number and email for trip updates" value="If you sign up for updates on a group trip, we keep the phone number or email you give us, and when you agreed. Your captain can see that you signed up. Nobody in the group sees your number or email." />
           <Item label="Uploaded content" value="Videos and photos you upload to the platform, including any metadata embedded in those files." />
           <Item label="GPS coordinates" value="When you upload a clip, we may extract GPS coordinates from the video or photo metadata to suggest the correct course and hole. These coordinates are stored with your clip to improve hole suggestions over time." />
           <Item label="Usage data" value="Basic interaction data (likes, comments, saves) to power the feed and course rankings." />
@@ -52,6 +53,12 @@ export default function PrivacyPage() {
               <span style={{ color: "#4da862", flexShrink: 0 }}>✓</span>
               <span>We do not build individual profiles to sell to data brokers.</span>
             </div>
+          </div>
+        </Section>
+
+        <Section title="Text messages">
+          <div style={{ fontSize: 14, color: "rgba(255,255,255,0.65)", lineHeight: 1.7 }}>
+            We only text you if you ask us to. Texts are about your golf trip: voting reminders, changes and what&apos;s coming up. How many you get depends on the trip. Message and data rates may apply. Reply STOP to end them or HELP for help. We do not sell or share your mobile number, or the fact that you agreed to texts, with anyone for their marketing. Only the service that delivers our texts gets your number.
           </div>
         </Section>
 

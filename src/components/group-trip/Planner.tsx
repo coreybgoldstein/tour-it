@@ -11,6 +11,7 @@ import { place } from "@/lib/group-trip/places";
 import type { AiNote, BookBy, CaptainTrip, QuoteView, TripPick } from "@/lib/group-trip/types";
 import { CaptainBooking } from "./Booking";
 import PlanBoard, { type PlanOp } from "./PlanBoard";
+import { ReachForm, TellGroup, newReach, type ReachDraft } from "./Updates";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
 import SetupForm, { newGolfer, type Form } from "./SetupForm";
@@ -266,7 +267,11 @@ export default function Planner({ slug }: { slug?: string }) {
         onUnlock={() => act("unlock")}
         onEmail={(email) => act("emailLink", { email }).then((ok) => { if (ok) showToast("Sent. Check your inbox for your captain link.", "success"); })}
         onExtend={() => act("extendVote", { days: 2 })}
-        onWay={(by) => act("bookBy", { by })} onPlan={(op) => act("plan", op)} onSay={(id, text) => act("askCompany", { id, text })}
+        onWay={(by) => act("bookBy", { by })} onPlan={(op) => act("plan", op)} onSay={(id, text) => act("askCompany", { id, text })} onTell={(text) => act("tellGroup", { text })} onReach={async (b) => {
+          setBusy(true);
+          try { accept((await api<{ trip: CaptainTrip }>(`${url}/updates`, { method: "POST", body: { ...b, asCaptain: true } })).trip); showToast(b.by === "off" ? "Turned off." : b.by === "text" ? "You're in. We just texted you." : "You're in. Check your inbox.", "success"); setBusy(false); return true; }
+          catch (e) { showToast(message(e)); setBusy(false); return false; }
+        }}
         onReset={(id, name) => setConfirm({ title: `Reset ${name}?`, text: "Use this if the wrong person tapped this name. It clears the vote and budget so the right person can answer.", yes: `Reset ${name}`, run: () => act("resetGolfer", { id }) })} />}
       {confirm && <ConfirmSheet title={confirm.title} text={confirm.text} yes={confirm.yes} onClose={() => setConfirm(null)} onYes={() => { const c = confirm; setConfirm(null); c.run(); }} />}
     </Shell>
@@ -341,10 +346,12 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
 /** Names in a sentence: "Kev", "Kev and Tyler", "Kev, Tyler and Mo". */
 const listNames = (n: string[]) => (n.length < 3 ? n.join(" and ") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
 
-function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onAsk, onChoose, onEmail, onExtend, onWay, onPlan, onSay }: {
+function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onAsk, onChoose, onEmail, onExtend, onWay, onPlan, onSay, onTell, onReach }: {
   trip: CaptainTrip; captainKey: string; busy: boolean; onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onLock: (id: string, name: string) => void; onUnlock: () => void; onReset: (id: string, name: string) => void; onTrips: () => void;
   onEmail: (email: string) => void; onExtend: () => void; onWay: (by: BookBy) => void; onPlan: (op: PlanOp) => Promise<boolean>; onSay: (id: string, text: string) => Promise<boolean>;
+  onTell: (text: string) => Promise<boolean>; onReach: (b: ReachDraft | { by: "off" }) => Promise<boolean>;
 }) {
+  const [reach, setReach] = useState<ReachDraft>(() => newReach(trip.canText));
   const [email, setEmail] = useState(trip.email ?? "");
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const link = `${origin}/t/${trip.slug}`;
@@ -382,6 +389,10 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
           <input className={css.in} type="email" autoComplete="email" aria-label="Your email" placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           <button type="button" className={trip.email ? css.ghost : css.btn} disabled={busy || !email.trim()} onClick={() => onEmail(email.trim())}><Mail size={18} strokeWidth={2.4} aria-hidden="true" />{trip.email ? "Send it again" : "Email me my link"}</button>
         </div>
+        {trip.canText && <div style={{ marginTop: 26 }}>
+          <h2 className={css.lb} style={{ fontSize: 24 }}>Your texts</h2>
+          <ReachForm id="myreach" reach={trip.reach} canText draft={reach} busy={busy} note="We'll text you when prices come in, when a company needs an answer and when voting is about to close." onDraft={setReach} onSave={onReach} />
+        </div>}
       </div>
   );
   return (
@@ -415,8 +426,10 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
         <button type="button" className={css.ghost} title="Run the trip from another phone or computer. Keep it to yourself." onClick={captainLink}>Copy captain link</button>
       </div>
       {!picked && keep}
+      {picked && <TellGroup golfers={trip.golfers} updates={trip.updates} busy={busy} onTell={onTell} onShare={(t) => share(`${trip.name}: ${t} ${link}`)} />}
       {picked && <CaptainBooking trip={trip} picked={picked} busy={busy} onWay={onWay} onAsk={onAsk} onChoose={onChoose} onSay={onSay} />}
       {picked && trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain="You" onPlan={onPlan} />}
+      {!picked && trip.options.length > 0 && <TellGroup golfers={trip.golfers} updates={trip.updates} busy={busy} onTell={onTell} onShare={(t) => share(`${trip.name}: ${t} ${link}`)} />}
       <div className={css.split}>
         <section id="votes" className={css.anchor}>
           <h2>{picked ? "The rounds" : "Votes so far"}</h2>
@@ -443,7 +456,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
           {!picked && <p className={`${css.mut} ${css.sm}`} style={{ margin: "6px 0 8px" }}>{trip.budgetsIn} of {crew} set a private max. You&apos;ll see how many each trip works for once 3 have, never whose number is whose.</p>}
           {trip.golfers.map((g) => (
             <div key={g.id} className={css.person}>
-              <span><b>{g.name}</b> <span className={`${css.mut} ${css.sm}`}>{place(g.homeAirport)?.name ?? "no city yet"}</span></span>
+              <span><b>{g.name}</b> <span className={`${css.mut} ${css.sm}`}>{place(g.homeAirport)?.name ?? "no city yet"}{g.reach ? `, gets ${g.reach === "text" ? "texts" : "emails"}` : ""}</span></span>
               <span className={css.row}>{!picked && <span className={css.sm}>{g.voted ? "Voted" : g.answered ? "Answered, no vote yet" : "Waiting"}</span>}
                 {g.claimed && trip.status !== "LOCKED" && <button type="button" className={`${css.link} ${css.sm}`} aria-label={`Reset ${g.name}`} onClick={() => onReset(g.id, g.name)}>Reset</button>}</span>
             </div>

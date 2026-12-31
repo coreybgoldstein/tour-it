@@ -3,8 +3,9 @@ import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DESTINATIONS } from "./allDestinations";
 import { near25, nightsBetween, span } from "./format";
-import { send, tellOwner, trySend } from "./mail";
+import { send, tellOwner } from "./mail";
 import { hideContacts, talk, threads } from "./messages";
+import { tellCaptain } from "./updates";
 import { ApiError, cleanDate, cleanName, type OptionRow, type TripRow } from "./server";
 import type { CostLine, Offer, QuoteView, TripCourse } from "./types";
 
@@ -155,8 +156,8 @@ async function record(q: Full, offer: Offer | null) {
   if (!isOpen(q)) throw new ApiError(409, "This group changed plans, so the request is closed.");
   const pass = !offer;
   ok(await db().from("GroupTripQuote").update({ status: pass ? "PASSED" : "QUOTED", offer, respondedAt: now(), updatedAt: now() }).eq("id", q.id).neq("status", "CHOSEN"));
-  if (!pass && !q.offer && q.trip.contactEmail) await trySend({
-    to: q.trip.contactEmail, subject: `${q.partner.name} sent a quote for ${q.brief.where}`,
+  if (!pass && !q.offer) await tellCaptain({ id: q.tripId, ...q.trip }, {
+    short: `${q.partner.name} sent a price for ${q.brief.where}. See it next to the others:`, subject: `${q.partner.name} sent a quote for ${q.brief.where}`,
     text: `Good news, ${q.partner.name} came back with a price for your ${q.brief.where} trip.\n\nOpen your trip on the phone or computer you planned it on to see it next to the others:\n${SITE()}/plan/${q.trip.slug}\n\nThey don't have your name or email. Got a question for them? Ask it on that same page.\n\nCorey\nTour It`,
   });
 }

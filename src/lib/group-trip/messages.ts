@@ -1,11 +1,12 @@
 import "server-only";
 import { randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { send, tellOwner, trySend } from "./mail";
+import { send, tellOwner } from "./mail";
 import { SITE, companyLink, fullQuote, isOpen, saveOffer, savePass, type Full } from "./quotes";
 import { readReply } from "./rickie";
 import { ApiError, type TripRow } from "./server";
 import type { ReplyRead, Talk } from "./types";
+import { tellCaptain as reachCaptain } from "./updates";
 
 // The conversation between a captain and a company, with us in the middle.
 // COMPANY and CAPTAIN messages show on both sides right away. EMAIL is a raw
@@ -44,10 +45,10 @@ async function add(quoteId: string, kind: MessageRow["kind"], text: string, stat
   return id;
 }
 
-const tellCaptain = (q: Full, text: string) => (q.trip.contactEmail ? trySend({
-  to: q.trip.contactEmail, subject: `${q.partner.name} has a message about ${q.brief.where}`,
+const tellCaptain = (q: Full, text: string) => reachCaptain({ id: q.tripId, ...q.trip }, {
+  short: `${q.partner.name} has a question or update about ${q.brief.where}. Read it and answer here:`, subject: `${q.partner.name} has a message about ${q.brief.where}`,
   text: `${q.partner.name} wrote to you about ${q.brief.where}:\n\n${q.status === "CHOSEN" ? text : hideContacts(text)}\n\nAnswer them on your trip page, not by replying to this email. Open it on the phone or computer you planned it on:\n${SITE()}/plan/${q.trip.slug}\n\nCorey\nTour It`,
-}) : Promise.resolve());
+});
 
 /** From the company's private page. */
 export async function companySays(q: Full, raw: unknown) {

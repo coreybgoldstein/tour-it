@@ -2,21 +2,22 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db, ok } from "@/lib/group-trip/server";
 import { shiftDay, todayIn } from "@/lib/group-trip/deadline";
 import { day } from "@/lib/group-trip/format";
-import { send } from "@/lib/group-trip/mail";
 import { SITE } from "@/lib/group-trip/quotes";
+import { autoTell, tellCaptain } from "@/lib/group-trip/updates";
 
-// Daily, 9 AM Eastern. Emails captains who saved an email:
-//   - the day before their vote deadline, with who's still out and a
-//     message to paste in the group chat
-//   - the day after it closes, with the winner, so they lock it in.
-// Each trip matches once per deadline, so nobody gets the same email twice
-// unless the captain moves the deadline. Off the live site, mail.ts sends
-// everything to Corey instead.
+// Daily at 17:00 UTC: around noon Eastern and 9 AM Pacific, so no phone buzzes
+// before breakfast.
+//   - The day before a vote closes: golfers who haven't voted, and the captain,
+//     with a message to paste in the group chat.
+//   - The day after it closes: the captain, with the winner, to lock it in.
+//   - A week before the trip, and the day before: everyone.
+// Only people who signed up hear from us. Off the live site everything goes
+// to Corey instead.
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-type Trip = { id: string; slug: string; name: string; voteDeadline: string; contactEmail: string };
+type Trip = { id: string; slug: string; name: string; voteDeadline: string; contactEmail: string | null };
 const names = (n: string[]) => (n.length < 3 ? n.join(" and ") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
 
 export async function GET(req: NextRequest) {
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
   const today = todayIn("America/New_York");
   const tomorrow = shiftDay(today, 1), yesterday = shiftDay(today, -1);
   const trips = ok(await db().from("GroupTrip").select("id,slug,name,voteDeadline,contactEmail")
-    .eq("status", "VOTING").in("voteDeadline", [tomorrow, yesterday]).not("contactEmail", "is", null)) as Trip[];
+    .eq("status", "VOTING").in("voteDeadline", [tomorrow, yesterday])) as Trip[];
 
   let sent = 0;
   for (const t of trips) {
@@ -51,8 +52,10 @@ export async function GET(req: NextRequest) {
       if (t.voteDeadline === tomorrow) {
         const others = golfers.filter((x) => !x.isCaptain && !voted.has(x.id)).map((x) => x.name);
         const chat = others.length ? `Still need votes from ${names(others)} for ${t.name}. Voting closes ${by}. Takes a minute, no login: ${group}` : "";
-        await send({
-          to: t.contactEmail, subject: `${t.name}: voting closes ${by}`,
+        await autoTell(t, { key: `vote:${t.id}:${t.voteDeadline}`, subject: "Voting closes tomorrow", text: "Voting closes tomorrow and we still need yours. It takes a minute.", who: (g) => !g.isCaptain && !voted.has(g.id) });
+        if (await tellCaptain(t, {
+          short: `Voting on ${t.name} closes tomorrow. ${out.length ? `Still waiting on ${names(out)}.` : "Everyone's in."} See the votes:`,
+          subject: `${t.name}: voting closes ${by}`,
           text: [
             `Voting on ${t.name} closes ${by}. ${voted.size} of ${golfers.length} have voted so far.`,
             out.length ? `Still waiting on ${names(out)}.` : "Everyone's in.",
@@ -61,10 +64,11 @@ export async function GET(req: NextRequest) {
             `Open your trip on the phone or computer you planned it on:\n${page}`,
             "Corey\nTour It",
           ].filter(Boolean).join("\n\n"),
-        });
+        })) sent++;
       } else {
-        await send({
-          to: t.contactEmail, subject: `${t.name}: voting closed`,
+        if (await tellCaptain(t, {
+          short: `Voting on ${t.name} closed. ${!points[0]?.pts || tie ? "It's your call." : `${points[0].name} won.`} Lock it in here:`,
+          subject: `${t.name}: voting closed`,
           text: [
             `Voting on ${t.name} closed ${by}. ${voted.size} of ${golfers.length} voted.`,
             !points[0]?.pts ? "Nobody voted, so it's your call." : tie ? `It's a tie between ${points[0].name} and ${points[1].name}, so it's your call.` : `${points[0].name} won with ${points[0].pts} points.`,
@@ -72,12 +76,24 @@ export async function GET(req: NextRequest) {
             "If someone still needs to vote, you can give the group 2 more days from the same page.",
             "Corey\nTour It",
           ].join("\n\n"),
-        });
+        })) sent++;
       }
-      sent++;
     } catch (e) {
       console.error("[group-trip-reminders]", t.slug, e instanceof Error ? e.message : e);
     }
   }
-  return NextResponse.json({ ok: true, today, matched: trips.length, sent });
+
+  // Trips coming up. `key` keeps each one to a single message.
+  const week = shiftDay(today, 7);
+  const soon = ok(await db().from("GroupTrip").select("id,slug,name,pickedOptionId").eq("status", "LOCKED").not("pickedOptionId", "is", null)
+    .in("pickedOptionId", (ok(await db().from("GroupTripOption").select("id").in("startDate", [tomorrow, week])) as { id: string }[]).map((x) => x.id))) as { id: string; slug: string; name: string; pickedOptionId: string }[];
+  for (const t of soon) {
+    const o = ok(await db().from("GroupTripOption").select("destName,startDate").eq("id", t.pickedOptionId).single()) as { destName: string; startDate: string };
+    const last = o.startDate === tomorrow;
+    sent += await autoTell(t, {
+      key: `${last ? "day" : "week"}:${t.id}:${o.startDate}`, subject: last ? `${o.destName} tomorrow` : `One week to ${o.destName}`,
+      text: last ? `${o.destName} tomorrow! The day by day is on your trip page.` : `One week to go! ${o.destName} starts ${day(o.startDate, { weekday: "long" })}. Check the day by day before you pack.`,
+    });
+  }
+  return NextResponse.json({ ok: true, today, matched: trips.length + soon.length, sent });
 }

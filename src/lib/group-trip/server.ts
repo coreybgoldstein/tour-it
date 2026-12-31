@@ -11,6 +11,8 @@ import { captainQuotes } from "./quotes";
 import { bookingView, planView } from "./planServer";
 import { travel } from "./travel";
 import { voteClosed } from "./deadline";
+import { textsReady } from "./text";
+import { reachView, recentUpdates } from "./updates";
 import { safeSite } from "./booking";
 import type { AiNote, BookBy, PlanItem, CostLine, CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
 
@@ -31,6 +33,7 @@ export type TripRow = {
 export type GolferRow = {
   id: string; tripId: string; name: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null;
   canMake: Record<string, boolean>; isCaptain: boolean; claimHash: string | null; answeredAt: string | null; sortOrder: number;
+  /** PRIVATE. Only the last four digits ever leave, and only to that golfer. */ phone: string | null; email: string | null; reachBy: "text" | "email" | null; reachTries: number;
 };
 export type OptionRow = {
   id: string; label: string; destSlug: string; destName: string; startDate: string; endDate: string;
@@ -169,7 +172,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
     voteDeadline: t.voteDeadline, pickedOptionId: t.pickedOptionId,
     golfers: golfers.map((g) => ({
       id: g.id, name: g.name, homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake ?? {},
-      isCaptain: g.isCaptain, answered: !!g.answeredAt, claimed: !!g.claimHash, voted: voted.has(g.id),
+      isCaptain: g.isCaptain, answered: !!g.answeredAt, claimed: !!g.claimHash, voted: voted.has(g.id), reach: g.reachBy ?? null,
     })),
     options: options.map((o) => {
       const v = optionView(o, votes);
@@ -187,6 +190,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
     ...(await bookingInfo(options.find((o) => o.id === t.pickedOptionId) ?? null)),
     quotes: await captainQuotes(t, options.find((o) => o.id === t.pickedOptionId) ?? null),
     bookBy: t.bookBy,
+    reach: reachView(golfers.find((g) => g.isCaptain)), canText: textsReady(), updates: await recentUpdates(t.id),
     plan: await planView(t, options.find((o) => o.id === t.pickedOptionId) ?? null, golfers, golfers.find((g) => g.isCaptain)?.id ?? null),
   };
 }
@@ -208,7 +212,9 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
     me: me && {
       id: me.id, name: me.name, homeAirport: me.homeAirport, handicap: me.handicap, maxBudget: me.maxBudget,
       canMake: me.canMake ?? {}, answered: !!me.answeredAt, votes: votes.filter((v) => v.golferId === me.id).map((v) => v.optionId),
+      reach: reachView(me),
     },
+    canText: textsReady(), updates: await recentUpdates(t.id),
     isCaptainDevice: isCaptain(req, t),
     booking: await bookingView(t),
     plan: await planView(t, options.find((o) => o.id === t.pickedOptionId) ?? null, golfers, me?.id ?? null),

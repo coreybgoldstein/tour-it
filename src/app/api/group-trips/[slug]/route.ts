@@ -5,10 +5,12 @@ import {
 } from "@/lib/group-trip/server";
 import { matchTrips } from "@/lib/group-trip/engine";
 import { captainSays } from "@/lib/group-trip/messages";
+import { autoTell, captainUpdate, notCaptain } from "@/lib/group-trip/updates";
 import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
 import { send } from "@/lib/group-trip/mail";
 import { planAct } from "@/lib/group-trip/planServer";
-import { shiftDay, todayIn } from "@/lib/group-trip/deadline";
+import { shiftDay, todayIn, voteClosed } from "@/lib/group-trip/deadline";
+import { day, span } from "@/lib/group-trip/format";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ slug: string }> };
@@ -80,6 +82,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
   switch (b.action) {
     case "send":
       await sendOptions(t, b);
+      await autoTell(t, { key: `ballot:${t.id}:${todayIn()}`, subject: "Your golf trips are ready to vote on", text: "The trips are in. Rank your favorites, it takes a minute.", who: notCaptain });
       break;
     case "reopen": // Scrap the ballot and go back to choosing trips.
       ok(await db().from("GroupTrip").update({ status: "SETUP", pickedOptionId: null, lockedAt: null, updatedAt: now() }).eq("id", t.id));
@@ -87,17 +90,20 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       break;
     case "lock": {
       const { options } = await loadBallot(t.id);
-      if (!options.some((o) => o.id === id)) throw new ApiError(404, "That trip isn't on the ballot.");
+      const o = options.find((x) => x.id === id);
+      if (!o) throw new ApiError(404, "That trip isn't on the ballot.");
       ok(await db().from("GroupTrip").update({ status: "LOCKED", pickedOptionId: id, lockedAt: now(), updatedAt: now() }).eq("id", t.id));
+      await autoTell(t, { key: `lock:${t.id}:${id}`, subject: `It's on: ${o.destName}`, text: `It's on! ${o.destName}, ${span(o.startDate, o.endDate)}. See the plan and say what you'd change.`, who: notCaptain });
       break;
     }
     case "unlock":
       if (t.status !== "LOCKED") break;
       ok(await db().from("GroupTrip").update({ status: "VOTING", pickedOptionId: null, lockedAt: null, updatedAt: now() }).eq("id", t.id));
+      if (!voteClosed(t.voteDeadline)) await autoTell(t, { key: `unlock:${t.id}:${todayIn()}`, subject: "Voting is open again", text: "Plans changed, so voting is open again. Check your picks.", who: notCaptain });
       break;
-    case "resetGolfer": // Wrong person tapped the name. Budget goes too, so the next person never sees it.
+    case "resetGolfer": // Wrong person tapped the name. Budget and phone go too, so the next person never sees it.
       ok(await db().from("GroupTripVote").delete().eq("golferId", id).eq("tripId", t.id));
-      ok(await db().from("GroupTripGolfer").update({ claimHash: null, answeredAt: null, maxBudget: null, updatedAt: now() }).eq("id", id).eq("tripId", t.id));
+      ok(await db().from("GroupTripGolfer").update({ claimHash: null, answeredAt: null, maxBudget: null, phone: null, email: null, reachBy: null, reachOkAt: null, updatedAt: now() }).eq("id", id).eq("tripId", t.id));
       break;
     case "removeGolfer":
       ok(await db().from("GroupTripGolfer").delete().eq("id", id).eq("tripId", t.id).eq("isCaptain", false));
@@ -119,9 +125,15 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
     case "extendVote": { // Deadline passed and someone's still out. Give them more days.
       if (t.status !== "VOTING") break;
       const days = typeof b.days === "number" && Number.isInteger(b.days) ? Math.min(14, Math.max(1, b.days)) : 2;
-      ok(await db().from("GroupTrip").update({ voteDeadline: shiftDay(todayIn(), days), updatedAt: now() }).eq("id", t.id));
+      const until = shiftDay(todayIn(), days), voted = new Set((await loadBallot(t.id)).votes.map((v) => v.golferId));
+      ok(await db().from("GroupTrip").update({ voteDeadline: until, updatedAt: now() }).eq("id", t.id));
+      await autoTell(t, { key: `extend:${t.id}:${until}`, subject: "You've got more time to vote", text: `You've got until ${day(until, { weekday: "long", month: "long", day: "numeric" })} to vote. We still need yours.`, who: (g) => !g.isCaptain && !voted.has(g.id) });
       break;
     }
+    case "tellGroup":
+      limit(req, "gt-tell", 12);
+      await captainUpdate(t, b.text);
+      break;
     case "plan":
       await planAct(t, b);
       break;

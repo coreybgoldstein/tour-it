@@ -30,7 +30,7 @@
     },
     {
       "path": "/api/cron/group-trip-reminders",
-      "schedule": "0 14 * * *"
+      "schedule": "0 17 * * *"
     },
     {
       "path": "/api/cron/loop-check",

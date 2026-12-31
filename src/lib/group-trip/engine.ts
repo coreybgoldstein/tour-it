@@ -23,7 +23,8 @@ const OFF_TAG: Record<string, string> = {
   Breweries: "breweries", Spa: "resort", "Early nights": "remote",
 };
 const STAY_RATE: Record<string, number> = { "Cheapest that works": 0.75, "Resort on the course": 1.35 };
-const NIGHTLY = [0, 0, 95, 160, 250];
+/** A bed per person per night, by how pricey the area is (1 to 4). Ballparks. */
+const NIGHTLY = [0, 70, 95, 160, 250];
 
 export type MatchInput = { golfers: EngineGolfer[]; windows: DateWindow[]; answers: Answers };
 export type Candidate = {

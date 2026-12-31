@@ -252,11 +252,11 @@ model Course {
   // the UGC `description` (golfer-contributed copy tracked by
   // CourseFieldContribution). Flips true on the first VERIFIED
   // CourseClaim.
-  isClaimed           Boolean @default(false)
+  isClaimed            Boolean @default(false)
   // Operator-authored description. Course header prefers this over
   // `description` ONLY when isClaimed=true; the UGC description
   // stays the source of truth on unclaimed courses.
-  officialDescription String?
+  officialDescription  String?
   // Operator-supplied booking link rendered in the "From the
   // course" block as a "Book a tee time" button. Reuses the
   // existing `websiteUrl` field for the course homepage.
@@ -264,7 +264,7 @@ model Course {
   // product decision (booking partnerships are a separate roadmap
   // item). API + render path are kept so flipping it back on is
   // a one-line change.
-  teeSheetUrl         String?
+  teeSheetUrl          String?
   // Operator-supplied membership inquiry link — surfaced only on
   // PRIVATE courses since public/semi-private courses use the
   // booking flow instead. Renders as "Inquire about membership"
@@ -455,8 +455,8 @@ model Round {
 
   // Links the score ledger to the shared trip/round container so clips,
   // games, and head-to-head all line up on one course+date.
-  golfTripId  String?
-  tripGameId  String?
+  golfTripId String?
+  tripGameId String?
 
   // Scorecard / GHIN ingestion fields. holeScores is an Int[] of gross
   // strokes by hole (index 0 = hole 1); null entries allowed for blanks.
@@ -659,7 +659,7 @@ model GolfTrip {
   // Destination cities for the trip. A trip can span multiple cities
   // (e.g. a Michigan loop hitting Harbor Springs + Traverse City), so
   // this is a free-form list the creator adds. Shape: ["Harbor Springs, MI", ...].
-  cities         String[] @default([])
+  cities String[] @default([])
 
   // Public conversion. When the user opts to publish, isPublic flips
   // true and publicizedAt is set; we also create a TripItinerary row
@@ -1254,6 +1254,23 @@ model GroupTrip {
   votes   GroupTripVote[]
   quotes  GroupTripQuote[]
   notes   GroupTripPlanNote[]
+  updates GroupTripUpdate[]
+}
+
+// Something the group was told. CAPTAIN ones show on the trip page.
+model GroupTripUpdate {
+  id        String   @id @default(cuid())
+  tripId    String
+  kind      String // CAPTAIN | AUTO
+  text      String
+  key       String?  @unique // so an automatic one can't go out twice
+  sent      Int      @default(0)
+  failed    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  trip GroupTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, createdAt])
 }
 
 model GroupTripGolfer {
@@ -1266,6 +1283,11 @@ model GroupTripGolfer {
   canMake     Json      @default("{}") // { [windowId]: false } when he's out
   isCaptain   Boolean   @default(false)
   claimHash   String?
+  phone       String? // PRIVATE. Trip updates by text. Each golfer adds their own.
+  email       String? // PRIVATE. Trip updates by email instead.
+  reachBy     String? // "text" | "email", null when not signed up
+  reachOkAt   DateTime? // when they agreed
+  reachTries  Int       @default(0)
   answeredAt  DateTime?
   sortOrder   Int       @default(0)
   createdAt   DateTime  @default(now())
@@ -1276,6 +1298,7 @@ model GroupTripGolfer {
   notes GroupTripPlanNote[]
 
   @@index([tripId, sortOrder])
+  @@index([phone])
 }
 
 model GroupTripOption {
