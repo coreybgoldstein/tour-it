@@ -11,6 +11,7 @@ import { place } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import type { GroupView } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
+import { PhotoCredit, Poster } from "./Place";
 import { Pic } from "./Reveal";
 import { GroupBooking } from "./Booking";
 import PlanBoard, { type Weigh } from "./PlanBoard";
@@ -127,6 +128,9 @@ export default function GroupVote({ slug }: { slug: string }) {
   const best = Math.max(1, ...trip.options.map((o) => o.points));
   const waiting = trip.golfers.filter((g) => !g.voted).map((g) => g.name);
 
+  // Top of the ballot: a photo from one of these trips, when we have one.
+  const topOption = trip.options.find((o) => tripPhoto(o.destSlug, o.courses)), top = topOption && tripPhoto(topOption.destSlug, topOption.courses), topAt = topOption?.destSlug;
+
   // The bar at the bottom always says the next thing to do.
   const noName = !f.golferId || (f.golferId === NEW && !f.newName.trim());
   const next: { say: string; label: string; ready: boolean; run: () => void } =
@@ -140,7 +144,7 @@ export default function GroupVote({ slug }: { slug: string }) {
   return (
     <Shell>
       <div className={css.ballot}>
-        <div className={css.ballotTop}><Pic path={HERO.kapalua.path} alt="" sizes="(max-width: 600px) 100vw, 560px" priority /><span>{HERO.kapalua.name}, {HERO.kapalua.where}</span></div>
+        <div className={css.ballotTop}><Pic path={top?.path ?? HERO.kapalua.path} alt="" sizes="(max-width: 600px) 100vw, 560px" priority low={!!top} /><span>{top?.name ?? `${HERO.kapalua.name}, ${HERO.kapalua.where}`}{topAt && top?.path.startsWith("/") && <PhotoCredit slug={topAt} />}</span></div>
         <h1>{trip.me ? `You're on ${trip.name}` : `${captain} wants you on ${trip.name}`}</h1>
         <p className={css.hint}>{count ? `Tap your name, rank the ${count === 1 ? "trip" : "trips"}, done. No login, no app.` : "Takes about a minute. No login, no app."}{trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
 
@@ -177,7 +181,7 @@ export default function GroupVote({ slug }: { slug: string }) {
               const leg = travel(f.homeAirport, o.destAirport, o.airportMin), there = f.homeAirport ? leg.cost : Math.max(0, o.avgCost - o.baseCost);
               return (
                 <article key={o.id} className={css.voteCard} data-on={r >= 0}>
-                  <div className={css.voteShot}>{pic && <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" />}{r >= 0 && <em>{PLACE[r]} choice</em>}</div>
+                  <div className={css.voteShot}>{pic ? <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" /> : <Poster slug={o.destSlug} />}{r >= 0 && <em>{PLACE[r]} choice</em>}</div>
                   <div className={css.voteMain}>
                     <span><b>{o.destName}</b><br /><span className={css.sm}>{span(o.start, o.end)}, {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}</span></span>
                     <span className={css.votePrice}><b>{about(priceFor(o))}</b><br /><span className={css.sm}>{f.homeAirport ? "for you, all in" : "average, all in"}</span></span>
