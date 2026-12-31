@@ -80,4 +80,17 @@ export const MORE_DESTINATIONS: Destination[] = [
     { id: "w:scarecrow-at-gamble-sands", name: "Scarecrow at Gamble Sands", rank: null, stars: 4, lat: 48.09, lng: -119.72, fee: 325, est: false, guest: false },
     { id: "w:quicksands-at-gamble-sands", name: "QuickSands short course", rank: null, stars: 3, lat: 48.09, lng: -119.72, fee: 80, est: true, guest: false },
   ] },
+  { slug: "atlantic-city", name: "Atlantic City", area: "Jersey Shore", state: "NJ", lodging: 2, season: [5,10], stay: "Boardwalk casino hotels", airport: "ACY", airportMin: 20, tags: ["casino","nightlife","beach","value"], courses: [
+    { id: "e2c3bf39-78bd-4252-bedf-49d81aadb486", name: "Twisted Dune Golf Club", rank: null, stars: 4, lat: 39.377, lng: -74.634, fee: 100, est: true, guest: false },
+    { id: "w:shore-gate", name: "Shore Gate Golf Club", rank: null, stars: 4, lat: 39.19, lng: -74.72, fee: 120, est: true, guest: false },
+    { id: "27b7c5ac-63ee-4e27-885b-22148a52ed11", name: "Blue Heron Pines Golf Club", rank: null, stars: 3, lat: 39.483, lng: -74.6, fee: 110, est: true, guest: false },
+    { id: "6c78220e-4d53-4f18-9148-7f8143810c10", name: "McCullough's Emerald Golf Links", rank: null, stars: 2, lat: 39.358, lng: -74.611, fee: 60, est: true, guest: false },
+  ] },
+  { slug: "lake-oconee", name: "Lake Oconee", area: "Georgia", state: "GA", lodging: 4, season: [3,11], stay: "The Ritz-Carlton or cottages at Reynolds, which you need to book to play", airport: "ATL", airportMin: 90, tags: ["lake","resort","parkland","family"], courses: [
+    { id: "4d77455e-1d1f-4bbc-8ffd-63d96330051e", name: "Reynolds, Great Waters", rank: null, stars: 5, lat: 33.323, lng: -83.341, fee: 350, est: true, guest: true },
+    { id: "w:reynolds-oconee", name: "Reynolds, The Oconee", rank: null, stars: 4, lat: 33.45, lng: -83.23, fee: 350, est: true, guest: true },
+    { id: "w:reynolds-national", name: "Reynolds, The National", rank: null, stars: 4, lat: 33.47, lng: -83.24, fee: 300, est: true, guest: true },
+    { id: "w:reynolds-landing", name: "Reynolds, The Landing", rank: null, stars: 3, lat: 33.49, lng: -83.22, fee: 300, est: true, guest: true },
+    { id: "w:reynolds-preserve", name: "Reynolds, The Preserve", rank: null, stars: 3, lat: 33.46, lng: -83.2, fee: 300, est: true, guest: true },
+  ] },
 ];

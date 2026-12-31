@@ -27,7 +27,7 @@ export const DESTINATIONS: Destination[] = [
     {id: "cdfa7784-cfc6-4c46-a51d-e7b319164843", name: "Fallen Oak Golf Course", rank: 48, lat: 30.65, lng: -88.899, fee: 415, est: false, guest: true},
     {id: "b476e399-555a-4e7c-bceb-cafa6da10ed2", name: "Grand Bear Golf Course", rank: null, lat: 30.51, lng: -89.06, fee: 170, est: false, guest: false},
     {id: "5639cd17-f33d-4bc8-b6bc-ee48a3fb47b8", name: "The Bridges Golf Club", rank: null, lat: 30.334, lng: -89.351, fee: 129, est: true, guest: false},
-    {id: "3d95bbd5-3109-4c75-a6fd-d7d4a79cf89e", name: "Shell Landing", rank: null, lat: 30.386, lng: -88.676, fee: 90, est: true, guest: false},
+    {id: "3d95bbd5-3109-4c75-a6fd-d7d4a79cf89e", name: "Shell Landing", rank: null, lat: 30.386, lng: -88.676, fee: 99, est: false, guest: false},
   ] },
   { slug: "cape-cod-loop", name: "Cape Cod Loop", area: "Cape Cod", state: "MA", lodging: 2, season: [5,10], stay: "Chatham, Brewster, or a Cape rental house, split it 4 ways and drive between rounds", airport: "BOS", airportMin: 90, tags: ["ocean","beach","family","food"], courses: [
     {id: "daa314cf-3947-42bd-97cb-79f144870ca0", name: "Cape Cod National Golf Club", rank: 142, lat: 41.729, lng: -70, fee: 175, est: true, guest: true},
@@ -47,8 +47,8 @@ export const DESTINATIONS: Destination[] = [
     {id: "7328fbce-0496-4881-8f74-38c071e69d82", name: "Cog Hill Golf & Country Club", rank: 76, lat: 41.676, lng: -87.952, fee: 225, est: false, guest: false},
     {id: "02cc9821-9444-4896-99f8-13f12502104f", name: "Cantigny Golf", rank: null, lat: 41.849, lng: -88.156, fee: 180, est: false, guest: false},
     {id: "ac3d93e6-5613-4341-966b-3f67309bf80a", name: "Harborside International Golf Center (Port)", rank: null, lat: 41.694, lng: -87.591, fee: 137, est: true, guest: false},
-    {id: "9ae9bc16-a75d-4087-92e3-ca5e09469b5d", name: "Harborside International Golf Center (Starboard)", rank: null, lat: 41.694, lng: -87.587, fee: 110, est: true, guest: false},
-    {id: "34be64ec-b3d3-4484-b752-b6352e66e998", name: "George W. Dunne National Golf Course", rank: null, lat: 41.597, lng: -87.765, fee: 75, est: true, guest: false},
+    {id: "9ae9bc16-a75d-4087-92e3-ca5e09469b5d", name: "Harborside International Golf Center (Starboard)", rank: null, lat: 41.694, lng: -87.587, fee: 137, est: true, guest: false},
+    {id: "34be64ec-b3d3-4484-b752-b6352e66e998", name: "George W. Dunne National Golf Course", rank: null, lat: 41.597, lng: -87.765, fee: 60, est: true, guest: false},
   ] },
   { slug: "coastal-carolina-public", name: "Coastal Carolina Public", area: "Coastal Carolina", state: "SC", lodging: 3, season: [3,5], stay: "Kiawah Island Resort or downtown Charleston, both work for different reasons", airport: "CHS", airportMin: 40, tags: ["ocean","food","beach","city"], courses: [
     {id: "647bbdcd-23ac-4105-9825-1eea55d2222b", name: "Kiawah Island Golf Resort - The Ocean Course", rank: 5, lat: 32.612, lng: -80.029, fee: 650, est: false, guest: false},
@@ -85,8 +85,7 @@ export const DESTINATIONS: Destination[] = [
   { slug: "kentucky-bourbon-trail", name: "Kentucky Bourbon Trail Golf", area: "Kentucky", state: "KY", lodging: 2, season: [4,6], stay: "Louisville hotel + Lexington Airbnb split, bourbon trail runs between them", airport: "SDF", airportMin: 35, tags: ["food","nightlife","value","parkland"], courses: [
     {id: "14159c1c-8c30-4ac0-81f0-de14abaac91c", name: "Kearney Hill Golf Links", rank: null, lat: 38.124, lng: -84.537, fee: 38, est: true, guest: false},
     {id: "3865b032-def3-4c2d-9765-c0101134a8e5", name: "University Club of Kentucky", rank: null, lat: 38.116, lng: -84.609, fee: 75, est: true, guest: false},
-    {id: "c74de19d-1266-4512-b82b-1e84664d8652", name: "Persimmon Ridge Golf Club", rank: null, lat: 38.285, lng: -85.441, fee: 75, est: true, guest: false},
-    {id: "501cd8d7-85d3-48b6-b9b8-cd0e814f700e", name: "Heritage Hill Golf Course", rank: null, lat: 37.992, lng: -85.669, fee: 60, est: true, guest: false},
+    {id: "501cd8d7-85d3-48b6-b9b8-cd0e814f700e", name: "Heritage Hill Golf Course", rank: null, lat: 37.992, lng: -85.669, fee: 65, est: true, guest: false},
   ] },
   { slug: "lake-of-the-ozarks", name: "Lake of the Ozarks", area: "Ozarks", state: "MO", lodging: 2, season: [5,9], stay: "Osage Beach rental or Old Kinderhook villas, boat slip is the cheat code", airport: "STL", airportMin: 165, tags: ["lake","value","nightlife"], courses: [
     {id: "021cb932-874a-4349-a68d-12bbfa2ff622", name: "Old Kinderhook Resort, Golf, Club & Spa", rank: null, lat: 38.001, lng: -92.804, fee: 140, est: false, guest: false},
@@ -126,7 +125,7 @@ export const DESTINATIONS: Destination[] = [
     {id: "02af003c-4316-4675-8ea8-33e8321b2b12", name: "Barefoot Resort & Golf - Dye Course", rank: null, lat: 33.819, lng: -78.735, fee: 235, est: false, guest: false},
     {id: "a6f89066-b080-4331-917a-92c2d5ec2922", name: "TPC Myrtle Beach", rank: null, lat: 33.604, lng: -79.054, fee: 220, est: false, guest: false},
     {id: "a77c2698-2e6b-495e-b3ec-db48d7bb20b3", name: "True Blue Golf Plantation", rank: null, lat: 33.441, lng: -79.147, fee: 200, est: false, guest: false},
-    {id: "8d78d68e-e441-4c85-a794-be6d2b431e26", name: "Legends Golf Resort Oyster Bay", rank: null, lat: 33.884, lng: -78.534, fee: 90, est: true, guest: false},
+    {id: "8d78d68e-e441-4c85-a794-be6d2b431e26", name: "Legends Golf Resort Oyster Bay", rank: null, lat: 33.884, lng: -78.534, fee: 99, est: true, guest: false},
     {id: "81744ab7-8c40-4c3f-b2ba-d724d6d278b8", name: "Arcadian Shores Golf Club", rank: null, lat: 33.777, lng: -78.78, fee: 103, est: true, guest: false},
   ] },
   { slug: "napa-sonoma-wine", name: "Napa & Sonoma Wine Country", area: "Napa Valley", state: "CA", lodging: 3, season: [4,10], stay: "Silverado Resort or a Yountville inn, central to vineyards and golf", airport: "OAK", airportMin: 60, tags: ["food","resort","parkland"], courses: [
@@ -158,7 +157,7 @@ export const DESTINATIONS: Destination[] = [
     {id: "4dfe48b7-a3af-493d-a69c-b689dc46ed9b", name: "Bay Harbor Golf Club", rank: null, lat: 45.362, lng: -85.065, fee: 300, est: true, guest: false},
     {id: "6d5209fc-0c4c-451b-bb4a-4a0b81198c7b", name: "Forest Dunes Golf Resort", rank: 37, lat: 44.591, lng: -84.53, fee: 215, est: false, guest: false},
     {id: "d4a339a8-6c02-4847-9c49-d572e310bc38", name: "Belvedere Golf Club", rank: 108, lat: 45.293, lng: -85.268, fee: 150, est: false, guest: false},
-    {id: "23f4c342-aae9-4664-8952-3e01620708a1", name: "Grayling Country Club", rank: null, lat: 44.654, lng: -84.714, fee: 40, est: true, guest: false},
+    {id: "23f4c342-aae9-4664-8952-3e01620708a1", name: "Grayling Country Club", rank: null, lat: 44.654, lng: -84.714, fee: 35, est: false, guest: false},
   ] },
   { slug: "orlando-family-sampler", name: "Orlando Family Sampler", area: "Central Florida", state: "FL", lodging: 3, season: [1,5], stay: "Reunion Resort or a Disney Springs hotel, both work for non-golfers", airport: "MCO", airportMin: 30, tags: ["family","resort","parkland"], courses: [
     {id: "221690eb-d535-41b4-9367-36b5ffa2fe1e", name: "Bay Hill Golf Club", rank: 110, lat: 28.462, lng: -81.509, fee: 475, est: false, guest: true},
@@ -250,12 +249,12 @@ export const DESTINATIONS: Destination[] = [
     {id: "a36fbc05-0f4c-4324-a0da-909f6d145127", name: "The Revere Golf Club", rank: null, lat: 35.955, lng: -115.102, fee: 185, est: false, guest: false},
   ] },
   { slug: "vermont-fall-foliage", name: "Vermont Fall Foliage", area: "New England", state: "VT", lodging: 3, season: [9,10], stay: "The Equinox Resort in Manchester, or an inn-hop along Route 7", airport: "BTV", airportMin: 60, tags: ["mountain","food","outdoors"], courses: [
-    {id: "88d2bf3c-f92b-4268-a115-26a9c979c98d", name: "The Golf Club at The Equinox Resort", rank: null, lat: 43.163, lng: -73.064, fee: 130, est: true, guest: false},
+    {id: "88d2bf3c-f92b-4268-a115-26a9c979c98d", name: "The Golf Club at The Equinox Resort", rank: null, lat: 43.163, lng: -73.064, fee: 189, est: false, guest: false},
     {id: "2987f8a1-50a2-4924-a1bf-5469ae529d7e", name: "Sugarbush Resort Golf Club", rank: null, lat: 44.133, lng: -72.876, fee: 120, est: true, guest: false},
     {id: "f00e19bc-099f-4e48-b6c7-d0be1ae66207", name: "Killington Golf Course", rank: null, lat: 43.633, lng: -72.789, fee: 90, est: true, guest: false},
     {id: "2a06869f-34ae-41e6-a3c7-5bb68b8a28d3", name: "Rutland Country Club", rank: null, lat: 43.625, lng: -72.989, fee: 110, est: true, guest: false},
-    {id: "d4dfe0af-08af-4a25-af70-793502518f6b", name: "Montague Golf Club", rank: null, lat: 43.923, lng: -72.653, fee: 75, est: true, guest: false},
-    {id: "75b8a19a-6ec4-46fd-ac49-60b25d002e69", name: "Ralph Myhre Golf Course", rank: null, lat: 43.997, lng: -73.179, fee: 85, est: true, guest: false},
+    {id: "d4dfe0af-08af-4a25-af70-793502518f6b", name: "Montague Golf Club", rank: null, lat: 43.923, lng: -72.653, fee: 54, est: false, guest: false},
+    {id: "75b8a19a-6ec4-46fd-ac49-60b25d002e69", name: "Ralph Myhre Golf Course", rank: null, lat: 43.997, lng: -73.179, fee: 60, est: false, guest: false},
     {id: "38e413cb-8e7f-438f-8816-733d45980bfb", name: "Woodstock Country Club", rank: null, lat: 43.612, lng: -72.515, fee: 150, est: false, guest: false},
   ] },
   { slug: "williamsburg-historic", name: "Williamsburg Historic Triangle", area: "Mid-Atlantic", state: "VA", lodging: 3, season: [4,6], stay: "Williamsburg Inn or a Colonial Williamsburg historic property", airport: "RIC", airportMin: 50, tags: ["family","parkland","resort"], courses: [

@@ -51,4 +51,6 @@ export const DESTINATIONS: Record<string, string[]> = {
   "puget-sound": ["links","walking","city","breweries"],
   "san-antonio": ["resort","food","nightlife","city"],
   "gamble-sands": ["links","walking","resort","remote"],
+  "atlantic-city": ["casino","nightlife","beach","value"],
+  "lake-oconee": ["lake","resort","parkland","family"],
 };

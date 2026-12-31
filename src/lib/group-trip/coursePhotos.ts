@@ -117,4 +117,6 @@ export const COURSE_PHOTOS: Record<string, string> = {
   "56fb44ef-db2f-424c-8f4c-06908a65edce": "covers/56fb44ef-db2f-424c-8f4c-06908a65edce/1779538692923.png",
   "6b4cce70-2087-4c7b-a16f-b901e53644bd": "course-images/6b4cce70-2087-4c7b-a16f-b901e53644bd-cover.jpg",
   "42aba40d-e9b7-4f04-a6ab-6caf5ffca516": "course-images/42aba40d-e9b7-4f04-a6ab-6caf5ffca516-cover.jpg",
+  "e2c3bf39-78bd-4252-bedf-49d81aadb486": "course-images/twisted-dune-golf-club--cover.jpg",
+  "4d77455e-1d1f-4bbc-8ffd-63d96330051e": "course-images/4d77455e-1d1f-4bbc-8ffd-63d96330051e-cover.jpg",
 };
