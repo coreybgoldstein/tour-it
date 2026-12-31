@@ -12,7 +12,7 @@ export function Outline({ slug, fill }: { slug: string; fill?: boolean }) {
   const [file, w, h, x, y, flag] = a, mask = `url(/atlas/${file}.svg)`;
   return (
     <span className={css.outline} data-fill={fill} style={{ aspectRatio: `${w}/${h}` }} aria-hidden="true">
-      <i style={{ maskImage: mask, WebkitMaskImage: mask, ...(fill && flag ? { background: `url(${flagUrl(flag)}) center/100% 100% no-repeat` } : {}) }} />
+      <i style={{ maskImage: mask, WebkitMaskImage: mask, ...(fill && flag ? { background: `url(${flagUrl(flag)}) center/cover` } : {}) }} />
       <b style={{ left: `${(x / w) * 100}%`, top: `${(y / h) * 100}%` }} />
     </span>
   );
