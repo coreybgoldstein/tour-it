@@ -11,7 +11,7 @@ import css from "./groupTrip.module.css";
 
 const LINES = ["Reading everyone's answers", "Checking dates, flights and drive times", "Lining up the best courses", "Finding something to do after 18", "Down to the final three"];
 // Everything below is in the green's own 1000 x 190 units.
-const CUP = 800, LIP = 122, R = 23, START = 60, STRIPS = 26, FLAG_W = 158, FLAG_H = 72, FLAG_Y = -72;
+const CUP = 800, LIP = 122, R = 23, START = 60, STRIPS = 26, FLAG_W = 118, FLAG_H = 84, FLAG_Y = -78;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const Pic = ({ path, alt, sizes, priority }: { path: string; alt: string; sizes: string; priority?: boolean }) => {
@@ -112,7 +112,7 @@ export default function Reveal({ name, ready, onDone }: { name: string; ready: b
           {Array.from({ length: STRIPS }, (_, k) => (
             <g key={k}><g clipPath={`url(#gt-f${k})`}>
               <rect x={CUP + 2} y={FLAG_Y} width={FLAG_W + 2} height={FLAG_H} fill="#0f4425" />
-              <image href="/tour-it-logo-flag.png" x={CUP + 12} y={FLAG_Y + 9} width={FLAG_W - 20} height={FLAG_H - 18} />
+              <image href="/tour-it-logo-flag.png" x={CUP + 10} y={FLAG_Y + 8} width={FLAG_W - 14} height={FLAG_H - 16} />
             </g></g>
           ))}
         </g>

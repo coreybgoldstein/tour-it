@@ -50,7 +50,7 @@ async function sendOptions(t: TripRow, b: Record<string, unknown>) {
   ok(await db().from("GroupTripOption").delete().eq("tripId", t.id));
   ok(await db().from("GroupTripOption").insert(picks.map((p, i) => ({
     id: crypto.randomUUID(), tripId: t.id, sortOrder: i, label: p.label, destSlug: p.destSlug, destName: p.destName,
-    startDate: p.start, endDate: p.end, courses: p.courses, baseCost: p.baseCost, avgCost: p.avgCost, aiNote: p.ai ?? p.plain,
+    startDate: p.start, endDate: p.end, courses: p.courses, baseCost: p.baseCost, avgCost: p.avgCost, costs: p.costs, aiNote: p.ai ?? p.plain,
   }))));
   ok(await db().from("GroupTrip").update({ status: "VOTING", sentAt: now(), updatedAt: now(), pickedOptionId: null }).eq("id", t.id));
 }

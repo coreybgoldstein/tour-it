@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { showToast } from "@/lib/toast";
 import { about, day, span, usd } from "@/lib/group-trip/format";
 import { funFor } from "@/lib/group-trip/fun";
@@ -11,13 +12,18 @@ import { travel } from "@/lib/group-trip/travel";
 import type { GroupView } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
 import { Pic } from "./Reveal";
-import { FunList, Rounds, TripPhoto } from "./Trips";
+import { CostList, FunList, Rounds, TripPhoto } from "./Trips";
 import { HandicapInput, PlacePick, Shell, api, message } from "./ui";
 import css from "./groupTrip.module.css";
 
 type Mine = { golferId: string; newName: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null; canMake: Record<string, boolean>; votes: string[] };
 const EMPTY: Mine = { golferId: "", newName: "", homeAirport: null, handicap: null, maxBudget: null, canMake: {}, votes: [] };
-const NEW = "new";
+const NEW = "new", PLACE = ["1st", "2nd", "3rd"];
+const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+const StepHead = ({ n, title, done, note }: { n?: number; title: string; done?: boolean; note?: string }) => (
+  <h2 className={css.stepHead}>{n && <i data-done={done}>{done ? <Check size={22} strokeWidth={3.2} aria-hidden="true" /> : n}</i>}{title}{note && <span className={css.later}>{note}</span>}</h2>
+);
 
 export default function GroupVote({ slug }: { slug: string }) {
   const [trip, setTrip] = useState<GroupView | null>(null);
@@ -31,6 +37,7 @@ export default function GroupVote({ slug }: { slug: string }) {
   const accept = useCallback((t: GroupView) => {
     setTrip(t);
     if (t.me) setF({ golferId: t.me.id, newName: "", homeAirport: t.me.homeAirport, handicap: t.me.handicap, maxBudget: t.me.maxBudget, canMake: t.me.canMake, votes: t.me.votes });
+    setSaved(!!t.me?.answered);
   }, []);
   useEffect(() => {
     api<{ trip: GroupView }>(url).then((r) => accept(r.trip)).catch((e) => setFail(message(e)));
@@ -53,7 +60,8 @@ export default function GroupVote({ slug }: { slug: string }) {
         <TripTags slug={picked.destSlug} max={5} />
         <div style={{ margin: "16px 0" }}><span className={css.price}>{about(priceFor(picked))}</span> <span className={css.mut}>{f.homeAirport ? `for you, from ${place(f.homeAirport)?.name}` : "average per person"}</span></div>
         <Rounds courses={picked.courses} />
-        <p className={css.hint} style={{ marginTop: 14 }}>Tap a course to scout it. Prices are ballparks covering golf, lodging and travel. {captain} takes it from here.</p>
+        {picked.costs && <><h4 style={{ marginTop: 20 }}>What you&apos;d pay</h4><CostList costs={picked.costs} there={f.homeAirport ? travel(f.homeAirport, picked.destAirport, picked.airportMin).cost : Math.max(0, picked.avgCost - picked.baseCost)} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average"} totalNote={f.homeAirport ? "For you" : "Average per person"} /></>}
+        <p className={css.hint} style={{ marginTop: 14 }}>Tap a course to scout it. Prices are ballparks. {captain} takes it from here.</p>
         <div className={css.q}><FunList items={funFor(picked.destSlug, picked.start, picked.end).slice(0, 4)} /></div>
         <div className={css.q} style={{ marginTop: 18 }}><h2 className={css.lb}>The crew</h2><p>{trip.golfers.map((g) => g.name).join(", ")}</p></div>
         {trip.isCaptainDevice && <Link className={`${css.btn} ${css.full}`} href={`/plan/${slug}`}>Back to your trip</Link>}
@@ -62,14 +70,13 @@ export default function GroupVote({ slug }: { slug: string }) {
   );
 
   const chosen = f.golferId === NEW ? null : trip.golfers.find((g) => g.id === f.golferId);
+  const count = trip.options.length, left = f.votes.length < Math.min(3, count);
+  const nameOf = (id: string) => trip.options.find((o) => o.id === id)?.destName ?? "";
   const vote = (id: string) => {
-    if (!f.votes.includes(id) && f.votes.length >= 3) return;
-    set({ votes: f.votes.includes(id) ? f.votes.filter((x) => x !== id) : [...f.votes, id] });
+    if (f.votes.includes(id)) return set({ votes: f.votes.filter((x) => x !== id) });
+    if (left) set({ votes: [...f.votes, id] });
   };
   const submit = async () => {
-    if (!f.golferId) return setErr("Tap your name at the top first.");
-    if (f.golferId === NEW && !f.newName.trim()) return setErr("Add your name first.");
-    if (trip.options.length && !f.votes.length) return setErr("Tap at least one trip to vote.");
     if (f.maxBudget && f.maxBudget < 200) return setErr(`Your max is ${usd(f.maxBudget)}. Fix it, or leave it blank.`);
     setBusy(true); setErr("");
     try {
@@ -77,78 +84,106 @@ export default function GroupVote({ slug }: { slug: string }) {
       const r = await api<{ trip: GroupView }>(url, { method: "POST", body: { ...rest, ...(golferId === NEW ? { newName } : { golferId }) } });
       accept(r.trip); setSaved(true);
       showToast(r.trip.options.length ? "Vote counted." : "Got it. Your captain can see it now.", "success");
+      setTimeout(() => go("standings"), 60);
     } catch (e) { setErr(message(e)); }
     setBusy(false);
   };
   const best = Math.max(1, ...trip.options.map((o) => o.points));
   const waiting = trip.golfers.filter((g) => !g.voted).map((g) => g.name);
 
+  // The bar at the bottom always says the next thing to do.
+  const noName = !f.golferId || (f.golferId === NEW && !f.newName.trim());
+  const next: { say: string; label: string; ready: boolean; run: () => void } =
+    noName ? { say: count ? "Step 1 of 2" : "First things first", label: f.golferId === NEW ? "Add your name" : "Tap your name", ready: false, run: () => go("who") }
+    : count && !f.votes.length ? { say: "Step 2 of 2", label: "Pick your favorite", ready: false, run: () => go("rank") }
+    : saved ? { say: "You can change it any time", label: count ? "Vote counted" : "Sent", ready: false, run: () => go("standings") }
+    : { say: count ? (f.votes.length === 1 && count > 1 ? "Add a 2nd choice, or vote now" : `1st: ${nameOf(f.votes[0])}`) : "Your captain sees it right away", label: busy ? "Saving" : trip.me?.votes.length ? "Update my vote" : count ? "Count my vote" : trip.me ? "Update my answers" : "Send my answers", ready: true, run: submit };
+
+  const ask = !count ? "" : f.votes.length === 0 ? "Which one do you want most?" : left ? (f.votes.length === 1 ? "Nice. Now your second choice." : "And the last one? Skip it if you'd rather not go.") : "All ranked. Tap a pick to change it.";
+
   return (
     <Shell>
       <div className={css.ballot}>
         <div className={css.ballotTop}><Pic path={HERO.kapalua.path} alt="" sizes="(max-width: 600px) 100vw, 560px" priority /><span>{HERO.kapalua.name}, {HERO.kapalua.where}</span></div>
         <h1>{trip.me ? `You're on ${trip.name}` : `${captain} wants you on ${trip.name}`}</h1>
-        <p className={css.hint}>Takes about a minute. No login, no app.{trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
+        <p className={css.hint}>{count ? `Tap your name, rank the ${count === 1 ? "trip" : "trips"}, done. No login, no app.` : "Takes about a minute. No login, no app."}{trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
 
-        {!trip.me && <div className={css.q} role="group" aria-label="Who are you?">
-          <h2 className={css.lb}>Who are you?</h2>
-          <div className={css.chips}>
-            {trip.golfers.map((g) => <button key={g.id} type="button" disabled={g.claimed} aria-pressed={f.golferId === g.id} onClick={() => set({ golferId: g.id, ...g.prefill })}>{g.name}{g.claimed ? " (answered)" : ""}</button>)}
-            <button type="button" aria-pressed={f.golferId === NEW} onClick={() => set({ golferId: NEW, homeAirport: null, handicap: null, canMake: {} })}>I&apos;m not listed</button>
-          </div>
-          {f.golferId === NEW && <input className={css.in} style={{ marginTop: 12 }} aria-label="Your name" placeholder="Your name" maxLength={40} value={f.newName} onChange={(e) => set({ newName: e.target.value })} />}
+        {trip.me && trip.me.votes.length > 0 && <div id="standings" className={css.stand}>
+          <h2 className={css.lb}>Your vote is in{chosen ? `, ${chosen.name}` : ""}</h2>
+          <p className={css.hint}>{waiting.length ? `Still waiting on ${waiting.join(", ")}.` : "Everyone has voted."} Here&apos;s where it stands.</p>
+          {[...trip.options].sort((x, y) => y.points - x.points).map((o) => <div key={o.id} style={{ marginTop: 12 }}><div className={`${css.row} ${css.between}`}><b>{o.destName}</b><span>{o.points} {o.points === 1 ? "point" : "points"}</span></div><div className={css.bar}><i style={{ width: `${(o.points / best) * 100}%` }} /></div></div>)}
         </div>}
+        {trip.me && !count && saved && <p id="standings" className={css.done} role="status">Got it{chosen ? `, ${chosen.name}` : ""}. Come back to this link on this phone to change anything.</p>}
 
-        <div className={`${css.q} ${css.two}`}>
-          <div><h2 className={css.lb} style={{ marginBottom: 8 }}>Coming from</h2><PlacePick value={f.homeAirport} ariaLabel="Coming from" onChange={(homeAirport) => set({ homeAirport })} /></div>
-          <div><h2 className={css.lb} style={{ marginBottom: 8 }}>Handicap</h2><HandicapInput value={f.handicap} ariaLabel="Handicap" onChange={(handicap) => set({ handicap })} /></div>
-        </div>
+        <section id="who" className={css.step}>
+          <StepHead n={1} done={!noName} title={trip.me ? `You're ${trip.me.name}` : "Tap your name"} />
+          {!trip.me && <div role="group" aria-label="Who are you?">
+            <div className={css.chips}>
+              {trip.golfers.map((g) => <button key={g.id} type="button" disabled={g.claimed} aria-pressed={f.golferId === g.id} onClick={() => set({ golferId: g.id, ...g.prefill })}>{g.name}{g.claimed ? " (answered)" : ""}</button>)}
+              <button type="button" aria-pressed={f.golferId === NEW} onClick={() => set({ golferId: NEW, homeAirport: null, handicap: null, canMake: {} })}>I&apos;m not listed</button>
+            </div>
+            {f.golferId === NEW && <input className={css.in} style={{ marginTop: 12 }} aria-label="Your name" placeholder="Your name" maxLength={40} value={f.newName} onChange={(e) => set({ newName: e.target.value })} />}
+          </div>}
+          <div className={css.field}><h3>Where are you coming from?</h3><p className={css.hint}>{count ? "So you see your price, not the average." : `So ${captain} can price your trip in.`}</p><PlacePick value={f.homeAirport} ariaLabel="Coming from" onChange={(homeAirport) => set({ homeAirport })} /></div>
+        </section>
 
-        {trip.windows.length > 0 && <div className={css.q} role="group" aria-label="Which dates work?">
-          <h2 className={css.lb}>Which dates work?</h2><p className={css.hint}>Tap off the ones you can&apos;t make.</p>
-          <div className={css.chips}>
-            {trip.windows.map((w) => <button key={w.id} type="button" aria-pressed={f.canMake[w.id] !== false}
-              onClick={() => { const c = { ...f.canMake }; if (c[w.id] === false) delete c[w.id]; else c[w.id] = false; set({ canMake: c }); }}>{span(w.start, w.end)}</button>)}
-          </div>
-        </div>}
-
-        <div className={css.q}>
-          <label className={css.lb} htmlFor="max">The most you&apos;d spend, all in</label>
-          <p className={css.hint}>Private. {captain} only sees how many people each trip works for, never your number.</p>
-          <input id="max" className={css.in} style={{ marginTop: 10, maxWidth: 220 }} inputMode="numeric" autoComplete="off" placeholder="$1,500" value={f.maxBudget ? usd(f.maxBudget) : ""}
-            onChange={(e) => set({ maxBudget: parseInt(e.target.value.replace(/\D/g, "").slice(0, 5), 10) || null })} />
-        </div>
-
-        {trip.options.length > 0 ? <div className={css.q}>
-          <h2 className={css.lb}>Rank the trips</h2>
-          <p className={css.hint}>Tap your favorite first, then your second. {f.homeAirport ? `Prices are ballparks for you, from ${place(f.homeAirport)?.name}.` : "Add your city to see your own price."}</p>
+        {count > 0 ? <section id="rank" className={css.step}>
+          <StepHead n={2} done={f.votes.length > 0} title={count === 1 ? "Vote for it" : "Rank the trips"} />
+          <p className={css.askNow} role="status">{ask}</p>
+          {count > 1 && <ol className={css.slots} aria-label="Your ranking">
+            {Array.from({ length: Math.min(3, count) }, (_, i) => (
+              <li key={i} data-on={!!f.votes[i]} data-next={i === f.votes.length}><em>{PLACE[i]}</em><span>{f.votes[i] ? nameOf(f.votes[i]) : i === f.votes.length ? "Your pick" : ""}</span></li>
+            ))}
+          </ol>}
           <div className={css.vote}>
             {trip.options.map((o) => {
               const r = f.votes.indexOf(o.id), pic = tripPhoto(o.destSlug, o.courses), fun = funFor(o.destSlug, o.start, o.end).slice(0, 3);
+              const leg = travel(f.homeAirport, o.destAirport, o.airportMin), there = f.homeAirport ? leg.cost : Math.max(0, o.avgCost - o.baseCost);
               return (
-                <div key={o.id} className={css.voteCard} data-on={r >= 0}>
-                  <div className={css.voteShot}>{pic && <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" />}{r >= 0 && <em>{["1st", "2nd", "3rd"][r]}</em>}</div>
-                  <button type="button" className={css.voteMain} aria-pressed={r >= 0} onClick={() => vote(o.id)}>
-                    <span><b>{o.destName}</b><br /><span className={css.sm}>{span(o.start, o.end)}</span></span><b>{about(priceFor(o))}</b>
-                  </button>
+                <article key={o.id} className={css.voteCard} data-on={r >= 0}>
+                  <div className={css.voteShot}>{pic && <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" />}{r >= 0 && <em>{PLACE[r]} choice</em>}</div>
+                  <div className={css.voteMain}>
+                    <span><b>{o.destName}</b><br /><span className={css.sm}>{span(o.start, o.end)}, {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}</span></span>
+                    <span className={css.votePrice}><b>{about(priceFor(o))}</b><br /><span className={css.sm}>{f.homeAirport ? "for you, all in" : "average, all in"}</span></span>
+                  </div>
                   <TripTags slug={o.destSlug} />
-                  <details><summary>Courses and things to do</summary><ul>{o.courses.map((c) => <li key={c.id}><a href={`/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a>, {about(c.fee)}</li>)}</ul><FunList items={fun} /></details>
-                </div>
+                  <details><summary>Courses, prices and things to do</summary>
+                    <Rounds courses={o.courses} />
+                    {o.costs && <><h4>What you&apos;d pay</h4><CostList costs={o.costs} there={there} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average. Add your city above for yours"} totalNote={f.homeAirport ? "For you" : "Average per person"} /></>}
+                    <FunList items={fun} />
+                  </details>
+                  <button type="button" className={css.pickBtn} data-on={r >= 0} aria-pressed={r >= 0} aria-label={r >= 0 ? `${o.destName} is your ${PLACE[r]} choice. Tap to undo` : `Make ${o.destName} my ${PLACE[f.votes.length]} choice`} onClick={() => vote(o.id)}>
+                    {r >= 0 ? <><Check size={22} strokeWidth={3} aria-hidden="true" />{PLACE[r]} choice<small>Tap to undo</small></> : count === 1 ? "I'm in" : `Make this my ${PLACE[f.votes.length]} choice`}
+                  </button>
+                </article>
               );
             })}
           </div>
-        </div> : <div className={css.q}><h2 className={css.lb}>The trips are coming</h2><p className={css.hint}>{captain} is still picking. Fill in your part now and vote from this same link later.</p></div>}
+        </section> : <section className={css.step}><StepHead title="The trips are coming" /><p className={css.hint}>{captain} is still picking. Fill in your part now and vote from this same link later.</p></section>}
+
+        <section className={css.step}>
+          <StepHead title={`Help ${captain} out`} note="Optional" />
+          {trip.windows.length > 0 && <div className={css.field} role="group" aria-label="Which dates work?">
+            <h3>Which dates work?</h3><p className={css.hint}>Tap off the ones you can&apos;t make.</p>
+            <div className={css.chips}>
+              {trip.windows.map((w) => <button key={w.id} type="button" className={css.can} aria-pressed={f.canMake[w.id] !== false}
+                onClick={() => { const c = { ...f.canMake }; if (c[w.id] === false) delete c[w.id]; else c[w.id] = false; set({ canMake: c }); }}>{span(w.start, w.end)}</button>)}
+            </div>
+          </div>}
+          <div className={css.field}>
+            <h3><label htmlFor="max">The most you&apos;d spend, all in</label></h3>
+            <p className={css.hint}>Golf, lodging, food and travel. Private: {captain} only sees how many people each trip works for, never your number.</p>
+            <input id="max" className={css.in} style={{ maxWidth: 220 }} inputMode="numeric" autoComplete="off" placeholder="$1,500" value={f.maxBudget ? usd(f.maxBudget) : ""}
+              onChange={(e) => set({ maxBudget: parseInt(e.target.value.replace(/\D/g, "").slice(0, 5), 10) || null })} />
+          </div>
+          <div className={css.field}><h3>Handicap</h3><div style={{ maxWidth: 120 }}><HandicapInput value={f.handicap} ariaLabel="Handicap" onChange={(handicap) => set({ handicap })} /></div></div>
+        </section>
 
         {err && <p className={css.err} role="alert" style={{ marginBottom: 12 }}>{err}</p>}
-        <button type="button" className={`${css.btn} ${css.full}`} disabled={busy} onClick={submit}>{busy ? "Saving" : trip.me ? "Update my answers" : trip.options.length ? "Count my vote" : "Send my answers"}</button>
-        {saved && <p className={css.done} role="status">Got it{chosen ? `, ${chosen.name}` : ""}. Come back to this link on this phone to change anything.</p>}
-
-        {trip.me && trip.me.votes.length > 0 && <div className={css.q} style={{ marginTop: 20 }}>
-          <h2 className={css.lb}>Where it stands</h2>
-          {trip.options.map((o) => <div key={o.id} style={{ marginTop: 12 }}><div className={`${css.row} ${css.between}`}><span>{o.destName}</span><span>{o.points} {o.points === 1 ? "point" : "points"}</span></div><div className={css.bar}><i style={{ width: `${(o.points / best) * 100}%` }} /></div></div>)}
-          <p className={css.hint} style={{ marginTop: 12 }}>{waiting.length ? `Still waiting on ${waiting.join(", ")}.` : "Everyone has voted."}</p>
-        </div>}
         {trip.isCaptainDevice && <Link className={css.link} style={{ display: "block", textAlign: "center", marginTop: 8 }} href={`/plan/${slug}`}>Back to your captain page</Link>}
+      </div>
+      <div className={css.dock} data-vote="true">
+        <div className={css.dockIn}><p aria-live="polite">{next.say}</p><button type="button" className={css.hero} data-ready={next.ready} disabled={busy} onClick={next.run}>{saved && !next.ready && !noName && f.votes.length > 0 && <Check size={24} strokeWidth={3} aria-hidden="true" />}{next.label}</button></div>
       </div>
     </Shell>
   );

@@ -290,7 +290,7 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSp
         ))}
       </div>
       <div id="prices" className={css.anchor} />
-      <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} golfers={trip.golfers} />
+      <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
       <div className={css.dock} data-hero="true">
         <div className={css.dockIn}>
           <p className={css.wideOnly}><b>Like these three?</b> Send them to the group and let them fight it out.</p>
@@ -319,7 +319,7 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
         ))}
       </div>
       <div id="prices" className={css.anchor} />
-      <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} golfers={trip.golfers} />
+      <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
       <button type="button" className={css.ghost} style={{ marginTop: 26 }} onClick={onReopen}>Start over with new trips</button>
     </>
   );
@@ -351,12 +351,19 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
     <>
       <h1>{picked ? `It's ${picked.destName}` : trip.options.length ? `${voted} of ${crew} have voted` : "Get the group in"}</h1>
       <p className={css.lead}>{picked ? `${span(picked.start, picked.end)}, ${about(picked.avgCost)} a person.` : trip.options.length ? `One link for the group chat. Nobody downloads anything or makes an account.${trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Send the link now to collect cities, dates and private budgets. When you're ready, pick three trips and the same link becomes the vote."}</p>
+      {!picked && trip.options.length > 0 && (
+        <ol className={css.how}>
+          <li><b>Send the link</b><span>Drop it in the group chat. It opens right to the vote.</span><button type="button" className={css.btn} onClick={send}><Send size={18} strokeWidth={2.4} aria-hidden="true" />Share the link</button></li>
+          <li><b>Everyone ranks the three</b><span>Favorite first. That includes you.</span><Link className={css.btn} href={`/t/${trip.slug}`}>{trip.golfers.some((g) => g.isCaptain && g.voted) ? "Change my vote" : "Cast my vote"}</Link></li>
+          <li><b>You make the call</b><span>Watch the votes come in below, then lock in the winner.</span></li>
+        </ol>
+      )}
       <div className={css.linkBox} style={{ maxWidth: 620 }}>
         <input className={css.in} readOnly aria-label="Group link" value={link} onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" className={css.btn} onClick={send}>Share</button>
+        <button type="button" className={trip.options.length && !picked ? css.ghost : css.btn} onClick={send}>Share</button>
       </div>
       <div className={css.row}>
-        <Link className={css.link} href={`/t/${trip.slug}`}>{picked ? "See the group page" : "Answer for yourself"}</Link>
+        {(picked || !trip.options.length) && <Link className={css.link} href={`/t/${trip.slug}`}>{picked ? "See the group page" : "Answer for yourself"}</Link>}
         <button type="button" className={css.link} onClick={captainLink}>Copy my captain link</button>
         <span className={`${css.mut} ${css.sm}`}>Use it to run the trip from another phone or computer.</span>
       </div>

@@ -8,7 +8,7 @@ import { DESTINATIONS } from "./destinations";
 import { budgetFit } from "./engine";
 import { cleanAnswers } from "./questions";
 import { travel } from "./travel";
-import type { AiNote, CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
+import type { AiNote, CostLine, CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
 
 // Group trips have no login. The captain's browser holds a secret key and each
 // golfer's browser holds a secret for the name he claimed. Only hashes are
@@ -29,7 +29,7 @@ export type GolferRow = {
 };
 type OptionRow = {
   id: string; label: string; destSlug: string; destName: string; startDate: string; endDate: string;
-  courses: TripCourse[]; baseCost: number; avgCost: number; sortOrder: number; aiNote: AiNote | null;
+  courses: TripCourse[]; baseCost: number; avgCost: number; sortOrder: number; aiNote: AiNote | null; costs: CostLine[] | null;
 };
 type VoteRow = { golferId: string; optionId: string; rank: number };
 
@@ -127,7 +127,7 @@ function optionView(o: OptionRow, votes: VoteRow[]): OptionView {
   const mine = votes.filter((v) => v.optionId === o.id);
   return {
     id: o.id, label: o.label, destSlug: o.destSlug, destName: o.destName, start: o.startDate, end: o.endDate,
-    courses: o.courses, baseCost: o.baseCost, avgCost: o.avgCost,
+    courses: o.courses, baseCost: o.baseCost, avgCost: o.avgCost, costs: o.costs ?? null,
     points: mine.reduce((s, v) => s + Math.max(0, 4 - v.rank), 0), firsts: mine.filter((v) => v.rank === 1).length,
     destAirport: d?.airport ?? "", airportMin: d?.airportMin ?? 0, stay: d?.stay ?? "",
   };

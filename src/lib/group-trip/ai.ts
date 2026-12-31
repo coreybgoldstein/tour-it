@@ -95,6 +95,7 @@ function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
             replays: rounds > c.courses.length ? `${rounds} rounds on ${c.courses.length} courses, so some get played twice` : undefined,
             id: `t${list.indexOf(c) + 1}`, dates: c.w ? `${c.w.start} to ${c.w.end}` : "open", in_best_season: c.w ? c.inSeason : undefined,
             courses: c.courses.map((x) => `${x.name}${x.rank ? ` (national rank ${x.rank})` : ""}, about ${x.fee}${x.guest ? ", must stay at resort" : ""}`),
+            // Golf, lodging, food and drinks, and travel.
             all_in_per_person: Math.round(c.avg / 25) * 25,
             over_target_by: target && c.avg > target * 1.03 ? Math.round((c.avg - target) / 25) * 25 : undefined,
             can_make_dates: `${c.canMake} of ${input.golfers.length}`,

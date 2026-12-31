@@ -1280,8 +1280,9 @@ model GroupTripOption {
   startDate String // YYYY-MM-DD, or "" when dates are open
   endDate   String
   courses   Json     @default("[]")
-  baseCost  Int // golf + lodging + local gas per person, ballpark USD
+  baseCost  Int // everything per person but getting there, ballpark USD
   avgCost   Int
+  costs     Json? // what baseCost is made of, one line each
   aiNote    Json? // CAPTAIN ONLY: can reflect private notes
   createdAt DateTime @default(now())
 

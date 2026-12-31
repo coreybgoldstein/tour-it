@@ -1,8 +1,8 @@
 import { DESTINATIONS } from "./destinations";
-import { nightsBetween } from "./format";
+import { near25, nightsBetween, usd } from "./format";
 import { funFor, wantedFun, type FunKind } from "./fun";
 import { miles, travel } from "./travel";
-import type { AiNote, Answers, DateWindow, Destination, EngineGolfer, SavedPick, SavedPicks, TravelLeg, TripCourse, TripPick } from "./types";
+import type { AiNote, Answers, CostLine, DateWindow, Destination, EngineGolfer, SavedPick, SavedPicks, TravelLeg, TripCourse, TripPick } from "./types";
 
 /** Fewer private budgets than this and a count could give someone away. */
 export const MIN_BUDGETS = 3;
@@ -17,7 +17,7 @@ const REGIONS: Record<string, string[]> = {
   Southwest: ["AZ", "NV", "UT", "CA-S"], West: ["CA", "CA-S", "OR", "ID", "CO", "NV", "UT"], Hawaii: ["HI"],
 };
 const OFF_TAG: Record<string, string> = {
-  Food: "food", Nightlife: "nightlife", Casino: "casino", Beach: "beach",
+  "Dine out": "food", Nightlife: "nightlife", Casino: "casino", Beach: "beach",
   Breweries: "breweries", Spa: "resort", "Early nights": "remote",
 };
 const STAY_RATE: Record<string, number> = { "Cheapest that works": 0.75, "Resort on the course": 1.35 };
@@ -47,8 +47,12 @@ function combos(n: number, k: number) {
 
 export const validWindows = (ws: DateWindow[]) => ws.filter((w) => w.start && w.end && w.end >= w.start);
 
-/** Per-person golf + lodging + local gas. Travel is added per golfer. */
-function baseCost(d: Destination, courses: TripCourse[], rounds: number, nights: number, inSeason: boolean, a: Answers) {
+/** Food and drinks per person per day, before the area's prices. My ballparks, not a quote. */
+const EAT = { in: 50, mix: 75, out: 100 }, NIGHT_OUT = 35, STEAK = 75, CHEF = 100;
+const AREA = [1, 0.85, 1, 1.15, 1.3];
+
+/** Everything per person except getting there, one number per line on the card. */
+function price(d: Destination, courses: TripCourse[], rounds: number, nights: number, inSeason: boolean, a: Answers) {
   let fees = courses.reduce((s, c) => s + c.fee, 0);
   if (courses.length < rounds) fees *= rounds / courses.length;
   const stays = list(a, "stay").map((x) => STAY_RATE[x] ?? 1);
@@ -57,7 +61,28 @@ function baseCost(d: Destination, courses: TripCourse[], rounds: number, nights:
     * stay
     * (list(a, "share")[0] === "Own room" ? 1.4 : 1)
     + (courses.some((c) => c.guest) ? 70 : 0);
-  return fees * (inSeason ? 1 : 0.75) + nights * nightly + 20 * nights;
+  const off = list(a, "off"), extras = list(a, "extras"), dine = off.includes("Dine out"), order = off.includes("Take-out or delivery");
+  const day = (dine === order ? EAT.mix : dine ? EAT.out : EAT.in) * (AREA[d.lodging] ?? 1);
+  const golf = near25(fees * (inSeason ? 1 : 0.75)), bed = near25(nights * nightly);
+  const food = near25(day * (nights + 1) + (off.includes("Nightlife") ? NIGHT_OUT * nights : 0) + (extras.includes("Big steak dinner") ? STEAK : 0) + (extras.includes("Private chef") ? CHEF : 0));
+  const around = near25(20 * nights);
+  return { golf, stay: bed, food, around, total: golf + bed + food + around };
+}
+
+const near5 = (n: number) => Math.round(n / 5) * 5;
+const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+/** The same numbers with a plain reason for each. */
+function costLines(c: Candidate, rounds: number, a: Answers): CostLine[] {
+  const p = price(c.d, c.courses, rounds, c.nights, c.inSeason, a);
+  const off = list(a, "off"), extras = list(a, "extras"), dine = off.includes("Dine out"), order = off.includes("Take-out or delivery");
+  const plus = [off.includes("Nightlife") && "nights out", extras.includes("Big steak dinner") && "a steak dinner", extras.includes("Private chef") && "a private chef"].filter((x): x is string => !!x);
+  const share = list(a, "share")[0];
+  return [
+    { kind: "golf", amount: p.golf, detail: `${many(rounds, "round")}${c.inSeason ? "" : ", off-season rates"}` },
+    { kind: "stay", amount: p.stay, detail: `${many(c.nights, "night")}, about ${usd(near5(p.stay / c.nights))} a night each${share === "Own room" ? " for your own room" : ""}` },
+    { kind: "food", amount: p.food, detail: `${many(c.nights + 1, "day")}${dine === order ? ", some meals out and some in" : dine ? ", mostly eating out" : ", mostly take-out"}${plus.length ? `, plus ${said(plus)}` : ""}` },
+    { kind: "around", amount: p.around, detail: "Gas and rides once you're there" },
+  ];
 }
 
 function search({ golfers, windows, answers: a }: MatchInput) {
@@ -110,18 +135,18 @@ function search({ golfers, windows, answers: a }: MatchInput) {
         const month = w ? +w.start.slice(5, 7) : 0;
         const [from, to] = d.season;
         const inSeason = !w || (from <= to ? month >= from && month <= to : month >= from || month <= to);
-        const base = baseCost(d, courses, rounds, nights, inSeason, a);
+        const base = price(d, courses, rounds, nights, inSeason, a).total;
         const totals = legs.map((l) => base + l.cost);
         const avg = golfers.length ? totals.reduce((s, x) => s + x, 0) / N : base + travel(null, d.airport, 0).cost;
         const canMake = w ? golfers.filter((g) => g.canMake[w.id] !== false).length : golfers.length;
         const missing = !!w && golfers.some((g) => must.has(g.name) && g.canMake[w.id] === false);
         const fits = golfers.filter((g, i) => g.maxBudget != null && totals[i] <= g.maxBudget).length;
         const slack = ceil === "Hard ceiling" ? 0.15 : ceil === "Money is not the issue" ? 1.5 : 0.45;
-        const targetFit = target ? Math.max(0, 1 - Math.max(0, avg - target) / (target * slack)) : Math.max(0, 1 - avg / 3500);
+        const targetFit = target ? Math.max(0, 1 - Math.max(0, avg - target) / (target * slack)) : Math.max(0, 1 - avg / 3900);
 
         const score =
           24 * (budgets ? fits / budgets : targetFit) + 20 * (canMake / N) + 14 * targetFit
-          + (prio.includes("Best value") ? 16 * Math.max(0, 1 - avg / 2600) : 0)
+          + (prio.includes("Best value") ? 16 * Math.max(0, 1 - avg / 3000) : 0)
           + quality * (prio.includes("Great courses") ? 26 : 15)
           + (inSeason ? 14 : -32) + 8 * styleFit + 6 * offFit
           - Math.max(0, longest - maxHours) * 9
@@ -208,7 +233,7 @@ function toPick(c: Candidate, label: string, input: MatchInput, variants: number
     windowId: c.w?.id ?? null, start: c.w?.start ?? "", end: c.w?.end ?? "", nights: c.nights,
     // Save the best-ranked course for last.
     courses: [...c.courses].sort((x, y) => (y.rank ?? 999) - (x.rank ?? 999)),
-    baseCost: Math.round(c.base), avgCost: Math.round(c.avg),
+    baseCost: Math.round(c.base), avgCost: Math.round(c.avg), costs: costLines(c, num(input.answers, "rounds") ?? 3, input.answers),
     legs: golfers.map((g, i) => ({ golferId: g.id, ...c.legs[i], total: Math.round(c.base + c.legs[i].cost) })),
     canMakeIt: c.canMake,
     budgetFit: candidateFit(c, golfers),

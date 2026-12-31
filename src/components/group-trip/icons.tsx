@@ -1,7 +1,7 @@
 import {
   Backpack, BadgeDollarSign, Ban, Baseball, Basketball, Bed, BedSingle, Beef, Beer, Binoculars, BoxingGlove, Briefcase, Building2, CalendarClock, CalendarDays, CalendarRange, Car, CarFront, ChefHat,
   Cigarette, CircleDollarSign, Coins, CreditCard, Dices, DoorOpen, Drama, Fish, Flag, Flame, Flower2, FootballHelmet, Footprints, Gem, GolfBall, Guitar, HandCoins, Heart, Hotel, House, IceHockey,
-  LandPlot, Leaf, ListOrdered, Lock, Luggage, Martini, Moon, Mountain, MoveHorizontal, PartyPopper, PersonsHoldingHands, Plane, PlaneLanding, Repeat2, Route, Sailboat, Shirt, Shuffle, Smartphone, Spade, Sparkles,
+  LandPlot, Leaf, ListOrdered, Lock, Luggage, Martini, Moon, Mountain, MoveHorizontal, PartyPopper, PersonsHoldingHands, Plane, PlaneLanding, Pizza, Repeat2, Route, Sailboat, Shirt, Shuffle, Smartphone, Spade, Sparkles,
   Split, Sprout, Sun, Sunrise, Sunset, Swords, Target, Tent, ThumbsDown, ThumbsUp, Ticket, TreePalm, Trees, TrendingUp, Trophy, User, Users, UtensilsCrossed, Van, Wallet, Waves, Wheat,
   createLucideIcon, type LucideIcon,
 } from "lucide-react";
@@ -50,7 +50,7 @@ export const FunIcon = ({ kind }: { kind: string }) => { const I = FUN[kind] ?? 
 const ANSWER: Record<string, LucideIcon> = {
   "Buddies trip": Users, "Annual trip": CalendarDays, "Bachelor party": PartyPopper, Couples: Heart, Family: House, "Work group": Briefcase, "Father and son": PersonsHoldingHands,
   "Locked in": Lock, "A day either way": MoveHorizontal, "Any weekend that month": CalendarRange, "Wide open": DoorOpen,
-  "Play the day we land": PlaneLanding, "Land and settle in": Luggage, "People arrive on different days": CalendarClock,
+  "Play the day we land": PlaneLanding, Pizza, "Land and settle in": Luggage, "People arrive on different days": CalendarClock,
   "Hard ceiling": Ban, "Stretch for something special": TrendingUp, "Money is not the issue": Gem,
   "Everyone pays their own": CreditCard, "I front it, they pay me back": HandCoins, "Split at booking": Split,
   "Great courses": Trophy, "Best value": BadgeDollarSign, "Easy logistics": Route,
@@ -64,12 +64,15 @@ const ANSWER: Record<string, LucideIcon> = {
   "Own room": BedSingle, "Two to a room": Bed, Whatever: Shuffle,
   "Rental cars": Car, "One big van": Van, Rideshare: Smartphone, "No driving": Ban,
   NFL: FootballBall, "College football": FootballHelmet, NBA: Basketball, "College hoops": Hoop, MLB: Baseball, NHL: IceHockey, Concert: Guitar, "Comedy or a show": Drama, "PGA Tour event": Trophy, "Horse racing": HorseHead, "UFC or boxing": BoxingGlove, Racing: CheckeredFlag,
-  Food: UtensilsCrossed, Nightlife: Martini, Casino: Dices, Beach: TreePalm, Breweries: Beer, Spa: Flower2, "Early nights": Moon,
+  "Dine out": UtensilsCrossed, "Take-out or delivery": Pizza, Nightlife: Martini, Casino: Dices, Beach: TreePalm, Breweries: Beer, Spa: Flower2, "Early nights": Moon,
   "Big steak dinner": Beef, "Distillery or brewery tour": Beer, "Boat day": Sailboat, "Fishing charter": Fish, "Short course at sunset": LandPlot, "Poker night": Spade, "Private chef": ChefHat, "Custom hats or polos": Shirt, "Hike or outdoors": Tent, Cigars: Cigarette,
   "Ryder Cup teams": Swords, Skins: Coins, Nassau: ListOrdered, "Best ball": GolfBall, "Low stakes": CircleDollarSign, "High stakes": Flame, "No betting": Ban,
   No: GolfBall, "One or two": User, "Half the group": Users,
   "No red-eyes": Moon, "No connecting flights": Plane, "No sharing beds": BedSingle, "No walking-only courses": Footprints, "No splitting the group": Users,
 };
 export const AnswerIcon = ({ name }: { name: string }) => { const I = ANSWER[name]; return I ? <I size={20} strokeWidth={2} aria-hidden="true" /> : null; };
+
+const COST: Record<string, LucideIcon> = { golf: Flag, stay: Bed, food: UtensilsCrossed, around: Car, there: Plane };
+export const CostIcon = ({ kind }: { kind: string }) => { const I = COST[kind] ?? Flag; return <I size={21} strokeWidth={2} aria-hidden="true" />; };
 
 export const STEP_ICON: Record<string, LucideIcon> = { Crew: Users, Dates: CalendarDays, Money: Wallet, Golf: Flag, Travel: Plane, Fun: PartyPopper, "Seal it": Sparkles };

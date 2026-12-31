@@ -45,7 +45,7 @@ export const STEPS: Step[] = [
   ] },
   { title: "Money", headline: "What's the number?", photo: HERO.tobacco, screens: [
     [
-      { kind: "range", key: "target", label: "All in, per person", min: 500, max: 10000, step: 50, stops: BUDGET, ticks: [500, 1500, 3000, 5000, 10000], unit: "usd", hint: "Golf, lodging and getting there. Everyone still sets their own private max on the group link, and you never see whose is whose." },
+      { kind: "range", key: "target", label: "All in, per person", min: 500, max: 10000, step: 50, stops: BUDGET, ticks: [500, 1500, 3000, 5000, 10000], unit: "usd", hint: "Golf, lodging, food and getting there. Everyone still sets their own private max on the group link, and you never see whose is whose." },
       { kind: "chips", key: "ceil", label: "How hard is that number?", options: ["Hard ceiling", "Stretch for something special", "Money is not the issue"] },
       { kind: "chips", key: "pay", label: "How do you want to handle deposits?", options: ["Everyone pays their own", "I front it, they pay me back", "Split at booking"], booking: true },
     ],
@@ -85,7 +85,7 @@ export const STEPS: Step[] = [
       { kind: "text", key: "eventWho", label: "Any team or artist in mind?", placeholder: "Example: Eagles game, Zach Bryan" },
     ],
     [
-      { kind: "chips", key: "off", label: "What's the vibe at night?", options: ["Food", "Nightlife", "Casino", "Beach", "Breweries", "Spa", "Early nights"], multi: true, hint: MULTI },
+      { kind: "chips", key: "off", label: "What's the vibe at night?", options: ["Dine out", "Take-out or delivery", "Nightlife", "Casino", "Beach", "Breweries", "Spa", "Early nights"], multi: true, hint: MULTI },
       { kind: "chips", key: "extras", label: "Make it a trip they talk about", options: ["Big steak dinner", "Distillery or brewery tour", "Boat day", "Fishing charter", "Short course at sunset", "Poker night", "Private chef", "Custom hats or polos", "Hike or outdoors", "Cigars"], multi: true, hint: MULTI },
     ],
     [

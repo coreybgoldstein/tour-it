@@ -23,6 +23,9 @@ export type DateWindow = { id: string; start: string; end: string };
 export type AnswerValue = string | number | string[];
 export type Answers = Record<string, AnswerValue | undefined>;
 
+/** One line of what a trip costs each person. Ballpark, rounded to $25 so the lines add up. */
+export type CostLine = { kind: "golf" | "stay" | "food" | "around"; amount: number; detail: string };
+
 export type EngineGolfer = {
   id: string; name: string; homeAirport: string | null;
   /** Private. Only ever used server-side to count how many guys a trip fits. */
@@ -52,7 +55,8 @@ export type TripPick = {
   destAirport: string; airportMin: number;
   windowId: string | null; start: string; end: string; nights: number;
   courses: TripCourse[];
-  baseCost: number; avgCost: number;
+  /** Everything but getting there. `costs` adds up to it. */
+  baseCost: number; avgCost: number; costs: CostLine[];
   legs: (TravelLeg & { golferId: string; total: number })[];
   canMakeIt: number;
   /** null until at least MIN_BUDGETS guys set a private max. */
@@ -72,6 +76,8 @@ export type OptionView = {
   id: string; label: string; destSlug: string; destName: string;
   start: string; end: string; courses: TripCourse[];
   baseCost: number; avgCost: number; points: number; firsts: number;
+  /** null on ballots sent before we broke prices out. Those leave food off. */
+  costs: CostLine[] | null;
   destAirport: string; airportMin: number; stay: string;
 };
 

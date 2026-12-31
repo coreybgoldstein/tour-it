@@ -1,6 +1,8 @@
 export const usd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+/** Every price is built from pieces rounded like this, so what's on screen adds up. */
+export const near25 = (n: number) => Math.round(n / 25) * 25;
 /** Ballpark: rounded to $25 so it never looks more exact than it is. */
-export const about = (n: number) => "~$" + (Math.round(n / 25) * 25).toLocaleString("en-US");
+export const about = (n: number) => "~$" + near25(n).toLocaleString("en-US");
 export const likely = (n: number) =>
   `${usd(Math.round((n * 0.85) / 50) * 50)} to ${usd(Math.round((n * 1.2) / 50) * 50)}`;
 
