@@ -39,11 +39,11 @@ export function safeSite(raw: string | null | undefined) {
  * `home` is the golfer looking at it (city or airport), when we know it.
  */
 export function bookingPlan(o: {
-  dest: Pick<Destination, "area" | "state" | "airport"> | null; start: string; end: string; courses: TripCourse[];
+  dest: Pick<Destination, "name" | "area" | "state" | "airport" | "abroad"> | null; start: string; end: string; courses: TripCourse[];
   crew: number; home?: string | null; sites?: Record<string, string>; town?: string | null;
 }): BookPlan {
   // Region names like "Central Florida" make poor searches, so the courses' own town comes first.
-  const where = o.town || (o.dest ? `${o.dest.area}, ${o.dest.state.slice(0, 2)}` : "");
+  const where = o.town || (!o.dest ? "" : o.dest.abroad ? `${o.dest.name.split(",")[0]}, ${o.dest.abroad.country}` : `${o.dest.area}, ${o.dest.state.split("-")[0]}`);
   const near = where.split(",")[0];
   const people = String(Math.max(1, Math.min(16, o.crew)));
   const stay: BookLink[] = where && o.start && o.end ? [

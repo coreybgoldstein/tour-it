@@ -2,7 +2,7 @@
 
 import { BedDouble, ExternalLink, Flag, Plane } from "lucide-react";
 import { bookingPlan, type BookLink } from "@/lib/group-trip/booking";
-import { DESTINATIONS } from "@/lib/group-trip/destinations";
+import { DESTINATIONS } from "@/lib/group-trip/allDestinations";
 import type { OptionView } from "@/lib/group-trip/types";
 import css from "./groupTrip.module.css";
 
