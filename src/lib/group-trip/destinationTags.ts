@@ -45,4 +45,10 @@ export const DESTINATIONS: Record<string, string[]> = {
   "jekyll-island": ["ocean","beach","family","value"],
   "ocean-city-md": ["beach","ocean","value","nightlife"],
   "albuquerque": ["desert","mountain","casino","value"],
+  "kauai": ["ocean","beach","resort","outdoors"],
+  "oahu": ["ocean","beach","nightlife","resort"],
+  "coeur-dalene": ["lake","mountain","resort","casino"],
+  "puget-sound": ["links","walking","city","breweries"],
+  "san-antonio": ["resort","food","nightlife","city"],
+  "gamble-sands": ["links","walking","resort","remote"],
 };

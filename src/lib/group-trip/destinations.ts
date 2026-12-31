@@ -131,7 +131,7 @@ export const DESTINATIONS: Destination[] = [
   ] },
   { slug: "napa-sonoma-wine", name: "Napa & Sonoma Wine Country", area: "Napa Valley", state: "CA", lodging: 3, season: [4,10], stay: "Silverado Resort or a Yountville inn, central to vineyards and golf", airport: "OAK", airportMin: 60, tags: ["food","resort","parkland"], courses: [
     {id: "94ace930-2f00-4c86-9f6d-f345baec9195", name: "Chardonnay Golf Club", rank: null, lat: 38.214, lng: -122.237, fee: 110, est: true, guest: false},
-    {id: "6a9c59a3-3906-4c77-b2fb-9589678756df", name: "Eagle Vines Golf Club", rank: null, lat: 38.216, lng: -122.246, fee: 120, est: true, guest: false},
+    {id: "6a9c59a3-3906-4c77-b2fb-9589678756df", name: "Eagle Vines Golf Club", rank: null, lat: 38.216, lng: -122.246, fee: 95, est: true, guest: false},
     {id: "1f7e86ee-2cf2-4144-a2b0-a893b91289dc", name: "Silverado Resort", rank: null, lat: 38.351, lng: -122.261, fee: 225, est: true, guest: true},
     {id: "1ec5d71a-bd1e-4768-8387-aaf91b7dafb8", name: "Yocha Dehe Golf Club", rank: 119, lat: 38.738, lng: -122.131, fee: 150, est: true, guest: false},
     {id: "49d6ae55-da62-4050-8358-e5cace7bf610", name: "TPC Harding Park", rank: 125, lat: 37.722, lng: -122.489, fee: 319, est: false, guest: false},
@@ -172,8 +172,8 @@ export const DESTINATIONS: Destination[] = [
     {id: "12431df6-3a66-4793-83c5-ea268c56837f", name: "MetroWest Golf Club", rank: null, lat: 28.516, lng: -81.484, fee: 90, est: true, guest: false},
   ] },
   { slug: "palm-springs-warmup", name: "Palm Springs Warm-Up", area: "Coachella Valley", state: "CA-S", lodging: 3, season: [1,4], stay: "La Quinta Resort or a Palm Desert rental, central to all four", airport: "PSP", airportMin: 30, tags: ["desert","resort","nightlife"], courses: [
-    {id: "e2569f38-ac05-4f33-be3b-c9fb0a4d5fc4", name: "TPC Stadium Golf Course (PGA West)", rank: 62, lat: 33.65, lng: -116.259, fee: 350, est: true, guest: false},
-    {id: "86abd2cd-d453-4308-8e01-d9e58228720d", name: "Greg Norman Course (PGA West)", rank: null, lat: 33.646, lng: -116.242, fee: 225, est: true, guest: false},
+    {id: "e2569f38-ac05-4f33-be3b-c9fb0a4d5fc4", name: "TPC Stadium Golf Course (PGA West)", rank: 62, lat: 33.65, lng: -116.259, fee: 356, est: true, guest: false},
+    {id: "86abd2cd-d453-4308-8e01-d9e58228720d", name: "Greg Norman Course (PGA West)", rank: null, lat: 33.646, lng: -116.242, fee: 155, est: true, guest: false},
     {id: "23785f48-710b-4fec-b50a-da60f7a294b3", name: "Indian Wells Golf Resort", rank: null, lat: 33.725, lng: -116.327, fee: 275, est: true, guest: false},
     {id: "aa8c0117-c491-423f-9665-7a132f08f5d2", name: "Rams Hill Golf Club", rank: 112, lat: 33.19, lng: -116.315, fee: 235, est: false, guest: false},
   ] },
@@ -235,7 +235,7 @@ export const DESTINATIONS: Destination[] = [
   ] },
   { slug: "tucson-desert", name: "Tucson Desert Rotation", area: "Sonoran Desert", state: "AZ", lodging: 2, season: [1,4], stay: "Loews Ventana Canyon or JW Marriott Starr Pass, both have on-property courses", airport: "TUS", airportMin: 25, tags: ["desert","value","resort"], courses: [
     {id: "f59f8627-2cce-4e59-8610-6804ef388aea", name: "Starr Pass Golf Course", rank: null, lat: 32.21, lng: -111.043, fee: 175, est: true, guest: false},
-    {id: "56f3a546-3ce1-40ea-869c-831e7ba4766c", name: "Omni Tucson National Golf Resort", rank: null, lat: 32.357, lng: -111.021, fee: 200, est: true, guest: false},
+    {id: "56f3a546-3ce1-40ea-869c-831e7ba4766c", name: "Omni Tucson National Golf Resort", rank: null, lat: 32.357, lng: -111.021, fee: 230, est: true, guest: false},
     {id: "546c4c4e-05fb-4a34-bd2b-a26d18acf5a5", name: "Ventana Canyon Golf Course", rank: null, lat: 32.32, lng: -110.843, fee: 240, est: true, guest: true},
     {id: "d77234a3-d574-442f-b2a5-b41286230776", name: "Arizona National Golf Club", rank: null, lat: 32.303, lng: -110.781, fee: 150, est: true, guest: false},
   ] },

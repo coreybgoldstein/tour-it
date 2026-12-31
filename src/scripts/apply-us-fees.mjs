@@ -7,7 +7,7 @@ import fs from "fs";
 const FILE = "src/lib/group-trip/destinations.ts", GUEST_ONLY = /not open to (the )?general public|tee times only for registered|only .*hotel guests|own guests only/i;
 const OTHERS = /golfscout|greenfeetracker|lieoftheland|localgreenfees|carl\.golf|beyond50|getaways|golfinggeorgia|newyorkstate\.golf|golfdigest|golfscottsdale|golfnebraska|golflink|greenskeeper|golfnow|golfintampa|opencourse|privateiq|golfwilliamsburg/;
 /** Read by hand and not good enough to use. */
-const IGNORE = new Set(["MetroWest Golf Club", "Silverado Golf Club"]);
+const IGNORE = new Set(["MetroWest Golf Club", "Silverado Golf Club", "Painted Desert Golf Club"]);
 const checks = new Map();
 for (const d of ["prices", "prices3"]) for (const f of ["us-east", "us-west-canada"]) {
   const p = `research/courses/${d}/${f}.json`;

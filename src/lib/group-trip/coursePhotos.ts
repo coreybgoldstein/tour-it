@@ -112,4 +112,9 @@ export const COURSE_PHOTOS: Record<string, string> = {
   "a8f6f7de-421f-4693-94af-78f6efd27150": "course-images/erin-hills--cover.jpg",
   "f33f60d3-3b81-4320-a853-c6d73b290195": "course-images/rum-pointe-seaside-golf-links--cover.jpg",
   "182d9238-d951-4f96-8d59-e69a82349ea2": "covers/182d9238-d951-4f96-8d59-e69a82349ea2/1780831546683.webp",
+  "98bb7048-3d25-488d-8223-963d73bb50dd": "course-images/98bb7048-3d25-488d-8223-963d73bb50dd-cover.jpg",
+  "cdb699ed-a0fc-44fb-a8e0-714a4b4934aa": "course-images/ko-olina-golf-club--cover.jpg",
+  "56fb44ef-db2f-424c-8f4c-06908a65edce": "covers/56fb44ef-db2f-424c-8f4c-06908a65edce/1779538692923.png",
+  "6b4cce70-2087-4c7b-a16f-b901e53644bd": "course-images/6b4cce70-2087-4c7b-a16f-b901e53644bd-cover.jpg",
+  "42aba40d-e9b7-4f04-a6ab-6caf5ffca516": "course-images/42aba40d-e9b7-4f04-a6ab-6caf5ffca516-cover.jpg",
 };
