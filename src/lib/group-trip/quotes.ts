@@ -3,6 +3,7 @@ import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DESTINATIONS } from "./allDestinations";
 import { near25, nightsBetween, span } from "./format";
+import { CANONICAL_HOST } from "@/lib/seo";
 import { live, send, tellOwner } from "./mail";
 import { hideContacts, talk, threads } from "./messages";
 import { tellCaptain } from "./updates";
@@ -18,7 +19,8 @@ const db = () => createAdminClient();
 const now = () => new Date().toISOString();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 function ok<T>(r: { data: T; error: { message: string } | null }): T { if (r.error) throw new Error(r.error.message); return r.data; }
-export const SITE = () => (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : "") || process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "https://www.touritgolf.com";
+/** Links in emails and texts. Live ones always use the real address, since a captain's browser is only known there. */
+export const SITE = () => (live() ? CANONICAL_HOST : process.env.VERCEL_ENV === "preview" && process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || CANONICAL_HOST);
 
 export const KINDS: CostLine["kind"][] = ["golf", "stay", "food", "around"];
 export const EXTRAS = ["Taxes and fees", "Carts", "Airport transfers", "Breakfast", "One free golfer", "Replays"];
