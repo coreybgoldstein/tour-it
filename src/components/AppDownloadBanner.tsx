@@ -34,8 +34,8 @@ export default function AppDownloadBanner() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Group trip links promise "no app needed", so don't pitch it there.
-    if (/^\/(t|plan)(\/|$)/.test(window.location.pathname)) return;
+    // Trips promise "no app", so don't pitch it on the front page or trip links.
+    if (/^\/(t|plan|q)(\/|$)|^\/$/.test(window.location.pathname)) return;
 
     // Inside the Capacitor WebView — the user is already in the app.
     const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;

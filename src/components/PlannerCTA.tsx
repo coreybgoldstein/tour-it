@@ -1,21 +1,7 @@
 "use client";
 
-// PlannerCTA — the green "Plan your next round or trip" callout.
-//
-// This is Tour It's headline differentiator: tap once, hand off a few
-// dates + a crew, get back a full multi-stop tour with the game
-// already lined up. Per user request we want it visible everywhere
-// people are likely to be in a "what's next?" mindset:
-//   - Home (HomeTour: when the user has no active trip)
-//   - /tour just under the search bar (the discovery surface)
-//   - /tee-up Rounds footer (after browsing scheduled rounds)
-//   - /tee-up Trips footer (after browsing scheduled trips)
-//
-// Two size variants. The "hero" is the home-screen full callout with
-// headline + subtext + icon. The "compact" is the bar version used
-// under the /tour search and at the bottom of /tee-up tabs — same
-// gradient pill, single line of copy, smaller footprint so it
-// doesn't dominate a content-heavy surface.
+// The green "Plan a golf trip" button on the scouting pages. It opens the
+// group trip planner (/plan). "hero" is the big one, "compact" the slim bar.
 
 import { useRouter } from "next/navigation";
 
@@ -23,7 +9,7 @@ type Variant = "hero" | "compact";
 
 export default function PlannerCTA({
   variant = "hero",
-  href = "/tour?plan=1",
+  href = "/plan",
   onClick,
 }: {
   variant?: Variant;
@@ -61,10 +47,10 @@ export default function PlannerCTA({
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 15, lineHeight: 1.15 }}>
-            Plan your next round or trip
+            Plan a golf trip
           </div>
           <div style={{ fontSize: 11, opacity: 0.85, lineHeight: 1.3, marginTop: 1 }}>
-            Tell us your crew and dates. We&apos;ll line up the game.
+            Three trips with prices. Your group votes.
           </div>
         </div>
         <ChevronRight />
@@ -95,10 +81,10 @@ export default function PlannerCTA({
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 19, lineHeight: 1.15, marginBottom: 3 }}>
-          Plan your next round or trip
+          Plan a golf trip
         </div>
         <div style={{ fontSize: 12, opacity: 0.88, lineHeight: 1.4 }}>
-          Tell us your crew and dates. We&apos;ll build the tour and line up the game.
+          Tell us who&apos;s coming. Get three trips with prices, then let the group vote.
         </div>
       </div>
       <ChevronRight />

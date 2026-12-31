@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
 import { cdnImage } from "@/lib/cdnImage";
+import { homePath } from "@/lib/homePath";
 
 export default function BottomNav() {
   const router = useRouter();
@@ -30,7 +31,7 @@ export default function BottomNav() {
     });
   }, [pathname]);
 
-  const isHome = pathname === "/";
+  const isHome = pathname === "/scout";
   const isSearch = pathname === "/tour" || pathname === "/search";
   const isTeeUp = pathname === "/tee-up" || pathname.startsWith("/tee-up/");
   const isProfile = pathname === "/profile" || pathname.startsWith("/profile/");
@@ -52,10 +53,11 @@ export default function BottomNav() {
       label: "Home",
       active: isHome,
       onClick: () => {
-        if (isHome) {
+        // On the website, Home is the trip planner. In the app it's this screen.
+        if (isHome && homePath() === "/scout") {
           document.querySelector<HTMLElement>(".feed")?.scrollTo({ top: 0, behavior: "smooth" });
         } else {
-          router.push("/");
+          router.push(homePath());
         }
       },
       icon: (active: boolean) => (

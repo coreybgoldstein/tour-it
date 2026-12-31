@@ -594,9 +594,9 @@ export default function HomeTour() {
           </span>
         </button>
 
-        {/* Group trip planner (/plan). No login, so it's the front door for
-            captains who've never heard of Tour It. */}
-        <a
+        {/* Group trip planner (/plan). People with no tour yet get the big
+            button further down instead. */}
+        {tourLoaded && tours.length > 0 && <a
           href="/plan"
           style={{
             marginTop: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
@@ -609,7 +609,7 @@ export default function HomeTour() {
             <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.75)", marginTop: 3 }}>Three trips priced from everyone&apos;s city. The group votes. No login.</span>
           </span>
           <span aria-hidden="true" style={{ flexShrink: 0, background: "#ffcf33", color: "#0d2b1a", borderRadius: 6, padding: "7px 12px", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700 }}>Start</span>
-        </a>
+        </a>}
 
         {/* Courses rail — Near Me / Popular on Tour It toggle */}
         <NearMeRail
@@ -659,13 +659,13 @@ export default function HomeTour() {
                 </div>
               ))}
               <div style={{ flexShrink: 0, scrollSnapAlign: "start", width: 178, display: "flex" }}>
-                <PlanAnotherTile onClick={() => router.push("/tour?plan=1")} />
+                <PlanAnotherTile onClick={() => router.push("/plan")} />
               </div>
             </div>
           )}
 
           {tourLoaded && tours.length === 0 && (
-            <PlannerCTA onClick={() => router.push("/tour?plan=1")} />
+            <PlannerCTA />
           )}
         </section>
 

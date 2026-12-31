@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
   });
 
   const origin = req.nextUrl.origin;
-  for (const path of ["/", "/plan"]) {
+  for (const path of ["/", "/plan", "/scout"]) {
     await run(`Page ${path}`, async () => {
       const status = await page(`${origin}${path}`);
       if (status !== 200) throw new Error(`Returned ${status}`);

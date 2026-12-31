@@ -1035,7 +1035,7 @@ export default function TeeUpPage() {
               its own. */}
           {(tab === "rounds" || tab === "trips") && (
             <div style={{ marginTop: 24 }}>
-              <PlannerCTA variant="compact" href="/tour?plan=1" />
+              <PlannerCTA variant="compact" />
             </div>
           )}
         </div>

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { about, day, nightsBetween, span } from "@/lib/group-trip/format";
 import { funFor, wantedFun } from "@/lib/group-trip/fun";
 import { place } from "@/lib/group-trip/places";
+import { START_AT } from "@/lib/group-trip/startAt";
 import type { AiNote, BookBy, CaptainTrip, QuoteView, TripPick } from "@/lib/group-trip/types";
 import { CaptainBooking } from "./Booking";
 import PlanBoard, { type PlanOp } from "./PlanBoard";
@@ -103,7 +104,17 @@ export default function Planner({ slug }: { slug?: string }) {
       const saved = (read<{ slug: string; name: string }[]>(MINE) ?? []).filter((x) => x?.slug);
       if (!slug) {
         const d = read<Form>(DRAFT);
-        show(d?.golfers?.length && Array.isArray(d.windows) && d.answers ? d : blank());
+        const f = d?.golfers?.length && Array.isArray(d.windows) && d.answers ? d : blank();
+        // Tapped a place on the front page. Keep whatever they'd already filled in.
+        const at = START_AT.find((x) => x.key === new URLSearchParams(window.location.search).get("start"));
+        if (at) {
+          const rest = { ...f.answers };
+          delete rest.abroad;
+          const ours = !f.name.trim() || START_AT.some((x) => x.trip === f.name);
+          const g = { ...f, name: ours ? at.trip : f.name, answers: { ...rest, ...at.answers } };
+          write(DRAFT, g); show(g);
+          window.history.replaceState(null, "", window.location.pathname);
+        } else show(f);
         setMine(saved);
         return;
       }

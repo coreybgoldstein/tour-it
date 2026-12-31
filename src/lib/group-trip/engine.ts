@@ -305,6 +305,22 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
     if (found) used.push(found);
     slots.push({ label, found, ai: null });
   }
+  // "We build around it" is a promise. If neither AI nor the formula kept the
+  // course they have to play, the best trip with it takes the top spot.
+  const want = text(input.answers, "mustPlay");
+  const has = (c?: Candidate) => !!c && c.courses.some((x) => x.name.toLowerCase().includes(want));
+  let addedMustPlay = false;
+  if (want && !slots.some((s) => has(s.first ?? s.found?.[0]))) {
+    const from = byDest.map((b) => ({ b, c: b.find(has) })).filter((x): x is { b: Candidate[]; c: Candidate } => !!x.c && x.c.score > top - 400).sort((x, y) => y.c.score - x.c.score)[0];
+    if (from) {
+      const at = slots.findIndex((s) => s.found === from.b);
+      const [gone] = slots.splice(at >= 0 ? at : slots.length - 1, 1);
+      if (gone?.found) used.splice(used.indexOf(gone.found), 1);
+      slots.unshift({ label: "Your must-play", found: from.b, first: from.c, ai: null });
+      used.push(from.b);
+      addedMustPlay = true;
+    }
+  }
   // Every spot not already on screen, best first. Each slot steps through
   // its own third of the list so two slots never land on the same place.
   // With a hard ceiling, everything under it comes before anything over it.
@@ -329,9 +345,10 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
     // Once he swaps something, the first write-up no longer describes the trip.
     return [toPick(c, name, input, uniq.length, lead && c === lead ? ai : notes[noteKey(c)] ?? null)];
   });
-  const want = text(input.answers, "mustPlay");
   return {
     picks, chosen: chosen.filter((c): c is Candidate => !!c), compared, destinations: byDest.length,
+    /** AI's summary was about three other trips, so don't show it. */
+    addedMustPlay,
     /** True when the captain named a must-play course we don't have yet. */
     mustPlayMissing: !!want && !DESTINATIONS.some((d) => d.courses.some((c) => c.name.toLowerCase().includes(want))),
   };

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { homePath } from "@/lib/homePath";
 // useUnreadNotifications import removed — the hamburger red dot
 // no longer signals general unread notifications (Profile is the
 // home for those). Dot now signals pending admin work only.
@@ -28,10 +29,12 @@ const HIDDEN_EXACT = new Set<string>([
   "/trip-ideas",
   // Group trip planner renders its own header.
   "/plan",
+  // So does the front page.
+  "/",
 ]);
 const HIDDEN_PREFIXES = ["/courses/", "/onboarding", "/admin", "/feed/", "/plan/", "/t/", "/q/"];
 
-// Home route ("/") is conditional. HomeClassic renders its own inline
+// The scouting home ("/scout") is conditional. HomeClassic renders its own inline
 // TopBar (legacy feed home), so we MUST hide this one there to avoid
 // a doubled stack. HomeTour expects the global TopBar so we render.
 const HIDE_ON_HOME = process.env.NEXT_PUBLIC_HOME_MODE === "classic";
@@ -57,7 +60,7 @@ export default function TourItTopBar() {
 
   const hidden =
     !pathname ||
-    (pathname === "/" ? HIDE_ON_HOME : false) ||
+    (pathname === "/scout" ? HIDE_ON_HOME : false) ||
     HIDDEN_EXACT.has(pathname) ||
     (HIDDEN_PREFIXES.some((p) => pathname.startsWith(p)) && !SHOWN_OVERRIDES);
 
@@ -169,7 +172,7 @@ export default function TourItTopBar() {
               src="/tour-it-logo-full.png"
               alt="Tour It"
               style={{ height: 56, width: "auto", cursor: "pointer" }}
-              onClick={() => router.push("/")}
+              onClick={() => router.push(homePath())}
             />
           </div>
 

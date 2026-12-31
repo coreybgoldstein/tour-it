@@ -9,7 +9,7 @@ import { Suspense } from "react";
 function NotificationsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/?welcome=1";
+  const next = searchParams.get("next") || "/scout?welcome=1";
 
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);

@@ -821,7 +821,7 @@ function TourPageInner() {
               (query has text) to keep the results focused. */}
           {!query && (
             <div style={{ marginTop: 8 }}>
-              <PlannerCTA variant="compact" onClick={() => setPlannerOpen(true)} />
+              <PlannerCTA variant="compact" />
             </div>
           )}
 

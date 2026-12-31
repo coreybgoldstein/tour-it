@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
         // want indexed; the home feed (root) is also fine since the
         // hero / Popular / Near Me rails give crawlers useful entry
         // points into the course graph.
-        allow: ["/", "/courses/", "/search", "/plan$", "/leaderboards", "/about", "/privacy", "/terms"],
+        allow: ["/", "/scout", "/courses/", "/search", "/plan$", "/leaderboards", "/about", "/privacy", "/terms"],
         disallow: [
           "/profile",
           "/upload",
