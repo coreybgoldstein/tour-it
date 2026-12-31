@@ -54,7 +54,8 @@ export default function AdminQuotes() {
 
       {tab === "requests" && !trips.length && <p className={css.mut} style={{ marginTop: 24 }}>No requests yet. They show up here when a captain locks in a trip and asks for quotes.</p>}
       {tab === "requests" && trips.map((id) => {
-        const list = d.quotes.filter((q) => q.tripId === id), b = list[0].brief;
+        const need = (q: Quote) => Number(q.messages.some((m) => m.status === "NEW"));
+        const list = d.quotes.filter((q) => q.tripId === id).sort((x, y) => need(y) - need(x)), b = list[0].brief;
         return (
           <section key={id} className={css.adminTrip}>
             <h2>{b.where}</h2><p className={css.hint}>{b.golfers} golfers, {b.dates}, {b.rounds} rounds</p>
