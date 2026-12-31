@@ -10,9 +10,9 @@ export const GET = (req: NextRequest, { params }: Ctx) => handle(async () => {
   limit(req, "gt-quote", 60);
   const q = await byToken((await params).token);
   await opened(q);
-  return NextResponse.json(companyView(q));
+  return NextResponse.json(await companyView(q));
 });
 export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
   limit(req, "gt-quote-send", 15);
-  return NextResponse.json(companyView(await answer((await params).token, await body(req))));
+  return NextResponse.json(await companyView(await answer((await params).token, await body(req))));
 });

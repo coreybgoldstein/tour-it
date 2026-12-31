@@ -1,16 +1,17 @@
 import "server-only";
-import { randomBytes, createHash, randomUUID } from "crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DESTINATIONS } from "./allDestinations";
 import { near25, nightsBetween, span } from "./format";
 import { send, tellOwner, trySend } from "./mail";
+import { hideContacts, talk, threads } from "./messages";
 import { ApiError, cleanDate, cleanName, type OptionRow, type TripRow } from "./server";
 import type { CostLine, Offer, QuoteView, TripCourse } from "./types";
 
 // Rickie, the quotes agent. A captain asks once, we line up a request for each
 // company that covers the area, Corey sends them, and each company answers the
-// same short form from a private link. No company sees a name, an email or a
-// budget. The captain's email only goes to the one they pick.
+// same short form from a private link, or just replies to the email. No company
+// sees a name, an email or a budget. Questions go through us, both ways.
 
 const db = () => createAdminClient();
 const now = () => new Date().toISOString();
@@ -28,7 +29,7 @@ export type Brief = {
 export type Partner = { id: string; name: string; kind: string; areas: string[]; email: string | null; phone: string | null; contactUrl: string | null; status: string; notes: string | null; sourceUrl: string | null; checkedAt: string | null };
 export type QuoteRow = {
   id: string; tripId: string; optionId: string; partnerId: string; status: "DRAFT" | "SENT" | "QUOTED" | "PASSED" | "CHOSEN" | "SKIPPED";
-  brief: Brief; sentAt: string | null; openedAt: string | null; respondedAt: string | null; offer: Offer | null; createdAt: string;
+  brief: Brief; sentAt: string | null; openedAt: string | null; respondedAt: string | null; offer: Offer | null; createdAt: string; replyCode: string | null;
 };
 
 const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i;
@@ -90,10 +91,11 @@ export async function captainQuotes(t: TripRow, o: OptionRow | null) {
   if (!o || t.status !== "LOCKED" || !t.quotesAskedAt) return null;
   const rows = ok(await db().from("GroupTripQuote").select("*,partner:TripPartner(name)").eq("tripId", t.id).eq("optionId", o.id).neq("status", "SKIPPED").order("createdAt")) as (QuoteRow & { partner: { name: string } })[];
   if (!rows.length && !stillAsked(t)) return null; // They locked in a different trip since asking.
-  const there = Math.max(0, o.avgCost - o.baseCost);
+  const there = Math.max(0, o.avgCost - o.baseCost), said = await threads(rows.map((q) => q.id));
   const list = rows.map((q): QuoteView => {
     const c = q.offer ? compare(q.offer, o.costs, there) : null;
-    return { id: q.id, company: q.partner.name, status: q.status === "DRAFT" || q.status === "SKIPPED" ? "ASKING" : q.status, offer: q.offer, allIn: c?.allIn ?? null, missing: c?.missing ?? [] };
+    return { id: q.id, company: q.partner.name, status: q.status === "DRAFT" || q.status === "SKIPPED" ? "ASKING" : q.status, talk: talk(said.get(q.id), "CAPTAIN", q.status === "CHOSEN"),
+      offer: q.offer && (q.status === "CHOSEN" ? q.offer : { ...q.offer, note: hideContacts(q.offer.note), contact: "" }), allIn: c?.allIn ?? null, missing: c?.missing ?? [] };
   }).sort((x, y) => (x.allIn ?? 1e9) - (y.allIn ?? 1e9));
   return { askedAt: t.quotesAskedAt, email: t.contactEmail ?? "", list };
 }
@@ -105,12 +107,12 @@ export async function chooseQuote(t: TripRow, id: string) {
   // A unique index backs this up if two taps land at once.
   const won = ok(await db().from("GroupTripQuote").update({ status: "CHOSEN", updatedAt: now() }).eq("id", id).eq("tripId", t.id).eq("optionId", t.pickedOptionId ?? "").eq("status", "QUOTED").select("id,brief,partner:TripPartner(name)")) as unknown as { brief: Brief; partner: { name: string } }[];
   if (!won.length) throw new ApiError(409, "That offer isn't open anymore. Refresh to see the latest.");
-  await tellOwner(`${won[0].partner.name} won ${won[0].brief.where}`, `The captain picked ${won[0].partner.name} for ${won[0].brief.golfers} golfers, ${won[0].brief.dates}.\nTheir quote page now shows the captain's email. Send them the news here:\n${SITE()}/admin/quotes`);
+  await tellOwner(`${won[0].partner.name} won ${won[0].brief.where}`, `The captain picked ${won[0].partner.name} for ${won[0].brief.golfers} golfers, ${won[0].brief.dates}.\nSend them the news here. They'll sort the deposit and tee times with the captain through Tour It:\n${SITE()}/admin/quotes`);
 }
 
 // ── The company's side ───────────────────────────────────────────────────────
 
-type Full = QuoteRow & { partner: Partner; trip: { status: string; pickedOptionId: string | null; contactEmail: string | null; slug: string } };
+export type Full = QuoteRow & { partner: Partner; trip: { status: string; pickedOptionId: string | null; contactEmail: string | null; slug: string } };
 const FULL = "*,partner:TripPartner(*),trip:GroupTrip(status,pickedOptionId,contactEmail,slug)";
 
 export async function byToken(token: string): Promise<Full> {
@@ -118,14 +120,13 @@ export async function byToken(token: string): Promise<Full> {
   if (!q || q.status === "SKIPPED") throw new ApiError(404, "We can't find that request. Check the link in the email.");
   return q;
 }
-const isOpen = (q: Full) => q.trip.status === "LOCKED" && q.trip.pickedOptionId === q.optionId;
+export const isOpen = (q: Full) => q.trip.status === "LOCKED" && q.trip.pickedOptionId === q.optionId;
 
-export function companyView(q: Full) {
+export async function companyView(q: Full) {
   return {
     company: q.partner.name, brief: q.brief, offer: q.offer, extras: EXTRAS,
-    state: q.status === "CHOSEN" ? "won" as const : !isOpen(q) ? "closed" as const : q.status === "PASSED" ? "passed" as const : q.offer ? "quoted" as const : "open" as const,
-    // Only the company they picked ever gets this.
-    captainEmail: q.status === "CHOSEN" ? q.trip.contactEmail : null,
+    state: !isOpen(q) ? "closed" as const : q.status === "CHOSEN" ? "won" as const : q.status === "PASSED" ? "passed" as const : q.offer ? "quoted" as const : "open" as const,
+    talk: talk((await threads([q.id])).get(q.id), "COMPANY", q.status === "CHOSEN"),
   };
 }
 
@@ -146,28 +147,46 @@ export function cleanOffer(b: Record<string, unknown>): Offer {
   return { price, includes, extras: EXTRAS.filter((x) => has(b.extras).includes(x)), note: typeof b.note === "string" ? b.note.trim().slice(0, 900) : "", goodUntil: cleanDate(b.goodUntil), deposit: money(b.deposit, 50_000), link, contact };
 }
 
-export async function answer(token: string, b: Record<string, unknown>) {
-  const q = await byToken(token);
-  if (q.status === "CHOSEN") throw new ApiError(409, "They already picked you, so this one's set.");
+/** The same quote whether they used the form or Rickie read it from an email. */
+export const saveOffer = (q: Full, b: Record<string, unknown>) => record(q, cleanOffer(b));
+export const savePass = (q: Full) => record(q, null);
+async function record(q: Full, offer: Offer | null) {
+  if (q.status === "CHOSEN") throw new ApiError(409, "They already picked this offer, so it's set. Send a message instead.");
   if (!isOpen(q)) throw new ApiError(409, "This group changed plans, so the request is closed.");
-  const pass = b.pass === true, offer = pass ? null : cleanOffer(b);
+  const pass = !offer;
   ok(await db().from("GroupTripQuote").update({ status: pass ? "PASSED" : "QUOTED", offer, respondedAt: now(), updatedAt: now() }).eq("id", q.id).neq("status", "CHOSEN"));
   if (!pass && !q.offer && q.trip.contactEmail) await trySend({
     to: q.trip.contactEmail, subject: `${q.partner.name} sent a quote for ${q.brief.where}`,
-    text: `Good news, ${q.partner.name} came back with a price for your ${q.brief.where} trip.\n\nOpen your trip on the phone or computer you planned it on to see it next to the others:\n${SITE()}/plan/${q.trip.slug}\n\nThey don't have your name or email. We only share your email if you pick them.\n\nCorey\nTour It`,
+    text: `Good news, ${q.partner.name} came back with a price for your ${q.brief.where} trip.\n\nOpen your trip on the phone or computer you planned it on to see it next to the others:\n${SITE()}/plan/${q.trip.slug}\n\nThey don't have your name or email. Got a question for them? Ask it on that same page.\n\nCorey\nTour It`,
   });
+}
+export async function answer(token: string, b: Record<string, unknown>) {
+  const q = await byToken(token);
+  await (b.pass === true ? savePass(q) : saveOffer(q, b));
   return byToken(token);
 }
 export const opened = async (q: Full) => { if (!q.openedAt) await db().from("GroupTripQuote").update({ openedAt: now() }).eq("id", q.id); };
 
 // ── Corey's side ─────────────────────────────────────────────────────────────
 
+export const fullQuote = async (id: string) => ok(await db().from("GroupTripQuote").select(FULL).eq("id", id).maybeSingle()) as Full | null;
+
+/** A company's link stays the same for good, so an older email still opens. */
+const linkToken = (id: string) => createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!).update(`gt-quote-link:${id}`).digest("base64url").slice(0, 32);
+export async function companyLink(q: { id: string }) {
+  const token = linkToken(q.id);
+  ok(await db().from("GroupTripQuote").update({ tokenHash: sha(token) }).eq("id", q.id));
+  return `${SITE()}/q/${token}`;
+}
+/** 16 letters and numbers for the reply address. Email addresses don't keep capitals. */
+const newCode = () => Array.from(randomBytes(16), (x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join("");
+
 /** The email a company gets. `link` is filled in when it's sent. */
 export function draft(q: { brief: Brief; partner: { name: string } }, link = "[their private link]") {
   const b = q.brief;
   return {
     subject: `${b.golfers} golfers, ${b.where}, ${b.dates}: can you quote it?`,
-    text: `Hi ${q.partner.name} team,\n\nI run Tour It, where golf groups plan and vote on trips. A group of ${b.golfers} just voted on ${b.where} and wants a real price, so I'd love for you to have a shot at it.\n\nDates: ${b.dates}, ${b.end.slice(0, 4)} (${b.nights} nights)\nGolf: ${b.rounds} rounds\nCourses they picked:${b.courses.map((c) => `\n  * ${c}`).join("")}${b.wants.map((w) => `\n${w.label}: ${w.value}`).join("")}${b.note ? `\nFrom the captain: ${b.note}` : ""}\n\nYou can send a price here in a couple of minutes, no account needed:\n${link}\n\nThe captain sees every offer side by side, priced the same way. If you can do better with different courses or rooms, put that in the notes. If it's not a fit, there's a button to pass and I won't chase you.\n\nThanks for taking a look,\nCorey\nTour It, touritgolf.com`,
+    text: `Hi ${q.partner.name} team,\n\nI run Tour It, where golf groups plan and vote on trips. A group of ${b.golfers} just voted on ${b.where} and wants a real price, so I'd love for you to have a shot at it.\n\nDates: ${b.dates}, ${b.end.slice(0, 4)} (${b.nights} nights)\nGolf: ${b.rounds} rounds\nCourses they picked:${b.courses.map((c) => `\n  * ${c}`).join("")}${b.wants.map((w) => `\n${w.label}: ${w.value}`).join("")}${b.note ? `\nFrom the captain: ${b.note}` : ""}\n\nYou can send a price here in a couple of minutes, no account needed:\n${link}\n\nOr just reply to this email with your price per golfer and what it covers. If you have a question for the group, ask away and I'll get you an answer.\n\nThe captain sees every offer side by side, priced the same way. If you can do better with different courses or rooms, put that in the notes. If it's not a fit, there's a button to pass and I won't chase you.\n\nThanks for taking a look,\nCorey\nTour It, touritgolf.com`,
   };
 }
 
@@ -176,8 +195,10 @@ export async function adminList() {
     db().from("GroupTripQuote").select(FULL).order("createdAt", { ascending: false }).limit(300),
     db().from("TripPartner").select("*").order("name"),
   ]);
+  const said = await threads((ok(quotes) as Full[]).filter((q) => q.status !== "DRAFT").map((q) => q.id));
   return {
     quotes: (ok(quotes) as Full[]).map((q) => ({
+      messages: said.get(q.id) ?? [],
       id: q.id, tripId: q.tripId, status: q.status, brief: q.brief, offer: q.offer, sentAt: q.sentAt, openedAt: q.openedAt, respondedAt: q.respondedAt, createdAt: q.createdAt,
       closed: !isOpen(q), partner: { id: q.partner.id, name: q.partner.name, email: q.partner.email, phone: q.partner.phone, contactUrl: q.partner.contactUrl }, mail: draft(q),
     })),
@@ -202,18 +223,18 @@ export async function adminAct(b: Record<string, unknown>) {
     return;
   }
   if (b.action === "tellWinner") {
-    if (q.status !== "CHOSEN" || !q.partner.email || !q.trip.contactEmail) throw new ApiError(409, "Nothing to send on that one.");
-    await send({ to: q.partner.email, subject: `You got it: ${q.brief.golfers} golfers, ${q.brief.where}`, text: `Hi ${q.partner.name} team,\n\nGood news, the group picked your offer for ${q.brief.where}, ${q.brief.dates}. They're waiting to hear from you.\n\nThe captain is at ${q.trip.contactEmail}. They know you'll be in touch about the deposit and tee times.\n\nThanks for coming through for them,\nCorey\nTour It` });
+    if (q.status !== "CHOSEN" || !q.partner.email) throw new ApiError(409, "Nothing to send on that one.");
+    await send({ to: q.partner.email, replyCode: q.replyCode, subject: `You got it: ${q.brief.golfers} golfers, ${q.brief.where}`, text: `Hi ${q.partner.name} team,\n\nGood news, the group picked your offer for ${q.brief.where}, ${q.brief.dates}. They're waiting to hear from you.\n\nMessage the captain here to set up the deposit and tee times. You can send booking links and swap phone numbers there now:\n${await companyLink(q)}\n\nI'm staying on this one until they're home, so reply to me if anything comes up.\n\nThanks for coming through for them,\nCorey\nTour It` });
     return;
   }
   if (b.action !== "send" && b.action !== "link") throw new ApiError(400, "Bad request.");
   if (q.status !== "DRAFT" && q.status !== "SENT") throw new ApiError(409, "They already answered.");
   if (!isOpen(q)) throw new ApiError(409, "This group changed plans, so there's nothing to quote.");
   if (b.action === "send" && !q.partner.email) throw new ApiError(409, `Add an email for ${q.partner.name} first, or copy the link and use their contact form.`);
-  const token = randomBytes(24).toString("base64url"), url = `${SITE()}/q/${token}`;
-  ok(await db().from("GroupTripQuote").update({ tokenHash: sha(token), status: "SENT", sentAt: now(), updatedAt: now() }).eq("id", id));
+  const url = await companyLink(q), replyCode = q.replyCode ?? newCode();
+  ok(await db().from("GroupTripQuote").update({ replyCode, status: "SENT", sentAt: now(), updatedAt: now() }).eq("id", id));
   if (b.action === "link") return { text: draft(q, url).text };
-  try { await send({ to: q.partner.email!, ...draft(q, url) }); }
+  try { await send({ to: q.partner.email!, replyCode, ...draft(q, url) }); }
   catch (e) {
     ok(await db().from("GroupTripQuote").update({ status: q.status, sentAt: q.sentAt }).eq("id", id));
     throw new ApiError(502, `That didn't send: ${e instanceof Error ? e.message : "try again"}`);

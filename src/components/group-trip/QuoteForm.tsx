@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { usd } from "@/lib/group-trip/format";
-import type { CostLine, Offer } from "@/lib/group-trip/types";
+import type { CostLine, Offer, Talk } from "@/lib/group-trip/types";
 import { CostIcon } from "./icons";
+import Thread from "./Thread";
 import { Shell, api, message } from "./ui";
 import css from "./groupTrip.module.css";
 
 type Brief = { where: string; area: string; dates: string; nights: number; golfers: number; rounds: number; courses: string[]; wants: { label: string; value: string }[]; note: string | null };
-type View = { company: string; brief: Brief; offer: Offer | null; extras: string[]; state: "open" | "quoted" | "passed" | "closed" | "won"; captainEmail: string | null };
+type View = { company: string; brief: Brief; offer: Offer | null; extras: string[]; state: "open" | "quoted" | "passed" | "closed" | "won"; talk: Talk[] };
 type Kind = CostLine["kind"];
 const COVERS: [Kind, string][] = [["golf", "Golf"], ["stay", "Lodging"], ["food", "Food and drinks"], ["around", "Getting around"]];
 const BLANK = { price: "", includes: ["golf", "stay"] as Kind[], extras: [] as string[], note: "", goodUntil: "", deposit: "", link: "", contact: "" };
@@ -45,13 +46,24 @@ export default function QuoteForm({ token }: { token: string }) {
     setBusy(false);
   };
   const form = v.state === "open" || edit;
+  const say = async (text: string) => {
+    setBusy(true); setErr("");
+    try { setV(await api<View>(`${url}/message`, { method: "POST", body: { text } })); setBusy(false); return true; }
+    catch (e) { setErr(message(e)); setBusy(false); return false; }
+  };
+  const ask = v.state !== "closed" && <div className={css.sayTo}>
+    <h2 className={css.lb}>{v.state === "won" || v.talk.length ? "You and the captain" : "Need to ask them something?"}</h2>
+    <p className={css.hint}>{v.state === "won" ? "They get an email each time you write. They'll answer here." : "The captain gets it right away and answers here. We'll email you when they do. Phone numbers and emails stay hidden until they pick a company."}</p>
+    <Thread talk={v.talk} them="The captain" busy={busy} placeholder={v.state === "won" ? "Example: here's the link for the deposit" : "Example: are you open to playing in the afternoon?"} onSend={say} />
+    {err && !form && <p className={css.err} role="alert">{err}</p>}
+  </div>;
 
   return (
     <Shell>
       <div className={css.quote}>
         <div className={css.quoteHead}>
           <h1>{v.state === "won" ? "You got it" : v.state === "closed" ? "This one's closed" : v.state === "passed" && !edit ? "Thanks for letting us know" : v.state === "quoted" && !edit ? "Your quote is in" : `${b.golfers} golfers want a price`}</h1>
-          <p className={css.lead}>{v.state === "won" ? <>They picked {v.company}. Reach the captain at <a href={`mailto:${v.captainEmail}`}>{v.captainEmail}</a>.</>
+          <p className={css.lead}>{v.state === "won" ? `They picked ${v.company}. Message the captain below to set up the deposit and tee times. You can swap phone numbers and links there.`
             : v.state === "closed" ? "The group changed plans, so there's nothing to quote. We'll be back with the next one."
             : v.state === "passed" && !edit ? "We won't chase you on this one."
             : v.state === "quoted" && !edit ? `The captain can see it now, next to any others. We'll tell you if they pick ${v.company}.`
@@ -66,6 +78,8 @@ export default function QuoteForm({ token }: { token: string }) {
           {b.wants.map((w) => <div key={w.label}><dt>{w.label}</dt><dd>{w.value}</dd></div>)}
           {b.note && <div className={css.span}><dt>From the captain</dt><dd>{b.note}</dd></div>}
         </dl>
+
+        {(v.state === "won" || v.talk.length > 0) && ask}
 
         {(v.state === "quoted" || v.state === "passed") && !edit && <button type="button" className={css.ghost} style={{ marginTop: 22 }} onClick={() => setEdit(true)}>{v.state === "quoted" ? `Change your quote (${usd(v.offer!.price)} a golfer)` : "Changed your mind? Send a quote"}</button>}
 
@@ -92,6 +106,7 @@ export default function QuoteForm({ token }: { token: string }) {
             <button type="button" className={css.ghost} disabled={busy} onClick={() => save(true)}>Not a fit, pass</button>
           </div>
         </>}
+        {v.state !== "won" && !v.talk.length && ask}
       </div>
     </Shell>
   );

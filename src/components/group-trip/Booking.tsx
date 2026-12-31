@@ -49,9 +49,9 @@ const WAYS: { by: BookBy; icon: typeof Flag; title: string; text: string; points
 ];
 
 /** The captain picks one way to book, and only sees what goes with it. */
-export function CaptainBooking({ trip, picked, busy, onWay, onAsk, onChoose }: {
+export function CaptainBooking({ trip, picked, busy, onWay, onAsk, onChoose, onSay }: {
   trip: CaptainTrip; picked: OptionView; busy: boolean; onWay: (by: BookBy) => void;
-  onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void;
+  onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onSay: (id: string, text: string) => Promise<boolean>;
 }) {
   const plan = linksFor(picked, trip.golfers.length, trip.golfers.find((g) => g.isCaptain)?.homeAirport, trip.sites, trip.town);
   const won = trip.quotes?.list.find((x) => x.status === "CHOSEN"), by = won ? "company" : trip.bookBy ?? (trip.quotes ? "company" : null);
@@ -67,7 +67,7 @@ export function CaptainBooking({ trip, picked, busy, onWay, onAsk, onChoose }: {
           </button>
         ))}
       </div>}
-      {by === "company" && <Quotes trip={trip} ballpark={picked.avgCost} busy={busy} onAsk={onAsk} onChoose={onChoose} />}
+      {by === "company" && <Quotes trip={trip} ballpark={picked.avgCost} busy={busy} onAsk={onAsk} onChoose={onChoose} onSay={onSay} />}
       {by === "self" && <><p className={css.lead}>Start with the tee times, since those fill up first. Prices on these sites are live. Ours were ballparks.</p><SelfLinks plan={plan} /></>}
       {by && <Flights plan={plan}>{by === "company" ? won ? "The quote doesn't cover getting there. Once the company confirms your dates, everyone can buy theirs." : "Quotes don't cover getting there. Hold off on buying until a company confirms your dates." : "Everyone's coming from somewhere different, so each golfer books their own."}</Flights>}
     </section>

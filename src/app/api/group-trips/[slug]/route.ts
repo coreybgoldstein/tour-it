@@ -4,6 +4,7 @@ import {
   loadBallot, loadGolfers, loadTrip, now, ok, setCaptain, type TripRow,
 } from "@/lib/group-trip/server";
 import { matchTrips } from "@/lib/group-trip/engine";
+import { captainSays } from "@/lib/group-trip/messages";
 import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
 import { send } from "@/lib/group-trip/mail";
 import { planAct } from "@/lib/group-trip/planServer";
@@ -130,6 +131,10 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       break;
     case "askQuotes":
       await askForQuotes(t, b);
+      break;
+    case "askCompany":
+      limit(req, "gt-ask", 10);
+      await captainSays(t, id, b.text);
       break;
     case "chooseQuote":
       await chooseQuote(t, id);

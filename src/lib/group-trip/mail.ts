@@ -4,18 +4,20 @@ import { Resend } from "resend";
 
 const OWNER = "corey@touritgolf.com";
 export const live = () => process.env.VERCEL_ENV === "production";
-export type Mail = { to: string; subject: string; text: string };
+export type Mail = { to: string; subject: string; text: string; /** Replies to this one go to Rickie, with a copy to Corey. */ replyCode?: string | null };
 
 /**
  * Plain-text email from Tour It. Replies go to Corey. Anywhere but the live
  * site, every email goes to Corey instead, marked with who it was meant for,
  * so testing can never reach a company or a captain.
  */
-export async function send(m: Mail) {
+export async function send({ replyCode, ...m }: Mail) {
   const mail = live() ? m : { to: OWNER, subject: `[TEST, meant for ${m.to}] ${m.subject}`, text: m.text };
-  if (process.env.MAIL_OUTBOX) { await appendFile(process.env.MAIL_OUTBOX, JSON.stringify(mail) + "\n"); return; }
+  // INBOUND_DOMAIN is where Resend catches replies. Until it's set, they just go to Corey.
+  const replyTo = replyCode && process.env.INBOUND_DOMAIN ? [`quote-${replyCode}@${process.env.INBOUND_DOMAIN}`, OWNER] : OWNER;
+  if (process.env.MAIL_OUTBOX) { await appendFile(process.env.MAIL_OUTBOX, JSON.stringify({ ...mail, replyTo }) + "\n"); return; }
   if (!process.env.RESEND_API_KEY) throw new Error("No email key on this server.");
-  const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: "Corey at Tour It <trips@touritgolf.com>", replyTo: OWNER, ...mail });
+  const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: "Corey at Tour It <trips@touritgolf.com>", replyTo, ...mail });
   if (error) throw new Error(error.message);
 }
 /** For heads-ups that shouldn't break the thing that triggered them. */

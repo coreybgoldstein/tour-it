@@ -5,6 +5,7 @@
 // User.isAdmin on every call.
 
 import { useCallback, useEffect, useState } from "react";
+import { PassOn, Past, Paste, ReplyCheck, type DeskMessage } from "@/components/group-trip/ReplyDesk";
 import { Shell, api, copyText, message } from "@/components/group-trip/ui";
 import { usd } from "@/lib/group-trip/format";
 import type { Offer } from "@/lib/group-trip/types";
@@ -13,7 +14,7 @@ import css from "@/components/group-trip/groupTrip.module.css";
 
 type Partner = { id: string; name: string; kind: string; areas: string[]; email: string | null; phone: string | null; contactUrl: string | null; status: string; notes: string | null; sourceUrl: string | null; checkedAt: string | null };
 type Quote = {
-  id: string; tripId: string; status: string; closed: boolean; offer: Offer | null; sentAt: string | null; openedAt: string | null; createdAt: string;
+  id: string; messages: DeskMessage[]; tripId: string; status: string; closed: boolean; offer: Offer | null; sentAt: string | null; openedAt: string | null; createdAt: string;
   brief: { where: string; dates: string; golfers: number; rounds: number }; partner: { id: string; name: string; email: string | null; phone: string | null; contactUrl: string | null }; mail: { subject: string; text: string };
 };
 type Data = { quotes: Quote[]; partners: Partner[]; live: boolean; text?: string };
@@ -41,12 +42,14 @@ export default function AdminQuotes() {
 
   if (fail) return <Shell><h1>Quotes</h1><p className={css.lead}>{fail === "Unauthorized" ? "Log in to Tour It first, then come back to this page." : fail}</p></Shell>;
   if (!d) return <Shell><p className={css.mut} role="status">Loading quotes</p></Shell>;
-  const trips = [...new Set(d.quotes.map((q) => q.tripId))];
+  // Trips waiting on Corey come first.
+  const waiting = new Set(d.quotes.filter((q) => q.messages.some((m) => m.status === "NEW")).map((q) => q.tripId));
+  const trips = [...new Set(d.quotes.map((q) => q.tripId))].sort((a, b) => Number(waiting.has(b)) - Number(waiting.has(a)));
 
   return (
     <Shell nav={<nav className={css.tabs} aria-label="Quotes">{(["requests", "companies"] as const).map((t) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)}>{t === "requests" ? "Requests" : `Companies (${d.partners.length})`}</button>)}</nav>}>
       <h1>{tab === "requests" ? "Quote requests" : "Companies"}</h1>
-      <p className={css.lead}>{tab === "requests" ? "Rickie writes these. Nothing goes out until you send it." : "Add an email so Rickie can write to them. Paused companies don't get asked."}</p>
+      <p className={css.lead}>{tab === "requests" ? "Rickie writes these and reads what comes back. No company gets an email until you send it." : "Add an email so Rickie can write to them. Paused companies don't get asked."}</p>
       {!d.live && <p className={css.warn}>This is the test version. Every email from here comes to corey@touritgolf.com instead of the company.</p>}
 
       {tab === "requests" && !trips.length && <p className={css.mut} style={{ marginTop: 24 }}>No requests yet. They show up here when a captain locks in a trip and asks for quotes.</p>}
@@ -55,12 +58,16 @@ export default function AdminQuotes() {
         return (
           <section key={id} className={css.adminTrip}>
             <h2>{b.where}</h2><p className={css.hint}>{b.golfers} golfers, {b.dates}, {b.rounds} rounds</p>
-            {list.map((q) => (
-              <details key={q.id} className={css.adminRow}>
-                <summary><b>{q.partner.name}</b><span>{q.offer ? `${usd(q.offer.price)} a golfer` : ""}</span><span>{q.closed && q.status !== "CHOSEN" ? "Plans changed" : q.status === "SENT" && q.openedAt ? "Opened, no answer yet" : SAY[q.status]}</span></summary>
+            {list.map((q) => {
+              const todo = q.messages.filter((m) => m.status === "NEW"), past = q.messages.filter((m) => m.status !== "NEW");
+              return <details key={q.id} className={css.adminRow} open={todo.length > 0 || undefined}>
+                <summary><b>{q.partner.name}</b><span>{q.offer ? `${usd(q.offer.price)} a golfer` : ""}</span><span>{todo.length > 0 ? <span data-todo>{todo.length} to check</span> : q.closed && q.status !== "CHOSEN" ? "Plans changed" : q.status === "SENT" && q.openedAt ? "Opened, no answer yet" : SAY[q.status]}</span></summary>
+                {todo.map((m) => m.kind === "EMAIL"
+                  ? <ReplyCheck key={m.id} m={m} company={q.partner.name} canQuote={!q.closed && q.status !== "CHOSEN"} busy={!!busy} onAct={(a, x, done) => act(m.id, a, x, done)} />
+                  : <PassOn key={m.id} m={m} company={q.partner.name} email={q.partner.email} busy={!!busy} onAct={(a, x, done) => act(m.id, a, x, done)} />)}
+                {past.length > 0 && <Past list={past} />}
                 <p><b>To:</b> {q.partner.email ?? <>no email yet. <a href={q.partner.contactUrl ?? undefined} target="_blank" rel="noreferrer">Their contact page</a>{q.partner.phone ? `, ${q.partner.phone}` : ""}</>}</p>
-                <p><b>Subject:</b> {q.mail.subject}</p>
-                <pre>{q.mail.text}</pre>
+                {q.status === "DRAFT" ? <><p><b>Subject:</b> {q.mail.subject}</p><pre>{q.mail.text}</pre></> : <details className={css.sent}><summary>What we sent them</summary><p><b>Subject:</b> {q.mail.subject}</p><pre>{q.mail.text}</pre></details>}
                 {q.offer && <p><b>Their note:</b> {q.offer.note || "none"} <b>Contact:</b> {q.offer.contact}</p>}
                 <div className={css.duo} data-three="true">
                   {(q.status === "DRAFT" || q.status === "SENT") && !q.closed && <>
@@ -70,8 +77,9 @@ export default function AdminQuotes() {
                   {q.status === "DRAFT" && <button type="button" className={css.ghost} disabled={!!busy} onClick={() => act(q.id, "skip", {}, "Skipped.")}>Skip them</button>}
                   {q.status === "CHOSEN" && <button type="button" className={css.btn} disabled={!!busy || !q.partner.email} onClick={() => act(q.id, "tellWinner", {}, d.live ? "They know." : "Test email sent to you.")}>Tell them they won</button>}
                 </div>
-              </details>
-            ))}
+                {q.status !== "DRAFT" && q.status !== "SKIPPED" && <Paste key={q.messages.length} company={q.partner.name} busy={busy === q.id} onPaste={(text) => act(q.id, "paste", { text }, "Rickie read it. Check it over.")} />}
+              </details>;
+            })}
           </section>
         );
       })}

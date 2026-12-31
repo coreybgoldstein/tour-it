@@ -261,12 +261,12 @@ export default function Planner({ slug }: { slug?: string }) {
         : <Sent trip={trip} sel={sel} setSel={setSel} onReopen={() => setConfirm({ title: "Start over with new trips?", text: "This clears every vote. Everyone's dates, cities and budgets stay.", yes: "Clear votes and start over", run: () => act("reopen", {}, "trips") })} />)}
       {tab === "group" && trip && <Group trip={trip} captainKey={key} busy={busy} onTrips={() => open("trips")}
         onAsk={(b) => act("askQuotes", b)}
-        onChoose={(q) => setConfirm({ title: `Go with ${q.company}?`, text: `We'll share your email with ${q.company} so they can sort the deposit and tee times. You don't owe anything until you book with them.`, yes: `Go with ${q.company}`, run: () => act("chooseQuote", { id: q.id }) })}
+        onChoose={(q) => setConfirm({ title: `Go with ${q.company}?`, text: `We'll tell ${q.company} and you'll sort out the deposit and tee times with them on this page. You don't owe anything until you book with them.`, yes: `Go with ${q.company}`, run: () => act("chooseQuote", { id: q.id }) })}
         onLock={(id, name) => setConfirm({ title: `Lock in ${name}?`, text: "Voting closes and everyone sees the pick on the group link. You can reopen it later.", yes: "Lock it in", run: () => act("lock", { id }) })}
         onUnlock={() => act("unlock")}
         onEmail={(email) => act("emailLink", { email }).then((ok) => { if (ok) showToast("Sent. Check your inbox for your captain link.", "success"); })}
         onExtend={() => act("extendVote", { days: 2 })}
-        onWay={(by) => act("bookBy", { by })} onPlan={(op) => act("plan", op)}
+        onWay={(by) => act("bookBy", { by })} onPlan={(op) => act("plan", op)} onSay={(id, text) => act("askCompany", { id, text })}
         onReset={(id, name) => setConfirm({ title: `Reset ${name}?`, text: "Use this if the wrong person tapped this name. It clears the vote and budget so the right person can answer.", yes: `Reset ${name}`, run: () => act("resetGolfer", { id }) })} />}
       {confirm && <ConfirmSheet title={confirm.title} text={confirm.text} yes={confirm.yes} onClose={() => setConfirm(null)} onYes={() => { const c = confirm; setConfirm(null); c.run(); }} />}
     </Shell>
@@ -341,9 +341,9 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
 /** Names in a sentence: "Kev", "Kev and Tyler", "Kev, Tyler and Mo". */
 const listNames = (n: string[]) => (n.length < 3 ? n.join(" and ") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
 
-function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onAsk, onChoose, onEmail, onExtend, onWay, onPlan }: {
+function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onAsk, onChoose, onEmail, onExtend, onWay, onPlan, onSay }: {
   trip: CaptainTrip; captainKey: string; busy: boolean; onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onLock: (id: string, name: string) => void; onUnlock: () => void; onReset: (id: string, name: string) => void; onTrips: () => void;
-  onEmail: (email: string) => void; onExtend: () => void; onWay: (by: BookBy) => void; onPlan: (op: PlanOp) => Promise<boolean>;
+  onEmail: (email: string) => void; onExtend: () => void; onWay: (by: BookBy) => void; onPlan: (op: PlanOp) => Promise<boolean>; onSay: (id: string, text: string) => Promise<boolean>;
 }) {
   const [email, setEmail] = useState(trip.email ?? "");
   const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -415,7 +415,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
         <button type="button" className={css.ghost} title="Run the trip from another phone or computer. Keep it to yourself." onClick={captainLink}>Copy captain link</button>
       </div>
       {!picked && keep}
-      {picked && <CaptainBooking trip={trip} picked={picked} busy={busy} onWay={onWay} onAsk={onAsk} onChoose={onChoose} />}
+      {picked && <CaptainBooking trip={trip} picked={picked} busy={busy} onWay={onWay} onAsk={onAsk} onChoose={onChoose} onSay={onSay} />}
       {picked && trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain="You" onPlan={onPlan} />}
       <div className={css.split}>
         <section id="votes" className={css.anchor}>

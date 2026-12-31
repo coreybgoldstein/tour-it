@@ -4,14 +4,15 @@ import { useState } from "react";
 import { Check, Send } from "lucide-react";
 import { about, day, usd } from "@/lib/group-trip/format";
 import type { CaptainTrip, CostLine, QuoteView } from "@/lib/group-trip/types";
+import Thread from "./Thread";
 import { COST_NAME } from "./Trips";
 import css from "./groupTrip.module.css";
 
 const people = (n: number) => (n === 1 ? "1 company" : `${n} companies`);
 
 /** After a trip is locked in: ask for quotes, then compare what comes back. */
-export default function Quotes({ trip, ballpark, busy, onAsk, onChoose }: {
-  trip: CaptainTrip; ballpark: number; busy: boolean; onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void;
+export default function Quotes({ trip, ballpark, busy, onAsk, onChoose, onSay }: {
+  trip: CaptainTrip; ballpark: number; busy: boolean; onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onSay: (id: string, text: string) => Promise<boolean>;
 }) {
   const [email, setEmail] = useState(trip.email ?? "");
   const [note, setNote] = useState("");
@@ -25,7 +26,7 @@ export default function Quotes({ trip, ballpark, busy, onAsk, onChoose }: {
       <div className={css.askBox}>
         <div><label htmlFor="qemail">Your email</label><input id="qemail" type="email" autoComplete="email" className={css.in} placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} /><small>So we can tell you when a price comes in.</small></div>
         <div><label htmlFor="qnote">Anything they should know?</label><input id="qnote" type="text" className={css.in} maxLength={600} placeholder="Example: two of us land late Thursday" value={note} onChange={(e) => setNote(e.target.value)} /><small>Companies will see this.</small></div>
-        <label className={css.agree}><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>Share our group size, dates, courses and trip preferences with golf travel companies. They won&apos;t get names, budgets or my email. My email only goes to a company if I pick it.</span></label>
+        <label className={css.agree}><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>Share our group size, dates, courses and trip preferences with golf travel companies. They won&apos;t get names, budgets or my email. Any questions come to me through Tour It.</span></label>
         <button type="button" className={css.hero} data-ready={!!email && agree} disabled={busy || !email || !agree} onClick={() => onAsk({ email, note, agree })}><Send size={22} strokeWidth={2.5} aria-hidden="true" />{busy ? "Asking" : "Get us quotes"}</button>
       </div>
     </section>
@@ -33,10 +34,12 @@ export default function Quotes({ trip, ballpark, busy, onAsk, onChoose }: {
 
   const offers = q.list.filter((x) => x.offer && (x.status === "QUOTED" || x.status === "CHOSEN")), won = q.list.find((x) => x.status === "CHOSEN");
   const out = q.list.filter((x) => x.status === "ASKING" || x.status === "SENT").length;
+  // Once one is picked, the others drop away.
+  const chats = won ? [won] : q.list.filter((x) => x.status !== "ASKING" && (x.status !== "PASSED" || x.talk.length > 0));
   return (
     <section className={css.quotes}>
       <h2>{won ? `You're going with ${won.company}` : offers.length ? `${offers.length} ${offers.length === 1 ? "quote" : "quotes"} so far` : "Your quotes are on the way"}</h2>
-      <p className={css.lead}>{won ? "They have your email and should reach out soon. Their contact is below if you'd rather go first."
+      <p className={css.lead}>{won ? "We're letting them know. Sort out the deposit and tee times with them right here. You'll pay them directly, not us."
         : !q.list.length ? `We don't have a company for this area lined up yet. We're on it, and we'll email ${q.email}.`
         : offers.length ? `Our ballpark was ${about(ballpark)} a person. Every total below covers the same things, using our estimate for anything an offer leaves out.${out ? ` ${people(out)} still to answer.` : ""}`
         : `${people(q.list.length)} on the list. We'll email ${q.email} when a price comes in.`}</p>
@@ -63,6 +66,17 @@ export default function Quotes({ trip, ballpark, busy, onAsk, onChoose }: {
               </div>
             </article>
           );
+        })}
+      </div>}
+      {chats.length > 0 && <div className={css.talks}>
+        <h3>{won ? `You and ${won.company}` : "Questions back and forth"}</h3>
+        <p className={css.hint}>{won ? "It's fine to swap phone numbers and links here now. We're on this thread too, so tell us if something's off." : "Ask them anything. We keep your email and phone number out of it until you pick one."}</p>
+        {chats.map((x) => {
+          const last = x.talk.at(-1), fresh = !!last && !last.mine;
+          return <details key={x.id} className={css.talkBox} data-new={fresh} open={fresh || x.status === "CHOSEN" || undefined}>
+            <summary><b>{x.company}</b><span>{fresh ? "Waiting on you" : last ? "Waiting on them" : "Ask a question"}</span></summary>
+            <Thread talk={x.talk} them={x.company} busy={busy} placeholder={x.status === "CHOSEN" ? "Example: how do we pay the deposit?" : "Example: could we swap one course?"} onSend={(t) => onSay(x.id, t)} />
+          </details>;
         })}
       </div>}
     </section>

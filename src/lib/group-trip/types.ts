@@ -111,10 +111,19 @@ export type Offer = {
   /** USD per golfer. */
   price: number; includes: CostLine["kind"][]; extras: string[]; note: string; goodUntil: string | null; deposit: number | null; link: string | null; contact: string;
 };
+/** One message between a captain and a company. */
+export type Talk = { id: string; mine: boolean; text: string; at: string };
+/** What Rickie got out of a company's email, waiting for a person to check it. */
+export type ReplyRead = {
+  kind: "quote" | "question" | "pass" | "other"; /** USD per golfer. */ price: number | null; /** Their price in their words. */ said: string | null;
+  includes: CostLine["kind"][]; extras: string[]; note: string; goodUntil: string | null; deposit: number | null; contact: string; question: string | null;
+  /** Things to look at before approving. */ check: string[]; /** Rickie couldn't read it. */ byHand: boolean;
+};
 export type QuoteView = {
   id: string; company: string; status: "ASKING" | "SENT" | "QUOTED" | "PASSED" | "CHOSEN"; offer: Offer | null;
   /** The offer plus our ballpark for anything it leaves out. */
   allIn: number | null; missing: (CostLine["kind"] | "there")[];
+  talk: Talk[];
 };
 
 export type CaptainTrip = {

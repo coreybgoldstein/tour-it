@@ -1368,6 +1368,7 @@ model GroupTripQuote {
   status      String    @default("DRAFT") // DRAFT | SENT | QUOTED | PASSED | CHOSEN | SKIPPED
   brief       Json // what the company sees. No names, emails or budgets.
   tokenHash   String?   @unique
+  replyCode   String?   @unique // in the reply-to address, so an emailed reply finds its quote
   sentAt      DateTime?
   openedAt    DateTime?
   respondedAt DateTime?
@@ -1375,8 +1376,27 @@ model GroupTripQuote {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @default(now()) @updatedAt
 
-  trip    GroupTrip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  partner TripPartner @relation(fields: [partnerId], references: [id])
+  trip     GroupTrip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  partner  TripPartner        @relation(fields: [partnerId], references: [id])
+  messages GroupTripMessage[]
 
   @@unique([tripId, optionId, partnerId])
+}
+
+// Everything said between a captain and a company about one quote. EMAIL is a
+// raw reply only an admin sees, with what Rickie read from it.
+model GroupTripMessage {
+  id        String    @id @default(cuid())
+  quoteId   String
+  kind      String // COMPANY | CAPTAIN | EMAIL
+  text      String
+  status    String // NEW (waiting for an admin) | DONE | DROPPED
+  read      Json?
+  emailId   String?   @unique // so the same email can't land twice
+  createdAt DateTime  @default(now())
+  doneAt    DateTime?
+
+  quote GroupTripQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
 }
