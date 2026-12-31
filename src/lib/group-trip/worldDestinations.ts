@@ -397,4 +397,25 @@ export const WORLD_DESTINATIONS: Destination[] = [
     {"id":"w:club-de-golf-montanya","name":"Club de Golf Montanyà","rank":null,"stars":2,"lat":41.8,"lng":2.295,"fee":150,"est":true,"guest":false,"url":"https://www.golfmontanya.com"},
     {"id":"w:club-de-golf-de-barcelona","name":"Club de Golf de Barcelona","rank":null,"stars":2,"lat":41.505,"lng":1.88,"fee":130,"est":true,"guest":false,"url":"https://www.golfbarcelona.com"},
   ] },
+  { ...{"slug":"cabot-cape-breton","name":"Cabot Cape Breton","area":"Nova Scotia","state":"CAN","lodging":4,"season":[6,10],"stay":"Cabot lodge and villas in Inverness","airport":"YQY","airportMin":120,"tags":["links","ocean","walking","remote"],"abroad":{"country":"Canada","know":"Everyone needs a passport. The golf season is short, so summer tee times go early."}}, courses: [
+    {"id":"w:cabot-links","name":"Cabot Links","rank":null,"stars":5,"lat":46.23,"lng":-61.31,"fee":410,"est":false,"guest":false,"url":"https://cabot.com/capebreton/"},
+    {"id":"w:cabot-cliffs","name":"Cabot Cliffs","rank":null,"stars":5,"lat":46.262,"lng":-61.305,"fee":410,"est":false,"guest":false,"url":"https://cabot.com/capebreton/"},
+    {"id":"w:cabot-nest","name":"The Nest at Cabot","rank":null,"stars":5,"lat":46.235,"lng":-61.308,"fee":70,"est":false,"guest":false,"url":"https://cabot.com/capebreton/"},
+  ] },
+  { ...{"slug":"banff-canmore","name":"Banff and Canmore","area":"Alberta","state":"CAN","lodging":3,"season":[6,9],"stay":"Canmore hotels and condos, or Banff Springs","airport":"YYC","airportMin":75,"tags":["mountain","resort","city"],"abroad":{"country":"Canada","know":"Everyone needs a passport. The golf season is short, so summer tee times go early."}}, courses: [
+    {"id":"w:fairmont-banff-springs-golf-course","name":"Fairmont Banff Springs Golf Course","rank":null,"stars":5,"lat":51.166,"lng":-115.545,"fee":290,"est":true,"guest":false},
+    {"id":"w:stewart-creek-golf-club","name":"Stewart Creek Golf Club","rank":null,"stars":4,"lat":51.067,"lng":-115.343,"fee":230,"est":true,"guest":false},
+    {"id":"w:kananaskis-mount-lorette","name":"Kananaskis Mount Lorette","rank":null,"stars":4,"lat":50.92,"lng":-115.14,"fee":160,"est":true,"guest":false},
+    {"id":"w:kananaskis-mount-kidd","name":"Kananaskis Mount Kidd","rank":null,"stars":4,"lat":50.92,"lng":-115.14,"fee":160,"est":true,"guest":false},
+    {"id":"w:silvertip-golf-course","name":"SilverTip Golf Course","rank":null,"stars":4,"lat":51.1,"lng":-115.342,"fee":140,"est":true,"guest":false},
+    {"id":"w:canmore-golf-and-curling-club","name":"Canmore Golf and Curling Club","rank":null,"stars":2,"lat":51.085,"lng":-115.352,"fee":80,"est":true,"guest":false},
+  ] },
+  { ...{"slug":"pei","name":"Prince Edward Island","area":"Prince Edward Island","state":"CAN","lodging":2,"season":[6,9],"stay":"Charlottetown or Cavendish cottages","airport":"YYG","airportMin":35,"tags":["ocean","value","family","food"],"abroad":{"country":"Canada","know":"Everyone needs a passport. The golf season is short, so summer tee times go early."}}, courses: [
+    {"id":"w:the-links-at-crowbush-cove","name":"The Links at Crowbush Cove","rank":null,"stars":4,"lat":46.44,"lng":-62.84,"fee":140,"est":false,"guest":false},
+    {"id":"w:green-gables-golf-club","name":"Green Gables Golf Club","rank":null,"stars":4,"lat":46.495,"lng":-63.395,"fee":130,"est":false,"guest":false},
+    {"id":"w:eagles-glenn-golf-course","name":"Eagles Glenn Golf Course","rank":null,"stars":3,"lat":46.485,"lng":-63.405,"fee":120,"est":false,"guest":false},
+    {"id":"w:glasgow-hills-resort-and-golf-club","name":"Glasgow Hills Resort and Golf Club","rank":null,"stars":3,"lat":46.41,"lng":-63.34,"fee":110,"est":true,"guest":false},
+    {"id":"w:andersons-creek-golf-club","name":"Andersons Creek Golf Club","rank":null,"stars":3,"lat":46.475,"lng":-63.455,"fee":110,"est":true,"guest":false},
+    {"id":"w:fox-meadow-golf-course","name":"Fox Meadow Golf Course","rank":null,"stars":3,"lat":46.215,"lng":-63.09,"fee":80,"est":false,"guest":false},
+  ] },
 ];

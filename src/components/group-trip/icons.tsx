@@ -32,8 +32,9 @@ const TAG: Record<string, [LucideIcon, string]> = {
   walking: [Footprints, "Walking"], beach: [TreePalm, "Beach"], casino: [Dices, "Casino"], nightlife: [Martini, "Nightlife"], food: [UtensilsCrossed, "Food"], breweries: [Beer, "Breweries"],
   value: [BadgeDollarSign, "Good value"], resort: [Hotel, "Resort"], city: [Building2, "City"], fishing: [Fish, "Fishing"], outdoors: [Tent, "Outdoors"], family: [Users, "Family"], remote: [Moon, "Off the grid"],
 };
+export const tagsOf = (slug: string) => DESTINATIONS[slug] ?? WORLD_TAGS[slug] ?? [];
 export function TripTags({ slug, max = 4 }: { slug: string; max?: number }) {
-  const tags = (DESTINATIONS[slug] ?? WORLD_TAGS[slug] ?? []).slice(0, max);
+  const tags = tagsOf(slug).slice(0, max);
   return (
     <ul className={css.tags}>
       {tags.map((t) => { const x = TAG[t]; if (!x) return null; const [I, name] = x; return <li key={t}><I size={17} strokeWidth={2.2} aria-hidden="true" />{name}</li>; })}

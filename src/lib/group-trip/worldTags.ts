@@ -57,4 +57,7 @@ export const WORLD_TAGS: Record<string, string[]> = {
   "tenerife": ["ocean","beach","resort","nightlife","mountain"],
   "jerez-costa-de-la-luz": ["beach","food","value","resort"],
   "barcelona": ["city","food","nightlife","beach"],
+  "cabot-cape-breton": ["links","ocean","walking","remote"],
+  "banff-canmore": ["mountain","resort","city"],
+  "pei": ["ocean","value","family","food"],
 };

@@ -15,8 +15,8 @@ const REGIONS: Record<string, string[]> = {
   Southeast: ["NC", "SC", "GA", "AL", "MS", "KY", "WV", "VA"], Florida: ["FL"],
   Northeast: ["NY", "MA", "VT", "CT", "ME"], Midwest: ["IL", "WI", "MI", "MO", "NE"],
   Southwest: ["AZ", "NV", "UT", "CA-S"], West: ["CA", "CA-S", "OR", "ID", "CO", "NV", "UT", "WA", "NM", "MT"], Hawaii: ["HI"],
-  Caribbean: ["DO", "PR", "JM", "BB", "BM", "BS", "CW"], "Mexico and Costa Rica": ["MX", "CR"], Canada: ["CAN"],
-  Scotland: ["SCT"], Ireland: ["IRL"], "England and Wales": ["ENG", "WAL"], "Spain and Portugal": ["ES", "PT"], "Rest of Europe": ["EU"],
+  Caribbean: ["DO", "PR", "JM", "BB", "BM", "BS", "CW", "AW", "TC", "AG"], "Mexico and Central America": ["MX", "CR", "PA"], Canada: ["CAN"],
+  Scotland: ["SCT"], Ireland: ["IRL"], "England and Wales": ["ENG", "WAL"], "Spain and Portugal": ["ES", "PT"], "Europe and beyond": ["EU"],
 };
 const OFF_TAG: Record<string, string> = {
   "Dine out": "food", Nightlife: "nightlife", Casino: "casino", Beach: "beach",
@@ -218,17 +218,18 @@ export function plainNote(c: Candidate, input: MatchInput): AiNote {
   const missing = Object.keys(ASKED).filter((k) => list(a, "event").includes(k) && !fun.some((x) => x.kind === ASKED[k]));
   const limit = num(a, "fly") ?? (c.d.abroad ? 11 : 6);
   const rides = list(a, "walk").includes("Ride") || /cart|knee|hip|back|walk/.test(text(a, "diet"));
-  const headsUp = [
+  const first = [
     target && c.avg > target * 1.03 && (hard ? "It runs over your hard ceiling." : "It runs over your number."),
     rides && c.d.tags.includes("walking") && "Some courses here are walking only, so check before you book.",
     out.length && `${said(out)} can't make these dates.`,
-    knowBefore(c.d, c.w?.start),
     c.w && !c.inSeason && "These dates are outside its best season, so expect cooler or rougher conditions.",
     c.longest > limit && `Someone would travel about ${Math.round(c.longest)} hours to get there.`,
     c.guest && "At least one course makes you stay at the resort.",
     fun.some((x) => x.wanted && x.shaky) && "MLB is in a lockout, so those games aren't certain.",
     missing.length && `No ${said(missing)} here on your dates.`,
   ].find((x): x is string => !!x) ?? null;
+  // Passports and permits always get said, whatever else there is to watch for.
+  const headsUp = [first, knowBefore(c.d, c.w?.start)].filter(Boolean).join(" ") || null;
   return { why, headsUp };
 }
 

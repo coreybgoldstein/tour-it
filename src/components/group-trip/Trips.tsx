@@ -8,7 +8,8 @@ import { tripPhoto } from "@/lib/group-trip/photos";
 import { airportsOf, place } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import type { AiNote, CostLine, TripCourse } from "@/lib/group-trip/types";
-import { CostIcon, FunIcon, TripTags } from "./icons";
+import { CostIcon, FunIcon, TripTags, tagsOf } from "./icons";
+import Scene from "./Scene";
 import { Pic } from "./Reveal";
 import { RouteMap } from "./ui";
 import css from "./groupTrip.module.css";
@@ -25,7 +26,7 @@ export function TripPhoto({ slug, courses, name, children, sizes }: { slug: stri
   const p = tripPhoto(slug, courses);
   return (
     <div className={css.shot}>
-      {p && <Pic path={p.path} alt={p.name} sizes={sizes} />}
+      {p ? <Pic path={p.path} alt={p.name} sizes={sizes} /> : <Scene tags={tagsOf(slug)} />}
       {children}
       <div className={css.shotText}><h3>{name}</h3>{p && <span>{p.name}</span>}</div>
     </div>

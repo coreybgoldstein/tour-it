@@ -8,7 +8,7 @@ import fs from "fs";
 const DIR = "research/courses/", OUT = "src/lib/group-trip/";
 const read = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null);
 /** To US dollars. Rounded, set December 2026. Fees are ballparks, so a few percent either way is fine. */
-const USD = { USD: 1, GBP: 1.33, EUR: 1.17, CAD: 0.72, MXN: 0.056, CHF: 1.25, SEK: 0.106, DKK: 0.157, NOK: 0.099, ISK: 0.008, MAD: 0.108, BGN: 0.6, CZK: 0.048, BBD: 0.5, BSD: 1, BMD: 1, JMD: 0.0063, DOP: 0.016, CRC: 0.002, PLN: 0.275 };
+const USD = { USD: 1, GBP: 1.33, EUR: 1.17, CAD: 0.72, MXN: 0.056, CHF: 1.25, SEK: 0.106, DKK: 0.157, NOK: 0.099, ISK: 0.008, MAD: 0.108, BGN: 0.6, CZK: 0.048, BBD: 0.5, BSD: 1, BMD: 1, JMD: 0.0063, DOP: 0.016, CRC: 0.002, PLN: 0.275, AWG: 0.56, XCD: 0.37, TRY: 0.022 };
 
 const HEAT = "Everyone needs a passport.";
 const UK = "Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap.";
@@ -17,7 +17,8 @@ const PLACE = {
   DO: ["DO", "Dominican Republic", HEAT], JM: ["JM", "Jamaica", HEAT], BB: ["BB", "Barbados", HEAT], BS: ["BS", "Bahamas", HEAT], CW: ["CW", "Curacao", "Everyone needs a passport."],
   PR: ["PR", "Puerto Rico", "No passport needed for US citizens."],
   BM: ["BM", "Bermuda", "Everyone needs a passport. Visitors can't rent cars, so plan on taxis."],
-  MX: ["MX", "Mexico", "Everyone needs a passport."], CR: ["CR", "Costa Rica", "Everyone needs a passport. September and October are the wettest months."],
+  MX: ["MX", "Mexico", "Everyone needs a passport."], PA: ["PA", "Panama", "Everyone needs a passport. October and November are the wettest months."], AW: ["AW", "Aruba", "Everyone needs a passport."], TC: ["TC", "Turks and Caicos", HEAT], AG: ["AG", "Antigua", HEAT],
+  MA: ["EU", "Morocco", "Everyone needs a passport."], CR: ["CR", "Costa Rica", "Everyone needs a passport. September and October are the wettest months."],
   CA: ["CAN", "Canada", "Everyone needs a passport. The golf season is short, so summer tee times go early."],
   "GB-SCT": ["SCT", "Scotland", UK], "GB-ENG": ["ENG", "England", UK], "GB-WLS": ["WAL", "Wales", UK], "GB-NIR": ["IRL", "Northern Ireland", UK],
   IE: ["IRL", "Ireland", "Everyone needs a passport. Ask about tee times first, because the top links fill up early."],
@@ -32,7 +33,7 @@ const SEASON = { "vilamoura-quinta-do-lago": [9, 6], "lagos-portimao": [9, 6], "
 const LEAVE_OUT = new Set(["royal-birkdale-golf-club", "royal-liverpool-golf-club", "european-club", "san-lorenzo", "cabo-del-sol-cove-club", "apes-hill", "palmas-flamboyan", "palmas-palm", "dorado-beach-east", "dorado-beach-pineapple", "el-bosque-club-de-golf"]);
 const NOW_CALLED = { "cabo-del-sol-desert": "Cabo del Sol Golf Course", "grand-coral": "Gran Coyote Golf Riviera Maya", "golf-du-medoc-chateaux": "Cabot Bordeaux, Châteaux", "golf-du-medoc-vignes": "Cabot Bordeaux, Vignes" };
 /** Hurricane country. */
-const STORMS = new Set(["DO", "PR", "JM", "BB", "BS", "BM", "MX"]);
+const STORMS = new Set(["DO", "PR", "JM", "BB", "BS", "BM", "MX", "TC", "AG"]);
 const TAGS = new Set("links ocean desert mountain parkland lake walking beach casino nightlife food breweries value resort city fishing outdoors family remote".split(" "));
 /** [lat, lng, needs a connection, city] */
 const AIR = {
@@ -41,11 +42,17 @@ const AIR = {
   YQY: [46.161, -60.048, 1, "Sydney, Nova Scotia"], YYC: [51.114, -114.02, 0, "Calgary"], YVR: [49.194, -123.184, 0, "Vancouver"], YLW: [49.956, -119.378, 1, "Kelowna"], YYG: [46.29, -63.121, 1, "Charlottetown"], YUL: [45.471, -73.741, 0, "Montreal"], YYZ: [43.677, -79.631, 0, "Toronto"], YYJ: [48.647, -123.426, 1, "Victoria"],
   EDI: [55.95, -3.373, 0, "Edinburgh"], GLA: [55.872, -4.433, 1, "Glasgow"], INV: [57.543, -4.048, 1, "Inverness"], ABZ: [57.202, -2.198, 1, "Aberdeen"],
   KIR: [52.181, -9.524, 1, "Kerry"], BFS: [54.658, -6.216, 1, "Belfast"], SNN: [52.702, -8.925, 0, "Shannon"], DUB: [53.421, -6.27, 0, "Dublin"], LDY: [55.043, -7.161, 1, "Derry"], NOC: [53.91, -8.818, 1, "Knock"], ORK: [51.841, -8.491, 1, "Cork"],
+  AUA: [12.501, -70.015, 0, "Aruba"], PLS: [21.774, -72.266, 0, "Providenciales"], ANU: [17.137, -61.793, 1, "Antigua"], SDQ: [18.43, -69.669, 0, "Santo Domingo"], POP: [19.758, -70.57, 0, "Puerto Plata"], PTY: [9.071, -79.383, 0, "Panama City"], MZT: [23.161, -106.266, 1, "Mazatlan"], LTO: [25.989, -111.348, 1, "Loreto"], HUX: [15.775, -96.263, 1, "Huatulco"],
+  LBA: [53.866, -1.661, 1, "Leeds"], EMA: [52.831, -1.328, 1, "East Midlands"], NCL: [55.038, -1.692, 1, "Newcastle"], BOH: [50.78, -1.842, 1, "Bournemouth"], BHX: [52.454, -1.748, 1, "Birmingham"],
+  FNC: [32.698, -16.775, 1, "Madeira"], RAK: [31.607, -8.036, 1, "Marrakech"], AGA: [30.325, -9.413, 1, "Agadir"], LPA: [27.932, -15.387, 1, "Gran Canaria"], MAD: [40.472, -3.561, 0, "Madrid"], BIO: [43.301, -2.911, 1, "Bilbao"], REU: [41.147, 1.167, 1, "Reus"],
+  NCE: [43.658, 7.216, 0, "Nice"], MRS: [43.436, 5.215, 1, "Marseille"], FLR: [43.81, 11.205, 1, "Florence"], VAR: [43.232, 27.825, 1, "Varna"], PRG: [50.101, 14.26, 1, "Prague"], EIN: [51.45, 5.374, 1, "Eindhoven"],
   LPL: [53.334, -2.85, 1, "Liverpool"], LHR: [51.47, -0.454, 0, "London Heathrow"], LGW: [51.148, -0.19, 0, "London Gatwick"], MAN: [53.354, -2.275, 0, "Manchester"], BRS: [51.383, -2.719, 1, "Bristol"], NQY: [50.441, -4.995, 1, "Newquay"], CWL: [51.397, -3.343, 1, "Cardiff"], NWI: [52.676, 1.283, 1, "Norwich"],
   FAO: [37.014, -7.966, 1, "Faro"], LIS: [38.781, -9.136, 0, "Lisbon"], OPO: [41.248, -8.681, 0, "Porto"], AGP: [36.675, -4.499, 0, "Malaga"], PMI: [39.552, 2.739, 1, "Palma"], GRO: [41.901, 2.761, 1, "Girona"], BCN: [41.297, 2.078, 0, "Barcelona"], ALC: [38.282, -0.558, 1, "Alicante"], RMU: [37.803, -1.125, 1, "Murcia"], TFS: [28.045, -16.573, 1, "Tenerife"], XRY: [36.745, -6.06, 1, "Jerez"], VLC: [39.489, -0.482, 1, "Valencia"],
   AYT: [36.899, 30.801, 1, "Antalya"], KLX: [37.068, 22.026, 1, "Kalamata"], BIQ: [43.468, -1.531, 1, "Biarritz"], AMS: [52.309, 4.764, 0, "Amsterdam"], CPH: [55.618, 12.656, 0, "Copenhagen"], KEF: [63.985, -22.606, 0, "Reykjavik"], CDG: [49.01, 2.548, 0, "Paris"], BOD: [44.828, -0.716, 1, "Bordeaux"], VRN: [45.396, 10.889, 1, "Verona"], LIL: [50.562, 3.089, 1, "Lille"],
 };
 
+/** These two border towns are a drive from a US airport. */
+const HOME_AIR = new Set(["PHX", "SAN"]);
 const near = (n) => (n < 60 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10);
 const clean = (s) => (s ?? "").replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim();
 /** "Old Course" alone could be anywhere, so say whose it is. */
@@ -58,8 +65,13 @@ const fullName = (c) => {
 };
 const areas = [], skipped = [], air = new Set();
 for (const file of fs.readdirSync(DIR).filter((f) => /^[a-z-]+\.json$/.test(f)).sort()) {
-  const one = read(DIR + file), two = read(`${DIR}prices/${file}`);
+  const one = read(DIR + file), rounds = ["prices", "prices3"].map((d) => read(`${DIR}${d}/${file}`)).filter(Boolean);
   if (!one) continue;
+  one.courses.push(...rounds.flatMap((r) => r.newCourses ?? []));
+  // Later rounds win, unless they came back empty.
+  const best = new Map();
+  for (const c of rounds.flatMap((r) => r.courses ?? [])) { const old = best.get(c.key); best.set(c.key, old?.fee && !c.fee && c.open !== "no" ? { ...old, open: c.open } : { ...old, ...c, lat: c.lat || old?.lat, lng: c.lng || old?.lng }); }
+  const two = { courses: [...best.values()], areas: rounds.flatMap((r) => r.newAreas ?? []) };
   const priced = new Map((two?.courses ?? []).map((c) => [c.key, c]));
   const all = new Map(one.courses.map((c) => [c.key, c]));
   const list = [...one.areas, ...(two?.areas ?? [])];
@@ -78,8 +90,8 @@ for (const file of fs.readdirSync(DIR).filter((f) => /^[a-z-]+\.json$/.test(f)).
       if (fee < 15 || fee > 1800) return [];
       return [{ id: `w:${k}`, name: fullName(c), rank: null, stars: Math.min(5, Math.max(1, c.standout || 2)), lat: +lat.toFixed(3), lng: +lng.toFixed(3), fee, est: !q?.official, guest: !!c.guestOnly, ...(/^https:\/\//.test(c.website ?? "") ? { url: c.website } : {}) }];
     }).sort((x, y) => y.stars - x.stars || y.fee - x.fee).slice(0, 8);
-    if (!p || !AIR[a.airport] || courses.length < 3) { if (p) skipped.push(`${a.slug} (${courses.length}${AIR[a.airport] ? "" : ", no airport"})`); continue; }
-    air.add(a.airport);
+    if (!p || !(AIR[a.airport] || HOME_AIR.has(a.airport)) || courses.length < 3) { if (p) skipped.push(`${a.slug} (${courses.length}${AIR[a.airport] || HOME_AIR.has(a.airport) ? "" : ", no airport"})`); continue; }
+    if (AIR[a.airport]) air.add(a.airport);
     areas.push({ slug: a.slug, name: clean(a.name), area: clean(a.area || a.name).split(/[/,]/)[0].trim(), state: p[0], lodging: Math.min(4, Math.max(1, a.lodging || 3)), season: SEASON[a.slug] ?? a.season, stay: clean(a.stay), airport: a.airport, airportMin: a.airportMin, tags: a.tags.filter((t) => TAGS.has(t)).slice(0, 5), courses, abroad: { country: p[1], know: KNOW[a.slug] ?? p[2], ...(STORMS.has(p[0]) ? { storms: true } : {}) } });
   }
 }

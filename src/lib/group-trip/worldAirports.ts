@@ -44,4 +44,7 @@ export const WORLD_AIRPORTS: Record<string, readonly [number, number, 0 | 1, str
   TFS: [28.045,-16.573,1,"Tenerife"],
   VRN: [45.396,10.889,1,"Verona"],
   XRY: [36.745,-6.06,1,"Jerez"],
+  YQY: [46.161,-60.048,1,"Sydney, Nova Scotia"],
+  YYC: [51.114,-114.02,0,"Calgary"],
+  YYG: [46.29,-63.121,1,"Charlottetown"],
 };

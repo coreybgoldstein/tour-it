@@ -72,7 +72,7 @@ export const STEPS: Step[] = [
       { kind: "range", key: "fly", label: "Longest trip in, door to door", min: 1, max: 13, step: 1, ticks: [1, 4, 7, 10], unit: "hours", hint: "For whoever lives farthest away." },
       { kind: "range", key: "between", label: "Longest drive between courses", min: 10, max: 125, step: 5, ticks: [10, 45, 90], unit: "minutes" },
       { kind: "chips", key: "region", label: "Any part of the country?", options: ["Southeast", "Florida", "Northeast", "Midwest", "Southwest", "West", "Hawaii"], multi: true, hint: "Leave it blank for anywhere in the US." },
-      { kind: "chips", key: "abroad", label: "Want to go farther?", options: ["Caribbean", "Mexico and Costa Rica", "Canada", "Scotland", "Ireland", "England and Wales", "Spain and Portugal", "Rest of Europe"], multi: true, hint: "We only show trips abroad if you pick one. Everyone needs a passport, except for Puerto Rico." },
+      { kind: "chips", key: "abroad", label: "Want to go farther?", options: ["Caribbean", "Mexico and Central America", "Canada", "Scotland", "Ireland", "England and Wales", "Spain and Portugal", "Europe and beyond"], multi: true, hint: "We only show trips abroad if you pick one. Everyone needs a passport, except for Puerto Rico." },
     ],
     [
       { kind: "chips", key: "stay", label: "Where do you want to sleep?", options: ["Split a house", "Hotel", "Resort on the course", "Cheapest that works"], multi: true, hint: MULTI },

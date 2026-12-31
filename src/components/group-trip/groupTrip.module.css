@@ -122,7 +122,7 @@
 .odds{color:var(--g);font-weight:700;margin-left:8px;white-space:nowrap;font-variant-numeric:tabular-nums}.ports{display:block;color:var(--mut);font-size:15px}
 .pitch{display:grid;gap:10px;align-content:start;font-size:17px}.heads{display:flex;gap:9px;font-size:16px;color:var(--warm)}.heads svg{flex:none;margin-top:3px}
 .rounds{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.rounds li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
-.rounds a{color:var(--ink);text-decoration-color:#9db8a0;text-underline-offset:4px}.rounds li>span:last-child{font-weight:700;color:var(--g);font-variant-numeric:tabular-nums}
+.rounds li>span:first-child{min-width:0}.rounds li>span:last-child{flex:none}.rounds a{color:var(--ink);text-decoration-color:#9db8a0;text-underline-offset:4px}.rounds li>span:last-child{font-weight:700;color:var(--g);font-variant-numeric:tabular-nums}
 .fun{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:16px}.fun li{display:flex;gap:10px;line-height:1.35}.fun svg{color:var(--g);flex:none;margin-top:1px}.fun li[data-wanted=true]{font-weight:700}
 .why{margin:0;font-size:15px;color:var(--mut);list-style:none}.card>.why{padding:14px 18px 0}.why li+li{margin-top:2px}
 .act{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;align-self:end}.card>.act{padding:18px}
