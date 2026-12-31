@@ -21,8 +21,8 @@ export function Rounds({ courses }: { courses: TripCourse[] }) {
   );
 }
 
-export function TripPhoto({ courses, name, children, sizes }: { courses: TripCourse[]; name: string; children?: ReactNode; sizes: string }) {
-  const p = tripPhoto(courses);
+export function TripPhoto({ slug, courses, name, children, sizes }: { slug: string; courses: TripCourse[]; name: string; children?: ReactNode; sizes: string }) {
+  const p = tripPhoto(slug, courses);
   return (
     <div className={css.shot}>
       {p && <Pic path={p.path} alt={p.name} sizes={sizes} />}
@@ -48,7 +48,7 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
 }) {
   return (
     <article className={css.card} data-on={on} data-deal={deal} style={{ "--i": index } as React.CSSProperties}>
-      <TripPhoto courses={courses} name={name} sizes="(max-width: 900px) 100vw, 400px"><span className={css.flag}>{tag}</span></TripPhoto>
+      <TripPhoto slug={slug} courses={courses} name={name} sizes="(max-width: 900px) 100vw, 400px"><span className={css.flag}>{tag}</span></TripPhoto>
       <TripTags slug={slug} />
       <div className={css.priceRow}><span className={css.price}>{about(avg)}</span><span>per person<br />likely {likely(avg)}</span></div>
       <div className={css.pitch}>{ai && <><p>{ai.why}</p>{ai.headsUp && <p className={css.heads}><AlertTriangle size={18} strokeWidth={2.4} aria-hidden="true" /><span>{ai.headsUp}</span></p>}</>}</div>

@@ -46,7 +46,7 @@ export default function GroupVote({ slug }: { slug: string }) {
   if (trip.status === "LOCKED" && picked) return (
     <Shell>
       <div className={css.ballot}>
-        <TripPhoto courses={picked.courses} name={picked.destName} sizes="(max-width: 600px) 100vw, 560px" />
+        <TripPhoto slug={picked.destSlug} courses={picked.courses} name={picked.destName} sizes="(max-width: 600px) 100vw, 560px" />
         <h1 style={{ marginTop: 20 }}>{trip.name} is on</h1>
         <p style={{ margin: "6px 0 12px", fontSize: 19 }}>{span(picked.start, picked.end)}</p>
         <TripTags slug={picked.destSlug} max={5} />
@@ -123,7 +123,7 @@ export default function GroupVote({ slug }: { slug: string }) {
           <p className={css.hint}>Tap your favorite first, then your second. {f.homeAirport ? `Prices are ballparks for you, from ${f.homeAirport}.` : "Add your airport to see your own price."}</p>
           <div className={css.vote}>
             {trip.options.map((o) => {
-              const r = f.votes.indexOf(o.id), pic = tripPhoto(o.courses), fun = funFor(o.destSlug, o.start, o.end).slice(0, 3).map((x) => ({ ...x, checkDates: needsSchedule(x) }));
+              const r = f.votes.indexOf(o.id), pic = tripPhoto(o.destSlug, o.courses), fun = funFor(o.destSlug, o.start, o.end).slice(0, 3).map((x) => ({ ...x, checkDates: needsSchedule(x) }));
               return (
                 <div key={o.id} className={css.voteCard} data-on={r >= 0}>
                   <div className={css.voteShot}>{pic && <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" />}{r >= 0 && <em>{["1st", "2nd", "3rd"][r]}</em>}</div>

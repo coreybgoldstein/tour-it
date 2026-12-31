@@ -1,5 +1,5 @@
 // Course photos already in our own storage (tour-it-photos bucket), by course id.
-// Left out on purpose: anything with a photographer's watermark.
+// Left out on purpose: anything with a watermark, a logo, or a satellite view.
 export const COURSE_PHOTOS: Record<string, string> = {
   "81744ab7-8c40-4c3f-b2ba-d724d6d278b8": "course-images/arcadian-shores-golf-club--cover.jpg", // Arcadian Shores Golf Club
   "d77234a3-d574-442f-b2a5-b41286230776": "course-images/arizona-national-golf-club--cover.jpg", // Arizona National Golf Club
@@ -17,11 +17,9 @@ export const COURSE_PHOTOS: Record<string, string> = {
   "fb15840d-9448-4e25-a932-924faf1a4858": "course-images/caledonia-golf-fish-club--cover.jpg", // Caledonia Golf & Fish Club
   "554caa01-a334-42ca-87a5-9094ba9103de": "course-images/captains-golf-course--cover.jpg", // Captains Golf Course
   "448289a9-5fa8-40e2-8d54-05e2821f9ef7": "course-images/cascata-golf-course--cover.jpg", // Cascata Golf Course
-  "7328fbce-0496-4881-8f74-38c071e69d82": "course-images/7328fbce-0496-4881-8f74-38c071e69d82-cover.jpg", // Cog Hill Golf & Country Club
   "de175163-fedd-484f-a99f-f1132cad65cc": "covers/de175163-fedd-484f-a99f-f1132cad65cc/1779749978924.jpeg", // Coyote Moon Golf Course
   "add24a40-6489-4a5b-9a77-a4c8e5d44f5e": "course-images/add24a40-6489-4a5b-9a77-a4c8e5d44f5e-cover.jpg", // Crosswater Golf Course
   "c3305d68-59ed-4fc4-9ab3-744c8266968d": "covers/c3305d68-59ed-4fc4-9ab3-744c8266968d/1779725631028.jpeg", // Douglaston Golf Course
-  "dd36f64e-9315-4ef1-bb91-d736f65a6d93": "course-images/eaglevail-golf-club--cover.jpg", // EagleVail Golf Club
   "321da61a-4710-4571-bf4a-d39219886276": "course-images/321da61a-4710-4571-bf4a-d39219886276-cover.jpg", // Edgewood Tahoe Golf Course
   "1e7c4018-6db8-44e5-a508-f61655f34912": "covers/1e7c4018-6db8-44e5-a508-f61655f34912/1779735576113.jpeg", // Eisenhower Park, Red Course
   "cdfa7784-cfc6-4c46-a51d-e7b319164843": "course-images/cdfa7784-cfc6-4c46-a51d-e7b319164843-cover.jpg", // Fallen Oak Golf Course
@@ -29,7 +27,6 @@ export const COURSE_PHOTOS: Record<string, string> = {
   "edaf7081-e825-4c34-8c8f-afd21849bf02": "course-images/edaf7081-e825-4c34-8c8f-afd21849bf02-cover.jpg", // Forest Dunes Golf Club - The Loop (Black Course)
   "fecd7917-9052-4c94-acb8-432555337b4d": "course-images/fecd7917-9052-4c94-acb8-432555337b4d-cover.jpg", // Forest Dunes Golf Club - The Loop (Red Course)
   "6d5209fc-0c4c-451b-bb4a-4a0b81198c7b": "course-images/6d5209fc-0c4c-451b-bb4a-4a0b81198c7b-cover.jpg", // Forest Dunes Golf Resort
-  "34be64ec-b3d3-4484-b752-b6352e66e998": "course-images/george-w-dunne-national-golf-course--cover.jpg", // George W. Dunne National Golf Course
   "0176bb8f-fd35-4ead-951b-d5220d6098dc": "course-images/0176bb8f-fd35-4ead-951b-d5220d6098dc-cover.jpg", // Golden Horseshoe Golf Club Gold Course
   "7bca915e-53e6-4a74-8ffd-758dac255665": "course-images/7bca915e-53e6-4a74-8ffd-758dac255665-cover.jpg", // Golf Courses of Lawsonia
   "189f93b9-8daa-4290-9c58-7b0c06897d8c": "course-images/grayhawk-golf-club-raptor-course--cover.jpg", // Grayhawk Golf Club - Raptor Course
@@ -41,7 +38,6 @@ export const COURSE_PHOTOS: Record<string, string> = {
   "d3d78ea9-cf4a-487b-ba6d-2b6ee6af8008": "course-images/d3d78ea9-cf4a-487b-ba6d-2b6ee6af8008-cover.jpg", // Harbour Town Golf Links
   "cd34cf5f-99db-4e57-ac17-22198f6a166a": "course-images/hilton-head-national-golf-club--cover.jpg", // Hilton Head National Golf Club
   "700c5e1f-4d84-41c5-99a2-d8312493fc33": "course-images/hualalai-golf-club-nicklaus-course--cover.jpg", // Hualalai Golf Club Nicklaus Course
-  "ce328265-6c7c-41cc-b870-10dc5436e878": "covers/ce328265-6c7c-41cc-b870-10dc5436e878/1779436891610.jpeg", // Incline Village Golf Courses - Mountain Course
   "2ecaef68-0515-4807-95c1-52b31bce3917": "course-images/2ecaef68-0515-4807-95c1-52b31bce3917-cover.jpg", // Innisbrook Golf Resort
   "14159c1c-8c30-4ac0-81f0-de14abaac91c": "course-images/kearney-hill-golf-links--cover.jpg", // Kearney Hill Golf Links
   "647bbdcd-23ac-4105-9825-1eea55d2222b": "covers/a3edabfe-b2d6-4343-a309-4ae71f178e1b/1774766228663.jpeg", // Kiawah Island Golf Resort - The Ocean Course
@@ -68,7 +64,6 @@ export const COURSE_PHOTOS: Record<string, string> = {
   "5ab93b48-963f-4780-96e3-8ec389c52341": "course-images/5ab93b48-963f-4780-96e3-8ec389c52341-cover.jpg", // Pinehurst Resort - No. 10
   "8e19770b-e87c-4e1b-acfa-dce46fc88dc8": "course-images/poppy-hills-golf-course--cover.jpg", // Poppy Hills Golf Course
   "07dc7133-1486-441f-b9b4-e29db65700f1": "course-images/quintero-golf-club--cover.jpg", // Quintero Golf Club
-  "75b8a19a-6ec4-46fd-ac49-60b25d002e69": "course-images/ralph-myhre-golf-course--cover.jpg", // Ralph Myhre Golf Course
   "aa8c0117-c491-423f-9665-7a132f08f5d2": "course-images/aa8c0117-c491-423f-9665-7a132f08f5d2-cover.jpg", // Rams Hill Golf Club
   "524eb087-4fd5-4aea-a1fa-00131b127cf2": "course-images/524eb087-4fd5-4aea-a1fa-00131b127cf2-cover.jpg", // Red Sky Ranch, Greg Norman Course
   "b9d9b5b3-59e4-4ba3-ae30-552d271fffda": "course-images/b9d9b5b3-59e4-4ba3-ae30-552d271fffda-cover.jpg", // Red Sky Ranch, Tom Fazio Course

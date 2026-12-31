@@ -346,7 +346,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
       <div className={css.split}>
         <section>
           <h2>{picked ? "The rounds" : "Votes so far"}</h2>
-          {picked && <div className={css.panel}><TripPhoto courses={picked.courses} name={picked.destName} sizes="(max-width: 900px) 100vw, 560px" /><Rounds courses={picked.courses} /><FunList items={funOf(picked, trip)} /></div>}
+          {picked && <div className={css.panel}><TripPhoto slug={picked.destSlug} courses={picked.courses} name={picked.destName} sizes="(max-width: 900px) 100vw, 560px" /><Rounds courses={picked.courses} /><FunList items={funOf(picked, trip)} /></div>}
           {!trip.options.length && <><p className={css.mut} style={{ margin: "8px 0 16px" }}>No trips to vote on yet.</p><button type="button" className={css.btn} onClick={onTrips}>Pick three trips</button></>}
           {!picked && trip.options.length > 0 && <>
             <p className={`${css.mut} ${css.sm}`} style={{ margin: "6px 0 14px" }}>A first choice is worth 3 points, second 2, third 1.{leaders.length > 1 ? " It's a tie at the top, so it's your call." : ""}</p>
