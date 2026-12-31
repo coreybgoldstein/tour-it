@@ -1,8 +1,10 @@
 import { COURSE_PHOTOS } from "./coursePhotos";
+import { PLACE_PHOTOS } from "./placePhotos";
 import type { TripCourse } from "./types";
 
 const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/tour-it-photos/`;
-export const photoUrl = (path: string) => BASE + path;
+/** Paths that start with a slash are in /public. The rest are in our photo storage. */
+export const photoUrl = (path: string) => (path.startsWith("/") ? path : BASE + path);
 
 export type Photo = { path: string; name: string; where: string };
 
@@ -66,5 +68,6 @@ const NEARBY: Record<string, { path: string; name: string }> = {
 export function tripPhoto(slug: string, courses: Pick<TripCourse, "id" | "name" | "rank">[]): { path: string; name: string } | null {
   const c = [...courses].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999)).find((x) => COURSE_PHOTOS[x.id]);
   if (c) return { path: COURSE_PHOTOS[c.id], name: c.name };
+  if (PLACE_PHOTOS[slug]) return { path: `/trips/${slug}.webp`, name: PLACE_PHOTOS[slug].shows };
   return NEARBY[slug] ? { path: NEARBY[slug].path, name: `${NEARBY[slug].name}, nearby` } : null;
 }

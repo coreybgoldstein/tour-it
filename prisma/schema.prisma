@@ -1244,6 +1244,8 @@ model GroupTrip {
   contactEmail   String? // captain's email, only after asking for quotes. Goes to a company only when picked.
   quoteNote      String? // captain's note to the companies
   quotesAskedAt  DateTime?
+  plan           Json? // the day by day, once the captain changes our draft. { optionId, items }
+  bookBy         String? // "company" or "self", once the captain picks how to book it
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @default(now()) @updatedAt
 
@@ -1251,6 +1253,7 @@ model GroupTrip {
   options GroupTripOption[]
   votes   GroupTripVote[]
   quotes  GroupTripQuote[]
+  notes   GroupTripPlanNote[]
 }
 
 model GroupTripGolfer {
@@ -1268,8 +1271,9 @@ model GroupTripGolfer {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @default(now()) @updatedAt
 
-  trip  GroupTrip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  trip  GroupTrip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
   votes GroupTripVote[]
+  notes GroupTripPlanNote[]
 
   @@index([tripId, sortOrder])
 }
@@ -1312,6 +1316,28 @@ model GroupTripVote {
   @@unique([golferId, rank])
   @@index([tripId])
   @@index([optionId])
+}
+
+// What the group thinks of the day by day: a thumb and a comment on one item,
+// or an idea for a day (no itemId). A partial unique index keeps it to one per
+// golfer per item.
+model GroupTripPlanNote {
+  id        String   @id @default(cuid())
+  tripId    String
+  optionId  String // the trip that was locked in, so notes don't follow a different one
+  golferId  String
+  itemId    String?
+  day       String? // YYYY-MM-DD, for ideas
+  vote      Int      @default(0) // 1, 0 or -1
+  text      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  trip   GroupTrip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  golfer GroupTripGolfer @relation(fields: [golferId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, optionId])
+  @@index([golferId])
 }
 
 // Companies and resorts we can ask for a quote. No client access, same as the

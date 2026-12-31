@@ -1,0 +1,58 @@
+{
+ "st-andrews": {
+  "title": "File:R&A Clubhouse, Old Course, Swilcan Burn bridge.jpg",
+  "author": "Optograph",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:R%26A_Clubhouse,_Old_Course,_Swilcan_Burn_bridge.jpg",
+  "shows": "Swilcan Bridge, Old Course"
+ },
+ "casa-de-campo": {
+  "title": "File:CasaDeCampo-TeethOfTheDog.jpg",
+  "author": "Baybay1901",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:CasaDeCampo-TeethOfTheDog.jpg",
+  "shows": "Teeth of the Dog, Casa de Campo",
+  "size": [
+   1062,
+   787
+  ]
+ },
+ "sandwich-and-deal": {
+  "title": "File:Sandwich , Royal St George golf links - geograph.org.uk - 7171971.jpg",
+  "author": "Jim Osley",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sandwich_,_Royal_St_George_golf_links_-_geograph.org.uk_-_7171971.jpg",
+  "shows": "Royal St George's links, Sandwich",
+  "size": [
+   1186,
+   787
+  ]
+ },
+ "gower-and-carmarthen-bay": {
+  "title": "File:Beautiful Three Cliffs Bay, Gower Peninsula Wales.jpg",
+  "author": "Keith Lawson 11",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Beautiful_Three_Cliffs_Bay,_Gower_Peninsula_Wales.jpg",
+  "shows": "Three Cliffs Bay, Gower",
+  "size": [
+   1190,
+   787
+  ]
+ },
+ "harrogate-and-leeds": {
+  "title": "File:Knaresborough Viaduct from River Nidd.jpg",
+  "author": "TJBlackwell",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Knaresborough_Viaduct_from_River_Nidd.jpg",
+  "shows": "Knaresborough Viaduct, River Nidd",
+  "size": [
+   1525,
+   727
+  ]
+ }
+}

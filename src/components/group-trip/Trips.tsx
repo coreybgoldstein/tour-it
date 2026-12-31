@@ -8,8 +8,8 @@ import { tripPhoto } from "@/lib/group-trip/photos";
 import { airportsOf, place } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import type { AiNote, CostLine, TripCourse } from "@/lib/group-trip/types";
-import { CostIcon, FunIcon, TripTags, tagsOf } from "./icons";
-import Scene from "./Scene";
+import { CostIcon, FunIcon, TripTags } from "./icons";
+import { Outline, PhotoCredit, PlaceChip, Poster } from "./Place";
 import { Pic } from "./Reveal";
 import { RouteMap } from "./ui";
 import css from "./groupTrip.module.css";
@@ -27,10 +27,24 @@ export function TripPhoto({ slug, courses, name, children, sizes }: { slug: stri
   const p = tripPhoto(slug, courses);
   return (
     <div className={css.shot}>
-      {p ? <Pic path={p.path} alt={p.name} sizes={sizes} /> : <Scene tags={tagsOf(slug)} />}
+      {p ? <Pic path={p.path} alt={p.name} sizes={sizes} /> : <Poster slug={slug} />}
       {children}
-      <div className={css.shotText}><h3>{name}</h3>{p && <span>{p.name}</span>}</div>
+      <div className={css.shotText}><h3>{name}</h3>{p && <span>{p.name}<PhotoCredit slug={p.path.startsWith("/") ? slug : ""} /></span>}</div>
     </div>
+  );
+}
+
+/** Top of a locked-in trip: the place, its flag, and where it sits on the map. */
+export function TripHero({ slug, courses, title, sub }: { slug: string; courses: TripCourse[]; title: string; sub: ReactNode }) {
+  const p = tripPhoto(slug, courses);
+  return (
+    <header className={css.tripHero}>
+      <div className={css.tripHeroShot}>
+        {p ? <Pic path={p.path} alt={p.name} sizes="(max-width: 1280px) 100vw, 1280px" priority low /> : <Poster slug={slug} />}
+        {p && <p>{p.name}<PhotoCredit slug={p.path.startsWith("/") ? slug : ""} /></p>}
+      </div>
+      <div className={css.tripHeroText}><div><PlaceChip slug={slug} /><h1>{title}</h1><p>{sub}</p></div>{p && <Outline slug={slug} />}</div>
+    </header>
   );
 }
 

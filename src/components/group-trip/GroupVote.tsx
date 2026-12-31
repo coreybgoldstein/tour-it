@@ -12,8 +12,9 @@ import { travel } from "@/lib/group-trip/travel";
 import type { GroupView } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
 import { Pic } from "./Reveal";
-import Book from "./Book";
-import { CostList, FunList, Rounds, TripPhoto } from "./Trips";
+import { GroupBooking } from "./Booking";
+import PlanBoard, { type Weigh } from "./PlanBoard";
+import { CostList, FunList, Rounds, TripHero } from "./Trips";
 import { HandicapInput, PlacePick, Shell, api, message } from "./ui";
 import css from "./groupTrip.module.css";
 
@@ -33,6 +34,7 @@ export default function GroupVote({ slug }: { slug: string }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [who, setWho] = useState<string | null>(null);
   const url = `/api/group-trips/${slug}/group`;
 
   const accept = useCallback((t: GroupView) => {
@@ -52,24 +54,40 @@ export default function GroupVote({ slug }: { slug: string }) {
   const picked = trip.options.find((o) => o.id === trip.pickedOptionId);
   const captain = trip.captainName;
 
-  if (trip.status === "LOCKED" && picked) return (
-    <Shell>
-      <div className={css.ballot}>
-        <TripPhoto slug={picked.destSlug} courses={picked.courses} name={picked.destName} sizes="(max-width: 600px) 100vw, 560px" />
-        <h1 style={{ marginTop: 20 }}>{trip.name} is on</h1>
-        <p style={{ margin: "6px 0 12px", fontSize: 19 }}>{span(picked.start, picked.end)}</p>
-        <TripTags slug={picked.destSlug} max={5} />
-        <div style={{ margin: "16px 0" }}><span className={css.price}>{about(priceFor(picked))}</span> <span className={css.mut}>{f.homeAirport ? `for you, from ${place(f.homeAirport)?.name}` : "average per person"}</span></div>
-        <Rounds courses={picked.courses} />
-        {picked.costs && <><h4 style={{ marginTop: 20 }}>What you&apos;d pay</h4><CostList costs={picked.costs} there={f.homeAirport ? travel(f.homeAirport, picked.destAirport, picked.airportMin).cost : Math.max(0, picked.avgCost - picked.baseCost)} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average"} totalNote={f.homeAirport ? "For you" : "Average per person"} /></>}
-        <p className={css.hint} style={{ marginTop: 14 }}>Tap a course to scout it. Prices are ballparks. {captain} takes it from here.</p>
-        <div className={css.q}><FunList items={funFor(picked.destSlug, picked.start, picked.end).slice(0, 4)} notes /></div>
-        <Book option={picked} crew={trip.golfers.length} home={f.homeAirport} sites={trip.sites} town={trip.town} captain={trip.isCaptainDevice ? undefined : captain} />
-        <div className={css.q} style={{ marginTop: 18 }}><h2 className={css.lb}>The crew</h2><p>{trip.golfers.map((g) => g.name).join(", ")}</p></div>
-        {trip.isCaptainDevice && <Link className={`${css.btn} ${css.full}`} href={`/plan/${slug}`}>Back to your trip</Link>}
-      </div>
-    </Shell>
-  );
+  if (trip.status === "LOCKED" && picked) {
+    const open = trip.golfers.filter((g) => !g.claimed && (trip.isCaptainDevice || g.name !== captain));
+    const weigh = async (w: Weigh) => {
+      if (!trip.me && !who) { showToast("Tap your name first, so everyone knows who said it."); go("who"); return; }
+      setBusy(true);
+      try { accept((await api<{ trip: GroupView }>(`/api/group-trips/${slug}/plan`, { method: "POST", body: { ...w, golferId: who } })).trip); }
+      catch (e) { showToast(message(e)); }
+      setBusy(false);
+    };
+    return (
+      <Shell>
+        <TripHero slug={picked.destSlug} courses={picked.courses} title={`${trip.name} is on`} sub={`${picked.destName}, ${span(picked.start, picked.end)}`} />
+        <div className={css.lockedGrid}>
+          <div>
+            <GroupBooking trip={trip} picked={picked} home={f.homeAirport} />
+            {trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain={captain} onWeigh={weigh}>
+              {!trip.me && open.length > 0 && <div id="who" className={css.whoAmI}><b>Which one are you?</b><div className={css.chips}>{open.map((g) => <button key={g.id} type="button" aria-pressed={who === g.id} onClick={() => setWho(g.id)}>{g.name}</button>)}</div></div>}
+            </PlanBoard>}
+          </div>
+          <aside>
+            <h2>What you&apos;d pay</h2>
+            <div style={{ margin: "14px 0" }}><span className={css.price}>{about(priceFor(picked))}</span> <span className={css.mut}>{f.homeAirport ? `for you, from ${place(f.homeAirport)?.name}` : "average per person"}</span></div>
+            {picked.costs && <CostList costs={picked.costs} there={f.homeAirport ? travel(f.homeAirport, picked.destAirport, picked.airportMin).cost : Math.max(0, picked.avgCost - picked.baseCost)} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average"} totalNote={f.homeAirport ? "For you" : "Average per person"} />}
+            <h2 style={{ marginTop: 34 }}>The courses</h2>
+            <div style={{ marginTop: 12 }}><Rounds courses={picked.courses} /></div>
+            <p className={css.hint}>Tap a course to scout it. Prices are ballparks.</p>
+            <h2 style={{ marginTop: 34 }}>The crew</h2>
+            <p style={{ marginTop: 8 }}>{trip.golfers.map((g) => g.name).join(", ")}</p>
+            {trip.isCaptainDevice && <Link className={`${css.btn} ${css.full}`} style={{ marginTop: 20 }} href={`/plan/${slug}`}>Back to your trip</Link>}
+          </aside>
+        </div>
+      </Shell>
+    );
+  }
 
   if (trip.voteClosed && trip.options.length) {
     const top = Math.max(1, ...trip.options.map((o) => o.points));

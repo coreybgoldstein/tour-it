@@ -6,6 +6,7 @@ import {
 import { matchTrips } from "@/lib/group-trip/engine";
 import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
 import { send } from "@/lib/group-trip/mail";
+import { planAct } from "@/lib/group-trip/planServer";
 import { shiftDay, todayIn } from "@/lib/group-trip/deadline";
 
 export const dynamic = "force-dynamic";
@@ -120,6 +121,13 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       ok(await db().from("GroupTrip").update({ voteDeadline: shiftDay(todayIn(), days), updatedAt: now() }).eq("id", t.id));
       break;
     }
+    case "plan":
+      await planAct(t, b);
+      break;
+    case "bookBy":
+      if (b.by !== "company" && b.by !== "self") throw new ApiError(400, "Pick one of the two.");
+      ok(await db().from("GroupTrip").update({ bookBy: b.by, updatedAt: now() }).eq("id", t.id));
+      break;
     case "askQuotes":
       await askForQuotes(t, b);
       break;

@@ -72,7 +72,7 @@ export async function askForQuotes(t: TripRow, b: Record<string, unknown>) {
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
   const fits = (await partnersFor(d?.state ?? "", !!d?.abroad)).filter((p) => !have.some((h) => h.partnerId === p.id));
 
-  ok(await db().from("GroupTrip").update({ contactEmail: email, quoteNote: note, quotesAskedAt: stillAsked(t) ? t.quotesAskedAt : now(), updatedAt: now() }).eq("id", t.id));
+  ok(await db().from("GroupTrip").update({ contactEmail: email, quoteNote: note, bookBy: "company", quotesAskedAt: stillAsked(t) ? t.quotesAskedAt : now(), updatedAt: now() }).eq("id", t.id));
   const brief = briefFor({ ...t, quoteNote: note }, o, count.length);
   if (fits.length) ok(await db().from("GroupTripQuote").insert(fits.map((p) => ({ id: randomUUID(), tripId: t.id, optionId: o.id, partnerId: p.id, brief }))));
   if (!stillAsked(t)) await tellOwner(`Quote request: ${brief.golfers} golfers, ${brief.where}`, `${brief.golfers} golfers want quotes on ${brief.where}, ${brief.dates}.\n\nRickie lined up ${fits.length} ${fits.length === 1 ? "company" : "companies"}. Nothing goes out until you send it:\n${SITE()}/admin/quotes`);

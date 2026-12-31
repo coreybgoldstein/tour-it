@@ -8,13 +8,13 @@ import { useRouter } from "next/navigation";
 import { about, day, nightsBetween, span } from "@/lib/group-trip/format";
 import { funFor, wantedFun } from "@/lib/group-trip/fun";
 import { place } from "@/lib/group-trip/places";
-import type { AiNote, CaptainTrip, QuoteView, TripPick } from "@/lib/group-trip/types";
-import Book from "./Book";
-import Quotes from "./Quotes";
+import type { AiNote, BookBy, CaptainTrip, QuoteView, TripPick } from "@/lib/group-trip/types";
+import { CaptainBooking } from "./Booking";
+import PlanBoard, { type PlanOp } from "./PlanBoard";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
 import SetupForm, { newGolfer, type Form } from "./SetupForm";
-import { FunList, FunNotes, Rounds, TripCard, TripDetail, TripPhoto } from "./Trips";
+import { FunList, FunNotes, Rounds, TripCard, TripDetail, TripHero } from "./Trips";
 import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
 
@@ -266,6 +266,7 @@ export default function Planner({ slug }: { slug?: string }) {
         onUnlock={() => act("unlock")}
         onEmail={(email) => act("emailLink", { email }).then((ok) => { if (ok) showToast("Sent. Check your inbox for your captain link.", "success"); })}
         onExtend={() => act("extendVote", { days: 2 })}
+        onWay={(by) => act("bookBy", { by })} onPlan={(op) => act("plan", op)}
         onReset={(id, name) => setConfirm({ title: `Reset ${name}?`, text: "Use this if the wrong person tapped this name. It clears the vote and budget so the right person can answer.", yes: `Reset ${name}`, run: () => act("resetGolfer", { id }) })} />}
       {confirm && <ConfirmSheet title={confirm.title} text={confirm.text} yes={confirm.yes} onClose={() => setConfirm(null)} onYes={() => { const c = confirm; setConfirm(null); c.run(); }} />}
     </Shell>
@@ -340,9 +341,9 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
 /** Names in a sentence: "Kev", "Kev and Tyler", "Kev, Tyler and Mo". */
 const listNames = (n: string[]) => (n.length < 3 ? n.join(" and ") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
 
-function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onAsk, onChoose, onEmail, onExtend }: {
+function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onAsk, onChoose, onEmail, onExtend, onWay, onPlan }: {
   trip: CaptainTrip; captainKey: string; busy: boolean; onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onLock: (id: string, name: string) => void; onUnlock: () => void; onReset: (id: string, name: string) => void; onTrips: () => void;
-  onEmail: (email: string) => void; onExtend: () => void;
+  onEmail: (email: string) => void; onExtend: () => void; onWay: (by: BookBy) => void; onPlan: (op: PlanOp) => Promise<boolean>;
 }) {
   const [email, setEmail] = useState(trip.email ?? "");
   const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -353,7 +354,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
   const leaders = trip.options.filter((o) => best > 0 && o.points === best);
   const by = trip.voteDeadline && !trip.voteClosed ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "short", day: "numeric" })}.` : "";
   const text = picked
-    ? `${trip.name} is on: ${picked.destName}, ${span(picked.start, picked.end)}. Details and where to book: ${link}`
+    ? `${trip.name} is on: ${picked.destName}, ${span(picked.start, picked.end)}. Here's the plan. Tell me what you'd change: ${link}`
     : trip.options.length
       ? `${trip.name}: ${trip.options.map((o) => `${o.destName} (${about(o.avgCost)})`).join(", ")}. Pick your dates, set your budget (only you see it) and rank them.${by} No login: ${link}`
       : `${trip.name}: tell me where you're coming from, which dates work and your budget (only you see it). Takes a minute, no login: ${link}`;
@@ -373,10 +374,22 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
     const ok = await copyText(`${origin}/plan/${trip.slug}#key=${captainKey}`);
     showToast(ok ? "Captain link copied. Keep it to yourself." : "Couldn't copy the link on this browser.", ok ? "success" : "error");
   };
+  const keep = (
+      <div className={css.q} style={{ marginTop: 22 }}>
+        <h2 className={css.lb} style={{ fontSize: 24 }}>{trip.email ? "Your captain link is saved" : "Don't lose this trip"}</h2>
+        <p className={css.hint}>{trip.email ? `We sent it to ${trip.email}. Send it again or to a new address any time.` : "We'll email you your captain link so you can open the trip from any phone or computer. We'll also remind you when voting is about to close. The group never sees your email."}</p>
+        <div className={css.keep}>
+          <input className={css.in} type="email" autoComplete="email" aria-label="Your email" placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button type="button" className={trip.email ? css.ghost : css.btn} disabled={busy || !email.trim()} onClick={() => onEmail(email.trim())}><Mail size={18} strokeWidth={2.4} aria-hidden="true" />{trip.email ? "Send it again" : "Email me my link"}</button>
+        </div>
+      </div>
+  );
   return (
     <>
-      <h1>{picked ? `It's ${picked.destName}` : trip.options.length ? `${voted} of ${crew} have voted` : "Get the group in"}</h1>
-      <p className={css.lead}>{picked ? `${span(picked.start, picked.end)}, ${about(picked.avgCost)} a person.` : trip.options.length ? `One link for the group chat. Nobody downloads anything or makes an account.${trip.voteDeadline && !trip.voteClosed ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Send the link now to collect cities, dates and private budgets. When you're ready, pick three trips and the same link becomes the vote."}</p>
+      {picked ? <TripHero slug={picked.destSlug} courses={picked.courses} title={`It's ${picked.destName}`} sub={`${span(picked.start, picked.end)}, ${about(picked.avgCost)} a person`} /> : <>
+            <h1>{trip.options.length ? `${voted} of ${crew} have voted` : "Get the group in"}</h1>
+      <p className={css.lead}>{trip.options.length ? `One link for the group chat. Nobody downloads anything or makes an account.${trip.voteDeadline && !trip.voteClosed ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Send the link now to collect cities, dates and private budgets. When you're ready, pick three trips and the same link becomes the vote."}</p>
+      </>}
       {!picked && trip.voteClosed && (
         <div className={css.banner} role="status">
           <p><b>Voting closed {trip.voteDeadline ? day(trip.voteDeadline, { month: "long", day: "numeric" }) : ""}.</b> {leader ? `${leader.destName} won with ${leader.points} ${leader.points === 1 ? "point" : "points"}. Lock it in below.` : best > 0 ? "It's a tie at the top, so it's your call." : "Nobody voted, so it's your call."}{voted > 0 && voted < crew ? ` ${crew - voted} of ${crew} didn't vote.` : ""}</p>
@@ -401,20 +414,13 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
         {(picked || !trip.options.length) && <Link className={css.ghost} href={`/t/${trip.slug}`}>{picked ? "See the group page" : "Answer for yourself"}</Link>}
         <button type="button" className={css.ghost} title="Run the trip from another phone or computer. Keep it to yourself." onClick={captainLink}>Copy captain link</button>
       </div>
-      <div className={css.q} style={{ marginTop: 22 }}>
-        <h2 className={css.lb} style={{ fontSize: 24 }}>{trip.email ? "Your captain link is saved" : "Don't lose this trip"}</h2>
-        <p className={css.hint}>{trip.email ? `We sent it to ${trip.email}. Send it again or to a new address any time.` : "We'll email you your captain link so you can open the trip from any phone or computer. We'll also remind you when voting is about to close. The group never sees your email."}</p>
-        <div className={css.keep}>
-          <input className={css.in} type="email" autoComplete="email" aria-label="Your email" placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button type="button" className={trip.email ? css.ghost : css.btn} disabled={busy || !email.trim()} onClick={() => onEmail(email.trim())}><Mail size={18} strokeWidth={2.4} aria-hidden="true" />{trip.email ? "Send it again" : "Email me my link"}</button>
-        </div>
-      </div>
-      {picked && <Quotes trip={trip} ballpark={picked.avgCost} busy={busy} onAsk={onAsk} onChoose={onChoose} />}
-      {picked && <Book option={picked} crew={crew} home={trip.golfers.find((g) => g.isCaptain)?.homeAirport} sites={trip.sites} town={trip.town} waiting={!!trip.quotes && !trip.quotes.list.some((x) => x.status === "CHOSEN")} />}
+      {!picked && keep}
+      {picked && <CaptainBooking trip={trip} picked={picked} busy={busy} onWay={onWay} onAsk={onAsk} onChoose={onChoose} />}
+      {picked && trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain="You" onPlan={onPlan} />}
       <div className={css.split}>
         <section id="votes" className={css.anchor}>
           <h2>{picked ? "The rounds" : "Votes so far"}</h2>
-          {picked && <div className={css.panel}><TripPhoto slug={picked.destSlug} courses={picked.courses} name={picked.destName} sizes="(max-width: 900px) 100vw, 560px" /><Rounds courses={picked.courses} /><FunList items={funOf(picked, trip)} notes /></div>}
+          {picked && <div className={css.panel}><Rounds courses={picked.courses} /><FunList items={funOf(picked, trip)} notes /></div>}
           {!trip.options.length && <><p className={css.mut} style={{ margin: "8px 0 16px" }}>No trips to vote on yet.</p><button type="button" className={css.btn} onClick={onTrips}>Pick three trips</button></>}
           {!picked && trip.options.length > 0 && <>
             <p className={`${css.mut} ${css.sm}`} style={{ margin: "6px 0 14px" }}>A first choice is worth 3 points, second 2, third 1.{leaders.length > 1 ? " It's a tie at the top, so it's your call." : ""}</p>
@@ -434,14 +440,15 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
         <section>
           <h2>The crew</h2>
           {nudge && !picked && !trip.voteClosed && <button type="button" className={css.ghost} style={{ margin: "10px 0 6px" }} onClick={() => share(nudge)}><Megaphone size={18} strokeWidth={2.4} aria-hidden="true" />Nudge {waiting.length === 1 ? waiting[0] : `the ${waiting.length} who haven't`}</button>}
-          <p className={`${css.mut} ${css.sm}`} style={{ margin: "6px 0 8px" }}>{trip.budgetsIn} of {crew} set a private max. You&apos;ll see how many each trip works for once 3 have, never whose number is whose.</p>
+          {!picked && <p className={`${css.mut} ${css.sm}`} style={{ margin: "6px 0 8px" }}>{trip.budgetsIn} of {crew} set a private max. You&apos;ll see how many each trip works for once 3 have, never whose number is whose.</p>}
           {trip.golfers.map((g) => (
             <div key={g.id} className={css.person}>
               <span><b>{g.name}</b> <span className={`${css.mut} ${css.sm}`}>{place(g.homeAirport)?.name ?? "no city yet"}</span></span>
-              <span className={css.row}><span className={css.sm}>{g.voted ? "Voted" : g.answered ? "Answered, no vote yet" : "Waiting"}</span>
+              <span className={css.row}>{!picked && <span className={css.sm}>{g.voted ? "Voted" : g.answered ? "Answered, no vote yet" : "Waiting"}</span>}
                 {g.claimed && trip.status !== "LOCKED" && <button type="button" className={`${css.link} ${css.sm}`} aria-label={`Reset ${g.name}`} onClick={() => onReset(g.id, g.name)}>Reset</button>}</span>
             </div>
           ))}
+          {picked && keep}
         </section>
       </div>
     </>

@@ -76,6 +76,21 @@ export type TripPick = {
   variants: number;
 };
 
+// ── The day by day ──────────────────────────────────────────────────────────
+export const PARTS = ["morning", "midday", "afternoon", "evening"] as const;
+export type Part = (typeof PARTS)[number];
+export const PLAN_KINDS = ["golf", "food", "fun", "travel", "free"] as const;
+export type PlanKind = (typeof PLAN_KINDS)[number];
+export type PlanItem = { id: string; day: string; part: Part; kind: PlanKind; title: string; note: string };
+export type PlanNote = { id: string; name: string; mine: boolean; itemId: string | null; day: string | null; vote: number; text: string | null };
+/** null when the trip has no dates yet. */
+export type PlanView = { days: string[]; items: PlanItem[]; notes: PlanNote[]; /** Still our draft, untouched. */ draft: boolean };
+
+/** How the captain is booking the golf, the rooms and the rides. */
+export type BookBy = "company" | "self";
+/** What the group sees about booking. The price only once a company is picked. */
+export type BookingView = { by: BookBy | null; asked: number; quoted: number; won: { company: string; price: number; includes: CostLine["kind"][]; deposit: number | null } | null };
+
 /** What the captain's browser gets. Never includes anyone's budget. */
 export type CaptainGolfer = {
   id: string; name: string; homeAirport: string | null; handicap: number | null;
@@ -118,6 +133,8 @@ export type CaptainTrip = {
   town: string | null;
   /** null until the captain asks for quotes. */
   quotes: { askedAt: string; email: string; list: QuoteView[] } | null;
+  bookBy: BookBy | null;
+  plan: PlanView | null;
 };
 
 export type GroupView = {
@@ -141,4 +158,6 @@ export type GroupView = {
     maxBudget: number | null; canMake: Record<string, boolean>; answered: boolean; votes: string[];
   } | null;
   isCaptainDevice: boolean;
+  /** Both only once a trip is locked in. */
+  booking: BookingView | null; plan: PlanView | null;
 };

@@ -14,9 +14,9 @@ const LINES = ["Reading everyone's answers", "Checking dates, flights and drive 
 const CUP = 800, LIP = 122, R = 23, START = 60, STRIPS = 26, FLAG_W = 118, FLAG_H = 84, FLAG_Y = -78;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export const Pic = ({ path, alt, sizes, priority }: { path: string; alt: string; sizes: string; priority?: boolean }) => {
+export const Pic = ({ path, alt, sizes, priority, low }: { path: string; alt: string; sizes: string; priority?: boolean; /** Wide crops keep the ground, not the sky. */ low?: boolean }) => {
   const src = photoUrl(path);
-  return <Image src={src} alt={alt} fill sizes={sizes} priority={priority} unoptimized={!src.startsWith("https:")} style={{ objectFit: "cover" }} />;
+  return <Image src={src} alt={alt} fill sizes={sizes} priority={priority} unoptimized={!src.startsWith("https:")} style={{ objectFit: "cover", objectPosition: low ? "50% 85%" : undefined }} />;
 };
 
 /**
