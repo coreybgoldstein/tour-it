@@ -16,7 +16,7 @@ import css from "./groupTrip.module.css";
 export function Rounds({ courses }: { courses: TripCourse[] }) {
   return (
     <ul className={css.rounds}>
-      {courses.map((c) => <li key={c.id}><span><a href={`/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a></span><span>{about(c.fee)}</span></li>)}
+      {courses.map((c) => <li key={c.id}><span>{c.url || !c.id.startsWith("w:") ? <a href={c.url ?? `/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a> : c.name}</span><span>{about(c.fee)}</span></li>)}
     </ul>
   );
 }

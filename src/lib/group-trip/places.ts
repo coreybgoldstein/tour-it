@@ -16,6 +16,12 @@ export function miles(aLat: number, aLng: number, bLat: number, bLng: number) {
   return 3959 * Math.acos(Math.min(1, Math.max(-1, cos)));
 }
 
+/** Where a spot lands on the map, or the nearest edge when it's off it. */
+export const mapSpot = (lat: number, lng: number): [number, number] => {
+  const [x, y] = onMap(lat, lng);
+  return [Math.min(858, Math.max(92, x)), Math.min(538, Math.max(48, y))];
+};
+
 /** Same projection as public/group-trip-map.svg (Albers, lower 48). */
 function onMap(lat: number, lng: number): [number, number] {
   const n = 0.602837, p = Math.sqrt(1.351221 - 2 * n * Math.sin(lat * rad)) / n, t = n * (lng + 96) * rad;

@@ -1,4 +1,4 @@
-import { DESTINATIONS } from "./destinations";
+import { DESTINATIONS } from "./allDestinations";
 import { near25, nightsBetween, usd } from "./format";
 import { funFor, wantedFun, type FunKind } from "./fun";
 import { miles, travel } from "./travel";
@@ -7,14 +7,16 @@ import type { AiNote, Answers, CostLine, DateWindow, Destination, EngineGolfer, 
 /** Fewer private budgets than this and a count could give someone away. */
 export const MIN_BUDGETS = 3;
 /** Keep options in different parts of the map. Relax only if that leaves gaps. */
-const MIN_MILES_APART = [90, 40];
+const MIN_MILES_APART = [90, 40, 12];
 export const milesBetween = (a: Destination, b: Destination) =>
   miles(a.courses[0].lat, a.courses[0].lng, b.courses[0].lat, b.courses[0].lng);
 
 const REGIONS: Record<string, string[]> = {
   Southeast: ["NC", "SC", "GA", "AL", "MS", "KY", "WV", "VA"], Florida: ["FL"],
   Northeast: ["NY", "MA", "VT", "CT", "ME"], Midwest: ["IL", "WI", "MI", "MO", "NE"],
-  Southwest: ["AZ", "NV", "UT", "CA-S"], West: ["CA", "CA-S", "OR", "ID", "CO", "NV", "UT"], Hawaii: ["HI"],
+  Southwest: ["AZ", "NV", "UT", "CA-S"], West: ["CA", "CA-S", "OR", "ID", "CO", "NV", "UT", "WA", "NM", "MT"], Hawaii: ["HI"],
+  Caribbean: ["DO", "PR", "JM", "BB", "BM", "BS", "CW"], "Mexico and Costa Rica": ["MX", "CR"], Canada: ["CAN"],
+  Scotland: ["SCT"], Ireland: ["IRL"], "England and Wales": ["ENG", "WAL"], "Spain and Portugal": ["ES", "PT"], "Rest of Europe": ["EU"],
 };
 const OFF_TAG: Record<string, string> = {
   "Dine out": "food", Nightlife: "nightlife", Casino: "casino", Beach: "beach",
@@ -65,7 +67,7 @@ function price(d: Destination, courses: TripCourse[], rounds: number, nights: nu
   const day = (dine === order ? EAT.mix : dine ? EAT.out : EAT.in) * (AREA[d.lodging] ?? 1);
   const golf = near25(fees * (inSeason ? 1 : 0.75)), bed = near25(nights * nightly);
   const food = near25(day * (nights + 1) + (off.includes("Nightlife") ? NIGHT_OUT * nights : 0) + (extras.includes("Big steak dinner") ? STEAK : 0) + (extras.includes("Private chef") ? CHEF : 0));
-  const around = near25(20 * nights);
+  const around = near25((d.abroad ? 45 : 20) * nights);
   return { golf, stay: bed, food, around, total: golf + bed + food + around };
 }
 
@@ -81,7 +83,7 @@ function costLines(c: Candidate, rounds: number, a: Answers): CostLine[] {
     { kind: "golf", amount: p.golf, detail: `${many(rounds, "round")}${c.inSeason ? "" : ", off-season rates"}` },
     { kind: "stay", amount: p.stay, detail: `${many(c.nights, "night")}, about ${usd(near5(p.stay / c.nights))} a night each${share === "Own room" ? " for your own room" : ""}` },
     { kind: "food", amount: p.food, detail: `${many(c.nights + 1, "day")}${dine === order ? ", some meals out and some in" : dine ? ", mostly eating out" : ", mostly take-out"}${plus.length ? `, plus ${said(plus)}` : ""}` },
-    { kind: "around", amount: p.around, detail: "Gas and rides once you're there" },
+    { kind: "around", amount: p.around, detail: c.d.abroad ? "Van or rides once you're there" : "Gas and rides once you're there" },
   ];
 }
 
@@ -91,11 +93,10 @@ function search({ golfers, windows, answers: a }: MatchInput) {
   const N = Math.max(1, golfers.length);
   const rounds = num(a, "rounds") ?? 3;
   const target = num(a, "target");
-  const maxHours = num(a, "fly") ?? 6;
   const maxBetween = num(a, "between") ?? 60;
   const mustPlay = text(a, "mustPlay");
   const played = text(a, "played").split(",").map((s) => s.trim()).filter((s) => s.length > 3);
-  const regions = list(a, "region"), prio = list(a, "prio"), ceil = list(a, "ceil")[0];
+  const regions = [...list(a, "region"), ...list(a, "abroad")], prio = list(a, "prio"), ceil = list(a, "ceil")[0];
   const style = list(a, "style").map((s) => s.toLowerCase());
   const off = list(a, "off").map((o) => OFF_TAG[o]).filter(Boolean);
   const must = new Set(list(a, "must"));
@@ -106,12 +107,14 @@ function search({ golfers, windows, answers: a }: MatchInput) {
   let compared = 0;
   const byDest: Candidate[][] = [];
   for (const d of DESTINATIONS) {
-    if (regions.length && !regions.some((r) => REGIONS[r]?.includes(d.state))) continue;
+    const named = !!mustPlay && d.courses.some((c) => c.name.toLowerCase().includes(mustPlay));
+    if (regions.length ? !regions.some((r) => REGIONS[r]?.includes(d.state)) : d.abroad && !named) continue;
     const pool = d.courses.filter((c) => !played.some((p) => c.name.toLowerCase().includes(p)) && !(c.guest && skipGuest));
     const k = Math.min(rounds, pool.length);
     if (k < Math.min(rounds, 3)) continue;
     const legs = golfers.map((g) => travel(g.homeAirport, d.airport, d.airportMin));
     const longest = Math.max(0, ...legs.map((l) => l.hours));
+    const maxHours = num(a, "fly") ?? (d.abroad ? 11 : 6);
     const styleFit = style.length ? style.filter((s) => d.tags.includes(s)).length / style.length : 0.6;
     const offFit = off.length ? off.filter((o) => d.tags.includes(o)).length / off.length : 0.5;
     // A game that's likely to happen counts for more than one that might not.
@@ -126,7 +129,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
       const courses = ix.map((i) => pool[i]);
       const lat = courses.reduce((s, c) => s + c.lat, 0) / k, lng = courses.reduce((s, c) => s + c.lng, 0) / k;
       const spread = Math.max(...courses.map((c) => miles(lat, lng, c.lat, c.lng))) * 2.1 + 5;
-      const quality = courses.reduce((s, c) => s + (c.rank ? 1 - (c.rank - 1) / 200 : 0.22), 0) / k;
+      const quality = courses.reduce((s, c) => s + (c.rank ? 1 - (c.rank - 1) / 200 : c.stars ? c.stars * 0.2 - 0.1 : 0.22), 0) / k;
       const mustHits = mustPlay ? courses.filter((c) => c.name.toLowerCase().includes(mustPlay)).length : 0;
 
       for (const w of ws) {
@@ -188,6 +191,13 @@ export function shortlist(input: MatchInput): Candidate[][] {
 const said = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const ASKED: Record<string, FunKind> = { NFL: "nfl", "College football": "cfb", NBA: "nba", "College hoops": "hoops", MLB: "mlb", NHL: "nhl" };
 
+/** Passports, permits and storm season for a trip abroad. */
+export function knowBefore(d: Destination, start?: string) {
+  if (!d.abroad) return null;
+  const month = start ? +start.slice(5, 7) : 0;
+  return d.abroad.know + (d.abroad.storms && month >= 6 && month <= 11 ? " It's also hurricane season then." : "");
+}
+
 /** Why this trip and what to watch for, straight from the numbers. Used when AI hasn't written one. */
 export function plainNote(c: Candidate, input: MatchInput): AiNote {
   const a = input.answers, target = num(a, "target"), hard = list(a, "ceil")[0] === "Hard ceiling";
@@ -206,12 +216,13 @@ export function plainNote(c: Candidate, input: MatchInput): AiNote {
 
   const out = input.golfers.filter((g) => c.w && g.canMake[c.w.id] === false).map((g) => g.name);
   const missing = Object.keys(ASKED).filter((k) => list(a, "event").includes(k) && !fun.some((x) => x.kind === ASKED[k]));
-  const limit = num(a, "fly") ?? 6;
+  const limit = num(a, "fly") ?? (c.d.abroad ? 11 : 6);
   const rides = list(a, "walk").includes("Ride") || /cart|knee|hip|back|walk/.test(text(a, "diet"));
   const headsUp = [
     target && c.avg > target * 1.03 && (hard ? "It runs over your hard ceiling." : "It runs over your number."),
     rides && c.d.tags.includes("walking") && "Some courses here are walking only, so check before you book.",
     out.length && `${said(out)} can't make these dates.`,
+    knowBefore(c.d, c.w?.start),
     c.w && !c.inSeason && "These dates are outside its best season, so expect cooler or rougher conditions.",
     c.longest > limit && `Someone would travel about ${Math.round(c.longest)} hours to get there.`,
     c.guest && "At least one course makes you stay at the resort.",
@@ -232,7 +243,7 @@ function toPick(c: Candidate, label: string, input: MatchInput, variants: number
     destAirport: c.d.airport, airportMin: c.d.airportMin,
     windowId: c.w?.id ?? null, start: c.w?.start ?? "", end: c.w?.end ?? "", nights: c.nights,
     // Save the best-ranked course for last.
-    courses: [...c.courses].sort((x, y) => (y.rank ?? 999) - (x.rank ?? 999)),
+    courses: [...c.courses].sort((x, y) => (y.rank ?? 999) - (x.rank ?? 999) || (x.stars ?? 0) - (y.stars ?? 0)),
     baseCost: Math.round(c.base), avgCost: Math.round(c.avg), costs: costLines(c, num(input.answers, "rounds") ?? 3, input.answers),
     legs: golfers.map((g, i) => ({ golferId: g.id, ...c.legs[i], total: Math.round(c.base + c.legs[i].cost) })),
     canMakeIt: c.canMake,

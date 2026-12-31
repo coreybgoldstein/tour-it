@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes, createHash, randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DESTINATIONS } from "./destinations";
+import { DESTINATIONS } from "./allDestinations";
 import { near25, nightsBetween, span } from "./format";
 import { send, tellOwner, trySend } from "./mail";
 import { ApiError, cleanDate, cleanName, type OptionRow, type TripRow } from "./server";
@@ -35,10 +35,10 @@ const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i;
 export const cleanEmail = (v: unknown) => (typeof v === "string" && v.length < 200 && EMAIL.test(v.trim()) ? v.trim() : null);
 
 /** Which companies cover a place. Better local ones first, then anyone who does the whole country. */
-export async function partnersFor(state: string) {
+export async function partnersFor(state: string, abroad: boolean) {
   const all = ok(await db().from("TripPartner").select("*").neq("status", "PAUSED").neq("kind", "AFFILIATE").order("name")) as Partner[];
-  const s = state.slice(0, 2);
-  return all.filter((p) => p.areas.includes(s) || p.areas.includes("US")).sort((a, b) => +b.areas.includes(s) - +a.areas.includes(s));
+  const s = state.split("-")[0];
+  return all.filter((p) => p.areas.includes(s) || (!abroad && p.areas.includes("US"))).sort((a, b) => +b.areas.includes(s) - +a.areas.includes(s));
 }
 
 /** Everything a company needs to price it, and nothing about who's going. */
@@ -48,7 +48,7 @@ function briefFor(t: TripRow, o: OptionRow, golfers: number): Brief {
   const wants = [["Lodging", "stay"], ["Rooms", "share"], ["Getting around", "car"], ["Walk or ride", "walk"], ["Tee times", "tee"], ["Skill level", "level"], ["Dates", "flex"], ["Deal breakers", "no"]]
     .map(([label, k]) => ({ label, value: list(k) })).filter((x) => x.value);
   return {
-    where: o.destName, area: d ? `${d.area}, ${d.state.slice(0, 2)}` : o.destName, dates: span(o.startDate, o.endDate), start: o.startDate, end: o.endDate,
+    where: o.destName, area: d ? `${d.area}, ${d.abroad?.country ?? d.state.slice(0, 2)}` : o.destName, dates: span(o.startDate, o.endDate), start: o.startDate, end: o.endDate,
     nights: nightsBetween(o.startDate, o.endDate), golfers, rounds: typeof t.answers.rounds === "number" ? t.answers.rounds : 3,
     courses: o.courses.map((c: TripCourse) => c.name), wants, note: t.quoteNote,
   };
@@ -69,8 +69,8 @@ export async function askForQuotes(t: TripRow, b: Record<string, unknown>) {
   if (!o.startDate) throw new ApiError(409, "Companies need dates to give you a price. Reopen the vote and add some.");
   const count = ok(await db().from("GroupTripGolfer").select("id").eq("tripId", t.id)) as { id: string }[];
   const have = ok(await db().from("GroupTripQuote").select("partnerId").eq("tripId", t.id).eq("optionId", o.id)) as { partnerId: string }[];
-  const state = DESTINATIONS.find((d) => d.slug === o.destSlug)?.state ?? "";
-  const fits = (await partnersFor(state)).filter((p) => !have.some((h) => h.partnerId === p.id));
+  const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
+  const fits = (await partnersFor(d?.state ?? "", !!d?.abroad)).filter((p) => !have.some((h) => h.partnerId === p.id));
 
   ok(await db().from("GroupTrip").update({ contactEmail: email, quoteNote: note, quotesAskedAt: stillAsked(t) ? t.quotesAskedAt : now(), updatedAt: now() }).eq("id", t.id));
   const brief = briefFor({ ...t, quoteNote: note }, o, count.length);

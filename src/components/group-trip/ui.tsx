@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Building2, Plane } from "lucide-react";
 import { AIRPORTS } from "@/lib/group-trip/airports";
-import { exactPlace, place, placeLabel, searchPlaces, type Found } from "@/lib/group-trip/places";
+import { WORLD_AIRPORTS } from "@/lib/group-trip/worldAirports";
+import { exactPlace, mapSpot, place, placeLabel, searchPlaces, type Found } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import { fontVars } from "./fonts";
 import css from "./groupTrip.module.css";
@@ -97,7 +98,9 @@ export function HandicapInput({ value, onChange, ariaLabel, disabled }: { value:
 }
 
 export function RouteMap({ destAirport, destName, homes }: { destAirport: string; destName: string; homes: (string | null)[] }) {
-  const b = AIRPORTS[destAirport];
+  const far = WORLD_AIRPORTS[destAirport];
+  // Trips abroad sit at the edge of the map, in the direction they're flying.
+  const b = far ? ([far[0], far[1], far[2], ...mapSpot(far[0], far[1])] as const) : AIRPORTS[destAirport];
   if (!b) return null;
   const from = new Map<string, number>();
   homes.forEach((h) => { if (h && place(h)) from.set(h, (from.get(h) ?? 0) + 1); });

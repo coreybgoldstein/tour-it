@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rateLimit";
 import { place } from "./places";
-import { DESTINATIONS } from "./destinations";
+import { DESTINATIONS } from "./allDestinations";
 import { budgetFit } from "./engine";
 import { cleanAnswers } from "./questions";
 import { captainQuotes } from "./quotes";

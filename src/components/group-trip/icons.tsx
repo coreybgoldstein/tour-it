@@ -6,6 +6,7 @@ import {
   createLucideIcon, type LucideIcon,
 } from "lucide-react";
 import { DESTINATIONS } from "@/lib/group-trip/destinationTags";
+import { WORLD_TAGS } from "@/lib/group-trip/worldTags";
 import css from "./groupTrip.module.css";
 
 // The ones Lucide doesn't have, drawn on the same grid.
@@ -32,7 +33,7 @@ const TAG: Record<string, [LucideIcon, string]> = {
   value: [BadgeDollarSign, "Good value"], resort: [Hotel, "Resort"], city: [Building2, "City"], fishing: [Fish, "Fishing"], outdoors: [Tent, "Outdoors"], family: [Users, "Family"], remote: [Moon, "Off the grid"],
 };
 export function TripTags({ slug, max = 4 }: { slug: string; max?: number }) {
-  const tags = (DESTINATIONS[slug] ?? []).slice(0, max);
+  const tags = (DESTINATIONS[slug] ?? WORLD_TAGS[slug] ?? []).slice(0, max);
   return (
     <ul className={css.tags}>
       {tags.map((t) => { const x = TAG[t]; if (!x) return null; const [I, name] = x; return <li key={t}><I size={17} strokeWidth={2.2} aria-hidden="true" />{name}</li>; })}

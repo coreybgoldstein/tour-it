@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "crypto";
 import Anthropic from "@anthropic-ai/sdk";
-import { candidateFit, milesBetween, noteKey, shortlist, type Candidate, type MatchInput } from "./engine";
+import { candidateFit, knowBefore, milesBetween, noteKey, shortlist, type Candidate, type MatchInput } from "./engine";
 import { funFor, sayOdds } from "./fun";
 import { airportsOf, place } from "./places";
 import { QUESTIONS } from "./questions";
@@ -85,7 +85,7 @@ function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
     destinations: groups.map((found) => {
       const { d, legs } = found[0];
       return {
-        name: d.name, area: d.area, state: d.state.slice(0, 2), known_for: d.tags.join(", "), best_months: `${d.season[0]} to ${d.season[1]}`,
+        name: d.name, area: d.area, ...(d.abroad ? { country: d.abroad.country, know_before_you_go: knowBefore(d, found[0].w?.start) } : { state: d.state.slice(0, 2) }), known_for: d.tags.join(", "), best_months: `${d.season[0]} to ${d.season[1]}`,
         lodging_idea: d.stay, minutes_from_airport: d.airportMin,
         getting_there: input.golfers.map((g, j) => `${g.name}: ${legs[j].how === "unknown" ? "unknown" : `${legs[j].how} ${legs[j].hours.toFixed(1)}h`}`).join("; "),
         trips: found.map((c) => {
@@ -94,7 +94,7 @@ function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
             off_the_course: funFor(d.slug, c.w?.start ?? "", c.w?.end ?? "").map((x) => x.text + (x.odds ? ` (${sayOdds(x.odds)} chance of a home game on these dates${x.shaky ? ", but MLB is in a lockout and the season isn't certain" : ""})` : x.checkDates ? " (usual season, schedule not checked)" : "")).join("; ") || undefined,
             replays: rounds > c.courses.length ? `${rounds} rounds on ${c.courses.length} courses, so some get played twice` : undefined,
             id: `t${list.indexOf(c) + 1}`, dates: c.w ? `${c.w.start} to ${c.w.end}` : "open", in_best_season: c.w ? c.inSeason : undefined,
-            courses: c.courses.map((x) => `${x.name}${x.rank ? ` (national rank ${x.rank})` : ""}, about ${x.fee}${x.guest ? ", must stay at resort" : ""}`),
+            courses: c.courses.map((x) => `${x.name}${x.rank ? ` (national rank ${x.rank})` : x.stars === 5 ? " (people fly in for this one)" : ""}, about ${x.fee}${x.guest ? ", must stay at resort" : ""}`),
             // Golf, lodging, food and drinks, and travel.
             all_in_per_person: Math.round(c.avg / 25) * 25,
             over_target_by: target && c.avg > target * 1.03 ? Math.round((c.avg - target) / 25) * 25 : undefined,

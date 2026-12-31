@@ -8,6 +8,10 @@ export type TripCourse = {
   est: boolean;
   /** Requires a stay at the resort. */
   guest: boolean;
+  /** 1-5, how far people fly for it. Used where there's no national rank. */
+  stars?: number;
+  /** The course's own site. Set for courses that aren't in our course pages yet. */
+  url?: string;
 };
 
 export type Destination = {
@@ -16,6 +20,8 @@ export type Destination = {
   lodging: number;
   season: number[]; stay: string; airport: string; airportMin: number;
   tags: string[]; courses: TripCourse[];
+  /** Outside the lower 48 and Hawaii. Only offered when the captain asks for that part of the world. */
+  abroad?: { country: string; know: string; /** Storm season runs June to November. */ storms?: true };
 };
 
 export type DateWindow = { id: string; start: string; end: string };
