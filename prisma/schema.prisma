@@ -1238,6 +1238,7 @@ model GroupTrip {
   windows        Json      @default("[]") // [{ id, start, end }]
   voteDeadline   String? // YYYY-MM-DD
   pickedOptionId String?
+  aiPicks        Json? // last AI picks, see SavedPicks in src/lib/group-trip/types.ts
   sentAt         DateTime?
   lockedAt       DateTime?
   createdAt      DateTime  @default(now())
@@ -1281,6 +1282,7 @@ model GroupTripOption {
   courses   Json     @default("[]")
   baseCost  Int // golf + lodging + local gas per person, ballpark USD
   avgCost   Int
+  aiNote    Json? // CAPTAIN ONLY: can reflect private notes
   createdAt DateTime @default(now())
 
   trip  GroupTrip       @relation(fields: [tripId], references: [id], onDelete: Cascade)

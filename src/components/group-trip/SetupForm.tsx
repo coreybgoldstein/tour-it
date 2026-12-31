@@ -78,7 +78,7 @@ function Field({ q, form, change, setAnswer, onRemoveGolfer }: {
       <input id="deadline" type="date" className={css.in} style={{ maxWidth: 260, marginTop: 10 }} value={form.voteDeadline ?? ""} onChange={(e) => change({ ...form, voteDeadline: e.target.value || null })} />
     </div>
   );
-  const later = q.booking && <span className={css.later}>For booking, won&apos;t change matches</span>;
+  const later = q.booking && <span className={css.later}>For booking later</span>;
   if (q.kind === "chips") {
     const opts = q.options === "crew" ? [...new Set(form.golfers.map((g) => g.name.trim()).filter(Boolean))] : q.options;
     if (!opts.length) return null;
@@ -114,7 +114,7 @@ function Field({ q, form, change, setAnswer, onRemoveGolfer }: {
     <div className={css.q}>
       <label className={css.lb} htmlFor={q.key}>{q.label}{later}</label>
       {q.hint && <p className={css.hint}>{q.hint}</p>}
-      <input id={q.key} className={css.in} style={{ marginTop: 10 }} maxLength={300} placeholder={q.placeholder} value={typeof form.answers[q.key] === "string" ? (form.answers[q.key] as string) : ""}
+      <input id={q.key} className={css.in} style={{ marginTop: 10 }} maxLength={q.max ?? 300} placeholder={q.placeholder} value={typeof form.answers[q.key] === "string" ? (form.answers[q.key] as string) : ""}
         onChange={(e) => setAnswer(q.key, e.target.value)} />
     </div>
   );

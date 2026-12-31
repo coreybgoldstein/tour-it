@@ -1,12 +1,14 @@
 import { DESTINATIONS } from "./destinations";
 import { nightsBetween } from "./format";
 import { miles, travel } from "./travel";
-import type { Answers, DateWindow, Destination, EngineGolfer, TravelLeg, TripCourse, TripPick } from "./types";
+import type { Answers, DateWindow, Destination, EngineGolfer, SavedPick, TravelLeg, TripCourse, TripPick } from "./types";
 
 /** Fewer private budgets than this and a count could give someone away. */
 export const MIN_BUDGETS = 3;
 /** Keep options in different parts of the map. Relax only if that leaves gaps. */
 const MIN_MILES_APART = [90, 40];
+export const milesBetween = (a: Destination, b: Destination) =>
+  miles(a.courses[0].lat, a.courses[0].lng, b.courses[0].lat, b.courses[0].lng);
 
 const REGIONS: Record<string, string[]> = {
   Southeast: ["NC", "SC", "GA", "AL", "MS", "KY", "WV", "VA"], Florida: ["FL"],
@@ -19,8 +21,8 @@ const OFF_TAG: Record<string, string> = {
 };
 const NIGHTLY = [0, 0, 95, 160, 250];
 
-type Input = { golfers: EngineGolfer[]; windows: DateWindow[]; answers: Answers };
-type Candidate = {
+export type MatchInput = { golfers: EngineGolfer[]; windows: DateWindow[]; answers: Answers };
+export type Candidate = {
   d: Destination; courses: TripCourse[]; w: DateWindow | null; nights: number;
   base: number; avg: number; legs: TravelLeg[]; canMake: number; quality: number;
   longest: number; guest: boolean; inSeason: boolean; score: number;
@@ -55,7 +57,7 @@ function baseCost(d: Destination, courses: TripCourse[], rounds: number, nights:
   return fees * (inSeason ? 1 : 0.75) + nights * nightly + 20 * nights;
 }
 
-function search({ golfers, windows, answers: a }: Input) {
+function search({ golfers, windows, answers: a }: MatchInput) {
   const ws: (DateWindow | null)[] = validWindows(windows);
   if (!ws.length) ws.push(null);
   const N = Math.max(1, golfers.length);
@@ -132,9 +134,21 @@ export function budgetFit(golfers: EngineGolfer[], total: (g: EngineGolfer) => n
   return { fits: set.filter((g) => total(g) <= g.maxBudget!).length, of: set.length };
 }
 
-function toPick(c: Candidate, label: string, golfers: EngineGolfer[], variants: number): TripPick {
+/**
+ * The real, priced trips AI is allowed to choose from: the best destinations
+ * for this crew, up to two course line-ups each.
+ */
+export function shortlist(input: MatchInput, destinations = 14): Candidate[] {
+  return search(input).byDest.slice(0, destinations).flatMap((found) => {
+    const second = found.find((c) => c.courses.filter((x) => !found[0].courses.includes(x)).length >= Math.min(2, found[0].courses.length));
+    return second ? [found[0], second] : [found[0]];
+  });
+}
+
+function toPick(c: Candidate, label: string, golfers: EngineGolfer[], variants: number, ai: SavedPick | null): TripPick {
   return {
-    label, destSlug: c.d.slug, destName: c.d.name, area: c.d.area, stay: c.d.stay,
+    label, ai: ai && { why: ai.why, headsUp: ai.headsUp },
+    destSlug: c.d.slug, destName: c.d.name, area: c.d.area, stay: c.d.stay,
     destAirport: c.d.airport, airportMin: c.d.airportMin,
     windowId: c.w?.id ?? null, start: c.w?.start ?? "", end: c.w?.end ?? "", nights: c.nights,
     // Save the best-ranked course for last.
@@ -142,49 +156,67 @@ function toPick(c: Candidate, label: string, golfers: EngineGolfer[], variants: 
     baseCost: Math.round(c.base), avgCost: Math.round(c.avg),
     legs: golfers.map((g, i) => ({ golferId: g.id, ...c.legs[i], total: Math.round(c.base + c.legs[i].cost) })),
     canMakeIt: c.canMake,
-    budgetFit: budgetFit(golfers, (g) => c.base + c.legs[golfers.indexOf(g)].cost),
+    budgetFit: candidateFit(c, golfers),
     longestHours: Math.round(c.longest * 10) / 10, needsResortStay: c.guest, inSeason: c.inSeason, variants,
   };
 }
 
+/** A count, or null when too few have answered to keep budgets private. */
+export const candidateFit = (c: Candidate, golfers: EngineGolfer[]) =>
+  budgetFit(golfers, (g) => c.base + c.legs[golfers.indexOf(g)].cost);
+
+const sameTrip = (c: Candidate, p: SavedPick) =>
+  c.d.slug === p.destSlug && (c.w?.id ?? null) === p.windowId && key(c.courses) === [...p.courseIds].sort().join();
+
 /**
- * Three trips at least 90 miles apart: best overall, best golf, cheapest.
- * `spot[i]` moves slot i to another destination, `swap[i]` cycles courses.
+ * Three trips in different parts of the map. Starts from AI's choices when we
+ * have them. Any slot it didn't fill comes from the formula: best overall,
+ * best golf, cheapest. `spot[i]` moves slot i to another destination,
+ * `swap[i]` cycles courses.
  */
-export function matchTrips(input: Input, spot: number[] = [0, 0, 0], swap: number[] = [0, 0, 0]) {
+export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: number[] = [0, 0, 0], saved: SavedPick[] = []) {
   const { byDest, compared } = search(input);
   const used: Candidate[][] = [];
-  const clear = (gap: number) => (b: Candidate[]) => !used.some((u) => {
-    const x = u[0].d.courses[0], y = b[0].d.courses[0];
-    return miles(x.lat, x.lng, y.lat, y.lng) < gap;
-  });
+  const clear = (gap: number) => (b: Candidate[]) => !used.some((u) => milesBetween(u[0].d, b[0].d) < gap);
   const top = byDest[0]?.[0].score ?? 0;
-  const slots: [string, (c: Candidate) => number][] = [
+
+  type Slot = { label: string; found?: Candidate[]; first?: Candidate; ai: SavedPick | null };
+  const slots: Slot[] = [];
+  for (const p of saved.slice(0, 3)) {
+    const found = byDest.find((b) => b[0].d.slug === p.destSlug);
+    const first = found?.find((c) => sameTrip(c, p));
+    if (!found || !first || used.includes(found)) continue;
+    used.push(found);
+    slots.push({ label: p.label, found, first, ai: p });
+  }
+  const formula: [string, (c: Candidate) => number][] = [
     ["Best fit for this crew", (c) => c.score],
     ["Best golf somewhere else", (c) => (c.inSeason && c.score > top - 42 ? c.quality * 100 + c.score * 0.2 : -99 + c.score / 1000)],
     ["Easiest on the wallet", (c) => (c.score > top - 30 ? -c.avg : -99999 + c.score)],
   ];
-  const chosen = slots.map(([label, rate]) => {
+  for (const [label, rate] of formula.slice(slots.length)) {
     const pool = MIN_MILES_APART.map((gap) => byDest.filter(clear(gap))).find((p) => p.length) ?? [];
-    const best = pool.sort((x, y) => rate(y[0]) - rate(x[0]))[0];
-    if (best) used.push(best);
-    return { label, found: best };
-  });
+    const found = pool.sort((x, y) => rate(y[0]) - rate(x[0]))[0];
+    if (found) used.push(found);
+    slots.push({ label, found, ai: null });
+  }
   // Every spot not already on screen, best first. Each slot steps through
   // its own third of the list so two slots never land on the same place.
   const rest = byDest.filter(clear(MIN_MILES_APART[0]));
-  const picks = chosen.flatMap(({ label, found }, i) => {
+  const picks = slots.flatMap(({ label, found, first, ai }, i) => {
     if (!found) return [];
-    let src = found, name = label;
+    let src = found, name = label, lead = first;
     const step = spot[i] ?? 0;
     if (step > 0) {
       const mine = rest.filter((_, j) => j % 3 === i);
       const at = step % (mine.length + 1);
-      if (at > 0) { src = mine[at - 1]; name = "Another good one"; }
+      if (at > 0) { src = mine[at - 1]; name = "Another good one"; lead = undefined; }
     }
     const seen = new Set<string>();
-    const uniq = src.filter((c) => { const k = key(c.courses); return seen.has(k) ? false : !!seen.add(k); });
-    return [toPick(uniq[(swap[i] ?? 0) % uniq.length], name, input.golfers, uniq.length)];
+    const uniq = (lead ? [lead, ...src] : src).filter((c) => { const k = key(c.courses); return seen.has(k) ? false : !!seen.add(k); });
+    const c = uniq[(swap[i] ?? 0) % uniq.length];
+    // Once he swaps something, AI's reasoning no longer describes the trip.
+    return [toPick(c, name, input.golfers, uniq.length, lead && c === lead ? ai : null)];
   });
   const want = text(input.answers, "mustPlay");
   return {

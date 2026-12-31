@@ -30,8 +30,16 @@ export type EngineGolfer = {
 
 export type TravelLeg = { how: "drive" | "fly" | "unknown"; cost: number; hours: number };
 
+/** Written by AI for the captain only. Can touch on private notes, so never send it to the group. */
+export type AiNote = { why: string; headsUp: string | null };
+
+/** An AI choice, saved so a reload or a vote uses exactly what the captain saw. */
+export type SavedPick = AiNote & { label: string; destSlug: string; courseIds: string[]; windowId: string | null };
+export type SavedPicks = { key: string; runs: number; summary: string; picks: SavedPick[] };
+
 export type TripPick = {
   label: string;
+  ai: AiNote | null;
   destSlug: string; destName: string; area: string; stay: string;
   destAirport: string; airportMin: number;
   windowId: string | null; start: string; end: string; nights: number;
@@ -62,7 +70,7 @@ export type CaptainTrip = {
   slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   answers: Answers; windows: DateWindow[]; voteDeadline: string | null;
   pickedOptionId: string | null; golfers: CaptainGolfer[];
-  options: (OptionView & { budgetFit: { fits: number; of: number } | null; canMakeIt: number })[];
+  options: (OptionView & { ai: AiNote | null; budgetFit: { fits: number; of: number } | null; canMakeIt: number })[];
   budgetsIn: number;
 };
 

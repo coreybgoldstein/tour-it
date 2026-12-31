@@ -11,7 +11,7 @@ import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
 
 type Tab = "setup" | "trips" | "group";
-type Matches = { picks: TripPick[]; compared: number; destinations: number; mustPlayMissing: boolean };
+type Matches = { picks: TripPick[]; compared: number; destinations: number; mustPlayMissing: boolean; ai: boolean; summary: string };
 type Confirm = { title: string; text: string; yes: string; run: () => void };
 
 const DRAFT = "tourit-plan-draft", MINE = "tourit-plan-trips";
@@ -51,6 +51,9 @@ export default function Planner({ slug }: { slug?: string }) {
   const [spot, setSpot] = useState([0, 0, 0]);
   const [swap, setSwap] = useState([0, 0, 0]);
   const [sel, setSel] = useState(0);
+  const [round, setRound] = useState(0); // bump to have the trips picked again
+  const picked = useRef(-1);
+  const [stuck, setStuck] = useState(false);
   const formRef = useRef<Form | null>(null);
   const dirty = useRef(false);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
@@ -128,8 +131,14 @@ export default function Planner({ slug }: { slug?: string }) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", again); };
   }, [slug, tab, load]);
 
+  const again = () => { setSpot([0, 0, 0]); setSwap([0, 0, 0]); setMatches(null); setStuck(false); setSel(0); setRound((r) => r + 1); };
   const open = async (t: Tab) => {
-    try { await flush(); if (slug) await load(); setTab(t); window.scrollTo({ top: 0 }); }
+    try {
+      await flush();
+      if (slug) await load();
+      if (t === "trips" && tab !== "trips") again();
+      setTab(t); window.scrollTo({ top: 0 });
+    }
     catch (e) { showToast(message(e)); }
   };
 
@@ -137,9 +146,13 @@ export default function Planner({ slug }: { slug?: string }) {
   useEffect(() => {
     if (!slug || tab !== "trips" || status !== "SETUP") return;
     let live = true;
-    api<Matches>(`${url}/matches?spot=${spot}&swap=${swap}`).then((m) => { if (live) setMatches(m); }).catch((e) => { if (live) showToast(message(e)); });
+    // The first look reads everyone's latest answers. Swaps are instant.
+    const fresh = picked.current !== round;
+    api<Matches>(`${url}/matches?spot=${spot}&swap=${swap}${fresh ? "&fresh=1" : ""}`)
+      .then((m) => { if (live) { picked.current = round; setMatches(m); } })
+      .catch((e) => { if (live) { showToast(message(e)); setStuck(true); } });
     return () => { live = false; };
-  }, [slug, url, tab, status, spot, swap]);
+  }, [slug, url, tab, status, spot, swap, round]);
 
   const seeTrips = async () => {
     const f = formRef.current;
@@ -148,7 +161,6 @@ export default function Planner({ slug }: { slug?: string }) {
     setBusy(true);
     try {
       if (slug) {
-        setSpot([0, 0, 0]); setSwap([0, 0, 0]); setMatches(null);
         await open("trips");
         setBusy(false);
       } else {
@@ -166,8 +178,9 @@ export default function Planner({ slug }: { slug?: string }) {
       await flush();
       const r = await api<{ trip: CaptainTrip }>(url, { method: "POST", body: { action, ...extra } });
       accept(r.trip);
+      if (action === "reopen") again();
       if (then) { setTab(then); window.scrollTo({ top: 0 }); }
-    } catch (e) { showToast(message(e)); if (action === "send") setSpot((s) => [...s]); }
+    } catch (e) { showToast(message(e)); if (action === "send") again(); }
     setBusy(false);
   };
 
@@ -199,7 +212,7 @@ export default function Planner({ slug }: { slug?: string }) {
         <SetupForm form={form} change={change} busy={busy} onSeeTrips={seeTrips} onRemoveGolfer={removeGolfer} status={trip?.status ?? "NEW"} />
       </>}
       {tab === "trips" && trip && (trip.status === "SETUP"
-        ? <Choose trip={trip} m={matches} sel={sel} setSel={setSel} busy={busy} onSetup={() => open("setup")}
+        ? <Choose trip={trip} m={matches} stuck={stuck} onAgain={again} sel={sel} setSel={setSel} busy={busy} onSetup={() => open("setup")}
             onSwap={(i) => { setSel(i); setSwap((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
             onSpot={(i) => { setSel(i); setSwap((s) => s.map((x, j) => (j === i ? 0 : x))); setSpot((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
             onSend={() => act("send", { spot, swap, seen: matches?.picks.map((p) => p.destSlug) }, "group")} />
@@ -213,21 +226,25 @@ export default function Planner({ slug }: { slug?: string }) {
   );
 }
 
-function Choose({ trip, m, sel, setSel, busy, onSwap, onSpot, onSend, onSetup }: {
-  trip: CaptainTrip; m: Matches | null; sel: number; setSel: (i: number) => void; busy: boolean; onSwap: (i: number) => void; onSpot: (i: number) => void; onSend: () => void; onSetup: () => void;
+function Choose({ trip, m, stuck, onAgain, sel, setSel, busy, onSwap, onSpot, onSend, onSetup }: {
+  trip: CaptainTrip; m: Matches | null; stuck: boolean; onAgain: () => void; sel: number; setSel: (i: number) => void; busy: boolean; onSwap: (i: number) => void; onSpot: (i: number) => void; onSend: () => void; onSetup: () => void;
 }) {
-  if (!m) return <p className={css.mut} role="status">Finding trips</p>;
+  if (!m) return stuck
+    ? <><h1>That didn&apos;t load</h1><p className={css.lead}>Your answers are saved.</p><button type="button" className={css.btn} style={{ marginTop: 20 }} onClick={onAgain}>Try again</button></>
+    : <Reading name={trip.name} />;
   if (!m.picks.length) return <><h1>Nothing fits yet</h1><p className={css.lead}>Try more regions, fewer rounds, or taking a course off your already-played list.</p><button type="button" className={css.btn} style={{ marginTop: 20 }} onClick={onSetup}>Back to setup</button></>;
   const i = Math.min(sel, m.picks.length - 1), p = m.picks[i], crew = trip.golfers.length;
   const limit = typeof trip.answers.fly === "number" ? trip.answers.fly : undefined;
   return (
     <>
       <h1>{m.picks.length === 1 ? "One trip" : m.picks.length === 2 ? "Two trips" : "Three trips"} for {trip.name}</h1>
-      <p className={css.lead}>We compared {m.compared.toLocaleString("en-US")} course and date combinations across {m.destinations} destinations. Swap anything you don&apos;t like, then send them to the group.</p>
+      {m.summary && <p className={css.lead} style={{ color: "var(--ink)" }}>{m.summary}</p>}
+      <p className={css.lead}>We compared {m.compared.toLocaleString("en-US")} course and date combinations across {m.destinations} destinations.{m.ai ? " AI read your answers and picked these three. It never sees anyone's budget." : ""} Swap anything you don&apos;t like, then send them to the group.</p>
+      {!m.ai && <p className={css.warn}>These came from our matching formula, so they don&apos;t reflect anything you typed in your own words. <button type="button" className={css.link} onClick={onAgain}>Try the full pick again</button></p>}
       {m.mustPlayMissing && <p className={css.warn}>We don&apos;t have {String(trip.answers.mustPlay)} in our trip areas yet, so these don&apos;t include it.</p>}
       <div className={css.opts}>
         {m.picks.map((x, j) => (
-          <TripCard key={x.destSlug} tag={x.label} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} on={j === i}
+          <TripCard key={x.destSlug} tag={x.label} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} ai={x.ai} on={j === i}
             why={reasons(x, crew, { longest: x.longestHours, inSeason: x.inSeason, limit })}>
             <button type="button" className={css.btn} aria-pressed={j === i} onClick={() => setSel(j)}>{j === i ? "Showing prices" : "Show prices"}</button>
             <button type="button" className={css.ghost} disabled={x.variants < 2} onClick={() => onSwap(j)}>Swap courses</button>
@@ -244,6 +261,13 @@ function Choose({ trip, m, sel, setSel, busy, onSwap, onSpot, onSend, onSetup }:
   );
 }
 
+const READING = ["Reading everyone's answers", "Comparing courses, dates and flights", "Narrowing it down to three"];
+function Reading({ name }: { name: string }) {
+  const [i, setI] = useState(0);
+  useEffect(() => { const t = setInterval(() => setI((n) => Math.min(n + 1, READING.length - 1)), 3500); return () => clearInterval(t); }, []);
+  return <div style={{ padding: "8vh 0", textAlign: "center" }}><h1>Picking trips for {name}</h1><p className={css.mut} style={{ marginTop: 12 }} role="status">{READING[i]}. This can take up to half a minute.</p></div>;
+}
+
 function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number; setSel: (i: number) => void; onReopen: () => void }) {
   const i = Math.min(sel, trip.options.length - 1), p = trip.options[i];
   if (!p) return null;
@@ -253,7 +277,7 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
       <p className={css.lead}>These stay put so nobody&apos;s vote changes after the fact.</p>
       <div className={css.opts}>
         {trip.options.map((x, j) => (
-          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} on={j === i} why={reasons(x, trip.golfers.length)}>
+          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} ai={x.ai} on={j === i} why={reasons(x, trip.golfers.length)}>
             <button type="button" className={css.btn} aria-pressed={j === i} onClick={() => setSel(j)}>{j === i ? "Showing prices" : "Show prices"}</button>
           </TripCard>
         ))}

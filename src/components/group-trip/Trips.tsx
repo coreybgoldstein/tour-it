@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { about, likely, span } from "@/lib/group-trip/format";
 import { travel } from "@/lib/group-trip/travel";
-import type { TripCourse } from "@/lib/group-trip/types";
+import type { AiNote, TripCourse } from "@/lib/group-trip/types";
 import { RouteMap } from "./ui";
 import css from "./groupTrip.module.css";
 
@@ -17,13 +17,14 @@ export function Rounds({ courses }: { courses: TripCourse[] }) {
   );
 }
 
-export function TripCard({ tag, name, start, end, avg, courses, why, on, children }: {
-  tag: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; why: string[]; on?: boolean; children?: ReactNode;
+export function TripCard({ tag, name, start, end, avg, courses, why, ai, on, children }: {
+  tag: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; why: string[]; ai?: AiNote | null; on?: boolean; children?: ReactNode;
 }) {
   return (
     <article className={`${css.card} ${on ? css.on : ""}`}>
       <div><div className={css.tag}>{tag}</div><h3>{name}</h3><div className={css.m}>{span(start, end)}, {courses.length} courses</div></div>
       <div><span className={css.price}>{about(avg)}</span> <span className={css.m}>per person</span><div className={css.m}>Likely {likely(avg)}</div></div>
+      {ai && <div className={css.pitch}><p>{ai.why}</p>{ai.headsUp && <p><b>Heads up:</b> {ai.headsUp}</p>}</div>}
       <Rounds courses={courses} />
       <ul className={css.why}>{why.map((t) => <li key={t}>{t}</li>)}</ul>
       {children && <div className={css.act}>{children}</div>}

@@ -75,6 +75,8 @@
 .table td,.table th{padding:10px 8px;border-bottom:1px solid var(--l);text-align:left}.table th{font-weight:500;color:var(--mut);font-size:14px}
 .table .r{text-align:right}
 
+.pitch{display:grid;gap:8px;font-size:16px}.pitch p+p{font-size:15px;color:#6b3d06}
+
 /* Votes */
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px;margin-top:26px;align-items:start}
 .bar{height:12px;background:var(--l);border-radius:2px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--g)}

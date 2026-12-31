@@ -8,7 +8,7 @@ import { DESTINATIONS } from "./destinations";
 import { budgetFit } from "./engine";
 import { cleanAnswers } from "./questions";
 import { travel } from "./travel";
-import type { CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, TripCourse } from "./types";
+import type { AiNote, CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
 
 // Group trips have no login. The captain's browser holds a secret key and each
 // golfer's browser holds a secret for the name he claimed. Only hashes are
@@ -21,6 +21,7 @@ const YEAR = 60 * 60 * 24 * 365;
 export type TripRow = {
   id: string; slug: string; captainKeyHash: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   answers: Record<string, string | number | string[]>; windows: DateWindow[]; voteDeadline: string | null; pickedOptionId: string | null;
+  aiPicks: SavedPicks | null;
 };
 export type GolferRow = {
   id: string; tripId: string; name: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null;
@@ -28,7 +29,7 @@ export type GolferRow = {
 };
 type OptionRow = {
   id: string; label: string; destSlug: string; destName: string; startDate: string; endDate: string;
-  courses: TripCourse[]; baseCost: number; avgCost: number; sortOrder: number;
+  courses: TripCourse[]; baseCost: number; avgCost: number; sortOrder: number; aiNote: AiNote | null;
 };
 type VoteRow = { golferId: string; optionId: string; rank: number };
 
@@ -88,7 +89,7 @@ export const setGolfer = (res: NextResponse, slug: string, id: string, k: string
 
 export async function loadTrip(slug: string): Promise<TripRow> {
   if (!/^[a-z0-9-]{4,60}$/.test(slug)) throw new ApiError(404, "We can't find that trip.");
-  const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId").eq("slug", slug).maybeSingle());
+  const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId,aiPicks").eq("slug", slug).maybeSingle());
   if (!t) throw new ApiError(404, "We can't find that trip. Check the link, or ask your captain for it again.");
   return t as TripRow;
 }
@@ -147,6 +148,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
       const w = t.windows.find((x) => x.start === o.startDate && x.end === o.endDate);
       return {
         ...v,
+        ai: o.aiNote ?? null,
         canMakeIt: w ? golfers.filter((g) => g.canMake?.[w.id] !== false).length : golfers.length,
         budgetFit: budgetFit(golfers.map(asEngine), (g) => o.baseCost + travel(g.homeAirport, v.destAirport, v.airportMin).cost),
       };
