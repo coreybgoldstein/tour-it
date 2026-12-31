@@ -73,7 +73,7 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
   );
 }
 
-const COST_NAME: Record<CostLine["kind"] | "there", string> = { golf: "Golf", stay: "Lodging", food: "Food and drinks", around: "Getting around", there: "Getting there" };
+export const COST_NAME: Record<CostLine["kind"] | "there", string> = { golf: "Golf", stay: "Lodging", food: "Food and drinks", around: "Getting around", there: "Getting there" };
 
 /** Every line of the price, and the total they add up to. */
 export function CostList({ costs, there, thereNote, totalNote }: { costs: CostLine[]; there: number; thereNote: string; totalNote: string }) {

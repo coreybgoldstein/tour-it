@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { about, day, nightsBetween, span } from "@/lib/group-trip/format";
 import { funFor, wantedFun } from "@/lib/group-trip/fun";
 import { place } from "@/lib/group-trip/places";
-import type { AiNote, CaptainTrip, TripPick } from "@/lib/group-trip/types";
+import type { AiNote, CaptainTrip, QuoteView, TripPick } from "@/lib/group-trip/types";
+import Quotes from "./Quotes";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
 import SetupForm, { newGolfer, type Form } from "./SetupForm";
@@ -254,6 +255,8 @@ export default function Planner({ slug }: { slug?: string }) {
             onSend={() => act("send", { spot, swap, seen: matches?.picks.map((p) => p.destSlug) }, "group")} />
         : <Sent trip={trip} sel={sel} setSel={setSel} onReopen={() => setConfirm({ title: "Start over with new trips?", text: "This clears every vote. Everyone's dates, cities and budgets stay.", yes: "Clear votes and start over", run: () => act("reopen", {}, "trips") })} />)}
       {tab === "group" && trip && <Group trip={trip} captainKey={key} busy={busy} onTrips={() => open("trips")}
+        onAsk={(b) => act("askQuotes", b)}
+        onChoose={(q) => setConfirm({ title: `Go with ${q.company}?`, text: `We'll share your email with ${q.company} so they can sort the deposit and tee times. You don't owe anything until you book with them.`, yes: `Go with ${q.company}`, run: () => act("chooseQuote", { id: q.id }) })}
         onLock={(id, name) => setConfirm({ title: `Lock in ${name}?`, text: "Voting closes and everyone sees the pick on the group link. You can reopen it later.", yes: "Lock it in", run: () => act("lock", { id }) })}
         onUnlock={() => act("unlock")}
         onReset={(id, name) => setConfirm({ title: `Reset ${name}?`, text: "Use this if the wrong person tapped this name. It clears the vote and budget so the right person can answer.", yes: `Reset ${name}`, run: () => act("resetGolfer", { id }) })} />}
@@ -327,8 +330,8 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
   );
 }
 
-function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
-  trip: CaptainTrip; captainKey: string; busy: boolean; onLock: (id: string, name: string) => void; onUnlock: () => void; onReset: (id: string, name: string) => void; onTrips: () => void;
+function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onAsk, onChoose }: {
+  trip: CaptainTrip; captainKey: string; busy: boolean; onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onLock: (id: string, name: string) => void; onUnlock: () => void; onReset: (id: string, name: string) => void; onTrips: () => void;
 }) {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const link = `${origin}/t/${trip.slug}`;
@@ -369,6 +372,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
         {(picked || !trip.options.length) && <Link className={css.ghost} href={`/t/${trip.slug}`}>{picked ? "See the group page" : "Answer for yourself"}</Link>}
         <button type="button" className={css.ghost} title="Run the trip from another phone or computer. Keep it to yourself." onClick={captainLink}>Copy captain link</button>
       </div>
+      {picked && <Quotes trip={trip} ballpark={picked.avgCost} busy={busy} onAsk={onAsk} onChoose={onChoose} />}
       <div className={css.split}>
         <section id="votes" className={css.anchor}>
           <h2>{picked ? "The rounds" : "Votes so far"}</h2>

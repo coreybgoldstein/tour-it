@@ -25,7 +25,7 @@ const KILL_SWITCH = false;
 const STATIC_CACHE = `tour-it-static-${VERSION}`;
 const HTML_CACHE = `tour-it-html-${VERSION}`;
 const IMAGE_CACHE = `tour-it-images-${VERSION}`;
-const PLANNER = /^\/(plan|t)(\/|$)/;
+const PLANNER = /^\/(plan|t|q)(\/|$)/;
 const OWNED_CACHES = [STATIC_CACHE, HTML_CACHE, IMAGE_CACHE];
 
 const IMAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days

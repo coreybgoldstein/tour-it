@@ -1241,12 +1241,16 @@ model GroupTrip {
   aiPicks        Json? // last AI picks, see SavedPicks in src/lib/group-trip/types.ts
   sentAt         DateTime?
   lockedAt       DateTime?
+  contactEmail   String? // captain's email, only after asking for quotes. Goes to a company only when picked.
+  quoteNote      String? // captain's note to the companies
+  quotesAskedAt  DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @default(now()) @updatedAt
 
   golfers GroupTripGolfer[]
   options GroupTripOption[]
   votes   GroupTripVote[]
+  quotes  GroupTripQuote[]
 }
 
 model GroupTripGolfer {
@@ -1308,4 +1312,45 @@ model GroupTripVote {
   @@unique([golferId, rank])
   @@index([tripId])
   @@index([optionId])
+}
+
+// Companies and resorts we can ask for a quote. No client access, same as the
+// group trip tables.
+model TripPartner {
+  id         String   @id @default(cuid())
+  name       String
+  kind       String   @default("OPERATOR") // OPERATOR | RESORT | AFFILIATE
+  areas      String[] @default([]) // "US", two-letter states, or DO PR JM BB BM BS / SCT IRL ENG WAL PT ES
+  email      String?
+  phone      String?
+  contactUrl String?
+  status     String   @default("NEW") // NEW | READY | PAUSED. Only READY gets asked.
+  notes      String?
+  sourceUrl  String?
+  checkedAt  String? // YYYY-MM-DD
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  quotes GroupTripQuote[]
+}
+
+model GroupTripQuote {
+  id          String    @id @default(cuid())
+  tripId      String
+  optionId    String // the option that was locked in when they asked
+  partnerId   String
+  status      String    @default("DRAFT") // DRAFT | SENT | QUOTED | PASSED | CHOSEN | SKIPPED
+  brief       Json // what the company sees. No names, emails or budgets.
+  tokenHash   String?   @unique
+  sentAt      DateTime?
+  openedAt    DateTime?
+  respondedAt DateTime?
+  offer       Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
+
+  trip    GroupTrip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  partner TripPartner @relation(fields: [partnerId], references: [id])
+
+  @@unique([tripId, optionId, partnerId])
 }

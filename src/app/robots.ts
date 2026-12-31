@@ -19,6 +19,7 @@ export default function robots(): MetadataRoute.Robots {
           // alone would also block /terms, /tour and /trip-ideas.
           "/plan/",
           "/t/",
+          "/q/",
           "/lists",
           "/notifications",
           "/onboarding",

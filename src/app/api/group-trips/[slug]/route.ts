@@ -4,6 +4,7 @@ import {
   loadBallot, loadGolfers, loadTrip, now, ok, setCaptain, type TripRow,
 } from "@/lib/group-trip/server";
 import { matchTrips } from "@/lib/group-trip/engine";
+import { askForQuotes, chooseQuote } from "@/lib/group-trip/quotes";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ slug: string }> };
@@ -96,6 +97,12 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       break;
     case "removeGolfer":
       ok(await db().from("GroupTripGolfer").delete().eq("id", id).eq("tripId", t.id).eq("isCaptain", false));
+      break;
+    case "askQuotes":
+      await askForQuotes(t, b);
+      break;
+    case "chooseQuote":
+      await chooseQuote(t, id);
       break;
     default:
       throw new ApiError(400, "Bad request.");

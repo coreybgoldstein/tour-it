@@ -81,12 +81,25 @@ export type OptionView = {
   destAirport: string; airportMin: number; stay: string;
 };
 
+/** What a company fills in. Same questions for everyone, so offers can be compared. */
+export type Offer = {
+  /** USD per golfer. */
+  price: number; includes: CostLine["kind"][]; extras: string[]; note: string; goodUntil: string | null; deposit: number | null; link: string | null; contact: string;
+};
+export type QuoteView = {
+  id: string; company: string; status: "ASKING" | "SENT" | "QUOTED" | "PASSED" | "CHOSEN"; offer: Offer | null;
+  /** The offer plus our ballpark for anything it leaves out. */
+  allIn: number | null; missing: (CostLine["kind"] | "there")[];
+};
+
 export type CaptainTrip = {
   slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   answers: Answers; windows: DateWindow[]; voteDeadline: string | null;
   pickedOptionId: string | null; golfers: CaptainGolfer[];
   options: (OptionView & { ai: AiNote | null; budgetFit: { fits: number; of: number } | null; canMakeIt: number })[];
   budgetsIn: number;
+  /** null until the captain asks for quotes. */
+  quotes: { askedAt: string; email: string; list: QuoteView[] } | null;
 };
 
 export type GroupView = {

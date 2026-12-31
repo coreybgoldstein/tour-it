@@ -7,6 +7,7 @@ import { place } from "./places";
 import { DESTINATIONS } from "./destinations";
 import { budgetFit } from "./engine";
 import { cleanAnswers } from "./questions";
+import { captainQuotes } from "./quotes";
 import { travel } from "./travel";
 import type { AiNote, CostLine, CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
 
@@ -21,13 +22,13 @@ const YEAR = 60 * 60 * 24 * 365;
 export type TripRow = {
   id: string; slug: string; captainKeyHash: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   answers: Record<string, string | number | string[]>; windows: DateWindow[]; voteDeadline: string | null; pickedOptionId: string | null;
-  aiPicks: SavedPicks | null;
+  lockedAt: string | null; aiPicks: SavedPicks | null; contactEmail: string | null; quoteNote: string | null; quotesAskedAt: string | null;
 };
 export type GolferRow = {
   id: string; tripId: string; name: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null;
   canMake: Record<string, boolean>; isCaptain: boolean; claimHash: string | null; answeredAt: string | null; sortOrder: number;
 };
-type OptionRow = {
+export type OptionRow = {
   id: string; label: string; destSlug: string; destName: string; startDate: string; endDate: string;
   courses: TripCourse[]; baseCost: number; avgCost: number; sortOrder: number; aiNote: AiNote | null; costs: CostLine[] | null;
 };
@@ -89,7 +90,7 @@ export const setGolfer = (res: NextResponse, slug: string, id: string, k: string
 
 export async function loadTrip(slug: string): Promise<TripRow> {
   if (!/^[a-z0-9-]{4,60}$/.test(slug)) throw new ApiError(404, "We can't find that trip.");
-  const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId,aiPicks").eq("slug", slug).maybeSingle());
+  const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId,lockedAt,aiPicks,contactEmail,quoteNote,quotesAskedAt").eq("slug", slug).maybeSingle());
   if (!t) throw new ApiError(404, "We can't find that trip. Check the link, or ask your captain for it again.");
   return t as TripRow;
 }
@@ -154,6 +155,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
       };
     }),
     budgetsIn: golfers.filter((g) => g.maxBudget != null).length,
+    quotes: await captainQuotes(t, options.find((o) => o.id === t.pickedOptionId) ?? null),
   };
 }
 
