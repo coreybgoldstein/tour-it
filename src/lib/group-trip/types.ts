@@ -1,0 +1,84 @@
+export type TripCourse = {
+  id: string; name: string; rank: number | null; lat: number; lng: number;
+  /** Peak-season ballpark, USD. */
+  fee: number;
+  /** Rough guess, not checked against a published rate yet. */
+  est: boolean;
+  /** Requires a stay at the resort. */
+  guest: boolean;
+};
+
+export type Destination = {
+  slug: string; name: string; area: string; state: string;
+  /** 1-4 lodging cost band. */
+  lodging: number;
+  season: number[]; stay: string; airport: string; airportMin: number;
+  tags: string[]; courses: TripCourse[];
+};
+
+export type DateWindow = { id: string; start: string; end: string };
+
+export type AnswerValue = string | number | string[];
+export type Answers = Record<string, AnswerValue | undefined>;
+
+export type EngineGolfer = {
+  id: string; name: string; homeAirport: string | null;
+  /** Private. Only ever used server-side to count how many guys a trip fits. */
+  maxBudget: number | null;
+  canMake: Record<string, boolean>;
+};
+
+export type TravelLeg = { how: "drive" | "fly" | "unknown"; cost: number; hours: number };
+
+export type TripPick = {
+  label: string;
+  destSlug: string; destName: string; area: string; stay: string;
+  destAirport: string; airportMin: number;
+  windowId: string | null; start: string; end: string; nights: number;
+  courses: TripCourse[];
+  baseCost: number; avgCost: number;
+  legs: (TravelLeg & { golferId: string; total: number })[];
+  canMakeIt: number;
+  /** null until at least MIN_BUDGETS guys set a private max. */
+  budgetFit: { fits: number; of: number } | null;
+  longestHours: number; needsResortStay: boolean; inSeason: boolean;
+  variants: number;
+};
+
+/** What the captain's browser gets. Never includes anyone's budget. */
+export type CaptainGolfer = {
+  id: string; name: string; homeAirport: string | null; handicap: number | null;
+  canMake: Record<string, boolean>; isCaptain: boolean; answered: boolean; claimed: boolean; voted: boolean;
+};
+
+export type OptionView = {
+  id: string; label: string; destSlug: string; destName: string;
+  start: string; end: string; courses: TripCourse[];
+  baseCost: number; avgCost: number; points: number; firsts: number;
+  destAirport: string; airportMin: number; stay: string;
+};
+
+export type CaptainTrip = {
+  slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
+  answers: Answers; windows: DateWindow[]; voteDeadline: string | null;
+  pickedOptionId: string | null; golfers: CaptainGolfer[];
+  options: (OptionView & { budgetFit: { fits: number; of: number } | null; canMakeIt: number })[];
+  budgetsIn: number;
+};
+
+export type GroupView = {
+  slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
+  captainName: string; voteDeadline: string | null; windows: DateWindow[];
+  pickedOptionId: string | null;
+  golfers: {
+    id: string; name: string; claimed: boolean; voted: boolean; mine: boolean;
+    /** What the captain filled in, so a golfer can fix it. Gone once the name is claimed. */
+    prefill: { homeAirport: string | null; handicap: number | null; canMake: Record<string, boolean> } | null;
+  }[];
+  options: OptionView[];
+  me: {
+    id: string; name: string; homeAirport: string | null; handicap: number | null;
+    maxBudget: number | null; canMake: Record<string, boolean>; answered: boolean; votes: string[];
+  } | null;
+  isCaptainDevice: boolean;
+};

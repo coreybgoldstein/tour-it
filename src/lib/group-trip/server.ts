@@ -1,0 +1,223 @@
+import "server-only";
+import { createHash, randomBytes, timingSafeEqual, randomUUID } from "crypto";
+import { NextResponse, type NextRequest } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { rateLimit } from "@/lib/rateLimit";
+import { AIRPORTS } from "./airports";
+import { DESTINATIONS } from "./destinations";
+import { budgetFit } from "./engine";
+import { cleanAnswers } from "./questions";
+import { travel } from "./travel";
+import type { CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, TripCourse } from "./types";
+
+// Group trips have no login. The captain's browser holds a secret key and each
+// golfer's browser holds a secret for the name he claimed. Only hashes are
+// stored. The tables have RLS on with no policies, so everything goes through
+// these server routes. Never return maxBudget for anyone but its owner.
+
+export const MAX_GOLFERS = 24;
+const YEAR = 60 * 60 * 24 * 365;
+
+export type TripRow = {
+  id: string; slug: string; captainKeyHash: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
+  answers: Record<string, string | number | string[]>; windows: DateWindow[]; voteDeadline: string | null; pickedOptionId: string | null;
+};
+export type GolferRow = {
+  id: string; tripId: string; name: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null;
+  canMake: Record<string, boolean>; isCaptain: boolean; claimHash: string | null; answeredAt: string | null; sortOrder: number;
+};
+type OptionRow = {
+  id: string; label: string; destSlug: string; destName: string; startDate: string; endDate: string;
+  courses: TripCourse[]; baseCost: number; avgCost: number; sortOrder: number;
+};
+type VoteRow = { golferId: string; optionId: string; rank: number };
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+export const db = () => createAdminClient();
+export const now = () => new Date().toISOString();
+export const newId = () => randomUUID();
+export const newSecret = () => randomBytes(24).toString("base64url");
+export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+const same = (secret: string | undefined, stored: string | null) =>
+  !!secret && !!stored && timingSafeEqual(Buffer.from(hash(secret)), Buffer.from(stored));
+
+export function newSlug(name: string) {
+  const words = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28).replace(/-+$/, "") || "golf-trip";
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  return `${words}-${[...randomBytes(8)].map((b) => abc[b % abc.length]).join("")}`;
+}
+
+export function limit(req: NextRequest, bucket: string, max: number) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (!rateLimit(`${bucket}:${ip}`, max, 60_000)) throw new ApiError(429, "Slow down a second and try again.");
+}
+
+export async function handle(fn: () => Promise<NextResponse>) {
+  try {
+    const res = await fn();
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
+  } catch (e) {
+    if (e instanceof ApiError) return NextResponse.json({ error: e.message }, { status: e.status });
+    console.error("[group-trips]", e);
+    return NextResponse.json({ error: "Something went wrong on our end. Try again." }, { status: 500 });
+  }
+}
+export async function body(req: NextRequest): Promise<Record<string, unknown>> {
+  const raw = await req.text();
+  if (raw.length > 60_000) throw new ApiError(413, "That's too much at once.");
+  try {
+    const j = JSON.parse(raw);
+    if (j && typeof j === "object" && !Array.isArray(j)) return j;
+  } catch {}
+  throw new ApiError(400, "Bad request.");
+}
+/** Throw on a Supabase error instead of carrying on with half a write. */
+export function ok<T>(r: { data: T; error: { message: string } | null }): T {
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+}
+
+const cookie = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: YEAR };
+const capName = (slug: string) => `tit_cap_${slug}`;
+const golferName = (slug: string) => `tit_me_${slug}`;
+export const setCaptain = (res: NextResponse, slug: string, k: string) => res.cookies.set(capName(slug), k, cookie);
+export const setGolfer = (res: NextResponse, slug: string, id: string, k: string) => res.cookies.set(golferName(slug), `${id}.${k}`, cookie);
+
+export async function loadTrip(slug: string): Promise<TripRow> {
+  if (!/^[a-z0-9-]{4,60}$/.test(slug)) throw new ApiError(404, "We can't find that trip.");
+  const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId").eq("slug", slug).maybeSingle());
+  if (!t) throw new ApiError(404, "We can't find that trip. Check the link, or ask your captain for it again.");
+  return t as TripRow;
+}
+export const captainKey = (req: NextRequest, slug: string) => req.cookies.get(capName(slug))?.value;
+export const isCaptain = (req: NextRequest, t: TripRow) => same(captainKey(req, t.slug), t.captainKeyHash);
+export const keyMatches = (k: string, t: TripRow) => same(k, t.captainKeyHash);
+export async function captainTrip(req: NextRequest, slug: string) {
+  const t = await loadTrip(slug);
+  if (!isCaptain(req, t)) throw new ApiError(403, "Only the captain can open this page. Use your captain link.");
+  return t;
+}
+export function myGolfer(req: NextRequest, slug: string, golfers: GolferRow[]) {
+  const [id, k] = (req.cookies.get(golferName(slug))?.value ?? "").split(".");
+  const g = golfers.find((x) => x.id === id);
+  return g && same(k, g.claimHash) ? g : null;
+}
+
+export async function loadGolfers(tripId: string) {
+  return ok(await db().from("GroupTripGolfer").select("*").eq("tripId", tripId).order("sortOrder").order("createdAt")) as GolferRow[];
+}
+export async function loadBallot(tripId: string) {
+  const [o, v] = await Promise.all([
+    db().from("GroupTripOption").select("*").eq("tripId", tripId).order("sortOrder"),
+    db().from("GroupTripVote").select("golferId,optionId,rank").eq("tripId", tripId).order("rank"),
+  ]);
+  return { options: ok(o) as OptionRow[], votes: ok(v) as VoteRow[] };
+}
+
+export const asEngine = (g: GolferRow): EngineGolfer => ({
+  id: g.id, name: g.name, homeAirport: g.homeAirport, maxBudget: g.maxBudget, canMake: g.canMake ?? {},
+});
+
+function optionView(o: OptionRow, votes: VoteRow[]): OptionView {
+  const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
+  const mine = votes.filter((v) => v.optionId === o.id);
+  return {
+    id: o.id, label: o.label, destSlug: o.destSlug, destName: o.destName, start: o.startDate, end: o.endDate,
+    courses: o.courses, baseCost: o.baseCost, avgCost: o.avgCost,
+    points: mine.reduce((s, v) => s + Math.max(0, 4 - v.rank), 0), firsts: mine.filter((v) => v.rank === 1).length,
+    destAirport: d?.airport ?? "", airportMin: d?.airportMin ?? 0, stay: d?.stay ?? "",
+  };
+}
+
+export async function captainView(t: TripRow): Promise<CaptainTrip> {
+  const [golfers, { options, votes }] = await Promise.all([loadGolfers(t.id), loadBallot(t.id)]);
+  const voted = new Set(votes.map((v) => v.golferId));
+  return {
+    slug: t.slug, name: t.name, status: t.status, answers: t.answers, windows: t.windows,
+    voteDeadline: t.voteDeadline, pickedOptionId: t.pickedOptionId,
+    golfers: golfers.map((g) => ({
+      id: g.id, name: g.name, homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake ?? {},
+      isCaptain: g.isCaptain, answered: !!g.answeredAt, claimed: !!g.claimHash, voted: voted.has(g.id),
+    })),
+    options: options.map((o) => {
+      const v = optionView(o, votes);
+      const w = t.windows.find((x) => x.start === o.startDate && x.end === o.endDate);
+      return {
+        ...v,
+        canMakeIt: w ? golfers.filter((g) => g.canMake?.[w.id] !== false).length : golfers.length,
+        budgetFit: budgetFit(golfers.map(asEngine), (g) => o.baseCost + travel(g.homeAirport, v.destAirport, v.airportMin).cost),
+      };
+    }),
+    budgetsIn: golfers.filter((g) => g.maxBudget != null).length,
+  };
+}
+
+export async function groupView(req: NextRequest, t: TripRow, meOverride?: string): Promise<GroupView> {
+  const [golfers, { options, votes }] = await Promise.all([loadGolfers(t.id), loadBallot(t.id)]);
+  const me = meOverride ? golfers.find((g) => g.id === meOverride) ?? null : myGolfer(req, t.slug, golfers);
+  const voted = new Set(votes.map((v) => v.golferId));
+  return {
+    slug: t.slug, name: t.name, status: t.status, voteDeadline: t.voteDeadline,
+    windows: t.windows.filter((w) => w.start && w.end), pickedOptionId: t.pickedOptionId,
+    captainName: golfers.find((g) => g.isCaptain)?.name ?? "Your captain",
+    golfers: golfers.map((g) => ({ id: g.id, name: g.name, claimed: !!g.claimHash, voted: voted.has(g.id), mine: g.id === me?.id,
+      prefill: g.claimHash ? null : { homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake ?? {} },
+    })),
+    options: options.map((o) => optionView(o, votes)),
+    me: me && {
+      id: me.id, name: me.name, homeAirport: me.homeAirport, handicap: me.handicap, maxBudget: me.maxBudget,
+      canMake: me.canMake ?? {}, answered: !!me.answeredAt, votes: votes.filter((v) => v.golferId === me.id).map((v) => v.optionId),
+    },
+    isCaptainDevice: isCaptain(req, t),
+  };
+}
+
+// ── Input cleaning ───────────────────────────────────────────────────────────
+
+export const cleanName = (v: unknown, max = 40) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+export const cleanAirport = (v: unknown) => (typeof v === "string" && Object.hasOwn(AIRPORTS, v) ? v : null);
+export const cleanHandicap = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(54, Math.max(-10, v)) * 10) / 10 : null;
+export const cleanBudget = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(Math.min(20000, Math.max(100, v))) : null;
+const isoDate = (v: unknown) =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : "";
+export const cleanDate = (v: unknown) => isoDate(v) || null;
+
+export function cleanWindows(v: unknown): DateWindow[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  return v.slice(0, 6).flatMap((w) => {
+    const id = typeof w?.id === "string" && /^[A-Za-z0-9-]{1,40}$/.test(w.id) && !seen.has(w.id) ? w.id : "";
+    const start = isoDate(w?.start), end = isoDate(w?.end);
+    if (!id || (!start && !end)) return [];
+    seen.add(id);
+    return [{ id, start, end }];
+  });
+}
+export function cleanCanMake(v: unknown, windows: DateWindow[]) {
+  const out: Record<string, boolean> = {};
+  if (v && typeof v === "object") for (const w of windows) if ((v as Record<string, unknown>)[w.id] === false) out[w.id] = false;
+  return out;
+}
+
+export type SetupInput = {
+  name: string; answers: ReturnType<typeof cleanAnswers>; windows: DateWindow[]; voteDeadline: string | null;
+  golfers: { id: string; name: string; homeAirport: string | null; handicap: number | null; canMake: Record<string, boolean> }[];
+};
+export function cleanSetup(b: Record<string, unknown>): SetupInput {
+  const windows = cleanWindows(b.windows);
+  const seen = new Set<string>();
+  const golfers = (Array.isArray(b.golfers) ? b.golfers : []).slice(0, MAX_GOLFERS).flatMap((g) => {
+    const name = cleanName(g?.name);
+    const id = typeof g?.id === "string" && /^[0-9a-f-]{36}$/.test(g.id) ? g.id : "";
+    if (!name || !id || seen.has(id)) return [];
+    seen.add(id);
+    return [{ id, name, homeAirport: cleanAirport(g.homeAirport), handicap: cleanHandicap(g.handicap), canMake: cleanCanMake(g.canMake, windows) }];
+  });
+  if (!golfers.length) throw new ApiError(400, "Add at least your own name to start.");
+  return { name: cleanName(b.name, 60) || "Golf trip", answers: cleanAnswers(b.answers), windows, voteDeadline: cleanDate(b.voteDeadline), golfers };
+}

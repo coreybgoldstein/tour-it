@@ -183,6 +183,10 @@ export const US_AIRPORTS: Airport[] = [
   { code: "TYS", name: "McGhee Tyson (Knoxville)", city: "Knoxville", state: "TN" },
   { code: "VPS", name: "Destin-Fort Walton Beach", city: "Valparaiso", state: "FL" },
   { code: "XNA", name: "Northwest Arkansas National", city: "Bentonville", state: "AR" },
+  { code: "MEM", name: "Memphis International", city: "Memphis", state: "TN" },
+  { code: "HPN", name: "Westchester County", city: "White Plains", state: "NY" },
+  { code: "ACY", name: "Atlantic City International", city: "Atlantic City", state: "NJ" },
+  { code: "MDT", name: "Harrisburg International", city: "Harrisburg", state: "PA" },
 ];
 
 // Lowercase haystack for fast case-insensitive search.

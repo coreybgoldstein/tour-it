@@ -1,0 +1,104 @@
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  ApiError, asEngine, body, captainKey, captainTrip, captainView, cleanSetup, db, handle, keyMatches, limit,
+  loadBallot, loadGolfers, loadTrip, now, ok, setCaptain, type TripRow,
+} from "@/lib/group-trip/server";
+import { matchTrips } from "@/lib/group-trip/engine";
+
+export const dynamic = "force-dynamic";
+type Ctx = { params: Promise<{ slug: string }> };
+
+/** Everything on the captain's page. */
+export const GET = (req: NextRequest, { params }: Ctx) => handle(async () => {
+  const t = await captainTrip(req, (await params).slug);
+  return NextResponse.json({ trip: await captainView(t), captainKey: captainKey(req, t.slug) });
+});
+
+/** Save setup answers and crew. */
+export const PATCH = (req: NextRequest, { params }: Ctx) => handle(async () => {
+  limit(req, "gt-save", 90);
+  const t = await captainTrip(req, (await params).slug);
+  const s = cleanSetup(await body(req));
+  const have = await loadGolfers(t.id);
+  const byId = new Map(have.map((g) => [g.id, g]));
+  const ts = now();
+
+  ok(await db().from("GroupTrip").update({
+    name: s.name, answers: s.answers, windows: s.windows, voteDeadline: s.voteDeadline, updatedAt: ts,
+  }).eq("id", t.id));
+
+  const results = await Promise.all(s.golfers.map((g, i) => {
+    const old = byId.get(g.id);
+    if (!old) return db().from("GroupTripGolfer").insert({ ...g, tripId: t.id, sortOrder: i, updatedAt: ts });
+    // Once a golfer has answered for himself, his own answers win.
+    const row = old.answeredAt ? { name: g.name, sortOrder: i, updatedAt: ts } : { name: g.name, homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake, sortOrder: i, updatedAt: ts };
+    return db().from("GroupTripGolfer").update(row).eq("id", g.id).eq("tripId", t.id);
+  }));
+  results.forEach(ok);
+  return NextResponse.json({ ok: true });
+});
+
+async function sendOptions(t: TripRow, b: Record<string, unknown>) {
+  if (t.status !== "SETUP") throw new ApiError(409, "Your group already has trips to vote on.");
+  const nums = (v: unknown) => [0, 1, 2].map((i) => (Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 ? Math.min(v[i], 9999) : 0));
+  const golfers = await loadGolfers(t.id);
+  const { picks } = matchTrips({ golfers: golfers.map(asEngine), windows: t.windows, answers: t.answers }, nums(b.spot), nums(b.swap));
+  if (!picks.length) throw new ApiError(409, "Nothing fits yet, so there's nothing to send.");
+  // The captain saw these destinations. If answers moved underneath him, stop.
+  const seen = Array.isArray(b.seen) ? b.seen : [];
+  if (picks.map((p) => p.destSlug).join() !== seen.join()) throw new ApiError(409, "Someone just answered and the matches changed. Take another look, then send.");
+  ok(await db().from("GroupTripOption").delete().eq("tripId", t.id));
+  ok(await db().from("GroupTripOption").insert(picks.map((p, i) => ({
+    id: crypto.randomUUID(), tripId: t.id, sortOrder: i, label: p.label, destSlug: p.destSlug, destName: p.destName,
+    startDate: p.start, endDate: p.end, courses: p.courses, baseCost: p.baseCost, avgCost: p.avgCost,
+  }))));
+  ok(await db().from("GroupTrip").update({ status: "VOTING", sentAt: now(), updatedAt: now(), pickedOptionId: null }).eq("id", t.id));
+}
+
+/** Captain actions. */
+export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
+  limit(req, "gt-act", 40);
+  const { slug } = await params;
+  const b = await body(req);
+
+  // Opening the private captain link on another device.
+  if (b.action === "open") {
+    const t = await loadTrip(slug);
+    if (typeof b.key !== "string" || !keyMatches(b.key, t)) throw new ApiError(403, "That captain link isn't right. Copy it again from your other device.");
+    const res = NextResponse.json({ ok: true });
+    setCaptain(res, slug, b.key);
+    return res;
+  }
+
+  const t = await captainTrip(req, slug);
+  const id = typeof b.id === "string" ? b.id : "";
+  switch (b.action) {
+    case "send":
+      await sendOptions(t, b);
+      break;
+    case "reopen": // Scrap the ballot and go back to choosing trips.
+      ok(await db().from("GroupTrip").update({ status: "SETUP", pickedOptionId: null, lockedAt: null, updatedAt: now() }).eq("id", t.id));
+      ok(await db().from("GroupTripOption").delete().eq("tripId", t.id));
+      break;
+    case "lock": {
+      const { options } = await loadBallot(t.id);
+      if (!options.some((o) => o.id === id)) throw new ApiError(404, "That trip isn't on the ballot.");
+      ok(await db().from("GroupTrip").update({ status: "LOCKED", pickedOptionId: id, lockedAt: now(), updatedAt: now() }).eq("id", t.id));
+      break;
+    }
+    case "unlock":
+      if (t.status !== "LOCKED") break;
+      ok(await db().from("GroupTrip").update({ status: "VOTING", pickedOptionId: null, lockedAt: null, updatedAt: now() }).eq("id", t.id));
+      break;
+    case "resetGolfer": // Wrong person tapped the name. Budget goes too, so the next person never sees it.
+      ok(await db().from("GroupTripVote").delete().eq("golferId", id).eq("tripId", t.id));
+      ok(await db().from("GroupTripGolfer").update({ claimHash: null, answeredAt: null, maxBudget: null, updatedAt: now() }).eq("id", id).eq("tripId", t.id));
+      break;
+    case "removeGolfer":
+      ok(await db().from("GroupTripGolfer").delete().eq("id", id).eq("tripId", t.id).eq("isCaptain", false));
+      break;
+    default:
+      throw new ApiError(400, "Bad request.");
+  }
+  return NextResponse.json({ trip: await captainView(await loadTrip(slug)) });
+});

@@ -15,6 +15,10 @@ export default function robots(): MetadataRoute.Robots {
           "/profile",
           "/upload",
           "/trips",
+          // Private group trip pages. Keep the trailing slashes: "/t"
+          // alone would also block /terms, /tour and /trip-ideas.
+          "/plan/",
+          "/t/",
           "/lists",
           "/notifications",
           "/onboarding",

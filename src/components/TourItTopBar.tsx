@@ -26,8 +26,10 @@ const HIDDEN_EXACT = new Set<string>([
   // Trip Ideas index renders its own "< Back" header — global bar here
   // created a doubled top stack with a large empty band between them.
   "/trip-ideas",
+  // Group trip planner renders its own header.
+  "/plan",
 ]);
-const HIDDEN_PREFIXES = ["/courses/", "/onboarding", "/admin", "/feed/"];
+const HIDDEN_PREFIXES = ["/courses/", "/onboarding", "/admin", "/feed/", "/plan/", "/t/"];
 
 // Home route ("/") is conditional. HomeClassic renders its own inline
 // TopBar (legacy feed home), so we MUST hide this one there to avoid

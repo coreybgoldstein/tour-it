@@ -1,0 +1,159 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { airportByCode, searchAirports, type Airport } from "@/data/airports";
+import { AIRPORTS } from "@/lib/group-trip/airports";
+import { travel } from "@/lib/group-trip/travel";
+import css from "./groupTrip.module.css";
+
+/** fetch wrapper that turns our API's { error } into a thrown message. */
+export async function api<T>(url: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: init?.method ?? "GET", credentials: "same-origin", cache: "no-store",
+      headers: init?.body ? { "Content-Type": "application/json" } : undefined,
+      body: init?.body ? JSON.stringify(init.body) : undefined,
+    });
+  } catch {
+    throw new Error("No connection. Check your signal and try again.");
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error ?? "Something went wrong. Try again.");
+  return data as T;
+}
+export const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
+
+export function Shell({ children, nav }: { children: ReactNode; nav?: ReactNode }) {
+  return (
+    <div className={css.page}>
+      <header className={css.top}><div className={css.w}><Link href="/" className={css.brand}>Tour It</Link>{nav}</div></header>
+      <main className={`${css.w} ${css.main}`}>{children}</main>
+    </div>
+  );
+}
+
+const label = (code: string | null) => {
+  if (!code) return "";
+  const a = airportByCode(code);
+  return a ? `${a.code}, ${a.city}` : code;
+};
+
+/** Type a city or code, tap the airport. Same search as the rest of Tour It. */
+export function AirportPick({ value, onChange, ariaLabel, disabled }: { value: string | null; onChange: (c: string | null) => void; ariaLabel: string; disabled?: boolean }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const listId = useId();
+  const open = typed !== null;
+  const found: Airport[] = open ? searchAirports(typed).filter((a) => AIRPORTS[a.code]) : [];
+  const choose = (a: Airport) => { onChange(a.code); setTyped(null); };
+  return (
+    <div className={css.pick}>
+      <input
+        className={css.in} aria-label={ariaLabel} role="combobox" aria-expanded={open && found.length > 0} aria-controls={listId}
+        autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="City or code" disabled={disabled}
+        value={open ? typed : label(value)}
+        onFocus={() => setTyped("")}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={() => {
+          // A complete code counts even if he never taps the list.
+          const exact = airportByCode(typed ?? "");
+          if (exact && AIRPORTS[exact.code]) onChange(exact.code);
+          setTyped(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && found[0]) { e.preventDefault(); choose(found[0]); e.currentTarget.blur(); }
+          if (e.key === "Escape") e.currentTarget.blur();
+        }}
+      />
+      {open && found.length > 0 && (
+        <div className={css.list} id={listId} role="listbox">
+          {found.map((a) => (
+            <button key={a.code} type="button" role="option" aria-selected={a.code === value}
+              onMouseDown={(e) => { e.preventDefault(); choose(a); (document.activeElement as HTMLElement | null)?.blur(); }}>
+              <b>{a.code}</b>{a.city}, {a.state}
+            </button>
+          ))}
+        </div>
+      )}
+      {open && typed.trim().length > 2 && !found.length && <div className={css.list} style={{ padding: 12 }}>No match. Try the nearest bigger city.</div>}
+    </div>
+  );
+}
+
+/** Handicap box that lets you type "+2.1" or "12.4" without fighting you. */
+export function HandicapInput({ value, onChange, ariaLabel, disabled }: { value: number | null; onChange: (n: number | null) => void; ariaLabel: string; disabled?: boolean }) {
+  const show = (n: number | null) => (n == null ? "" : n < 0 ? `+${-n}` : String(n));
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input className={css.in} aria-label={ariaLabel} placeholder="HCP" maxLength={5} disabled={disabled} value={draft ?? show(value)}
+      onFocus={() => setDraft(show(value))}
+      onBlur={() => setDraft(null)}
+      onChange={(e) => {
+        const t = e.target.value.replace(/[^0-9.+]/g, "");
+        setDraft(t);
+        const n = parseFloat(t.replace("+", ""));
+        onChange(Number.isFinite(n) ? Math.min(54, n) * (t.startsWith("+") ? -1 : 1) : null);
+      }} />
+  );
+}
+
+export function RouteMap({ destAirport, destName, homes }: { destAirport: string; destName: string; homes: (string | null)[] }) {
+  const b = AIRPORTS[destAirport];
+  if (!b) return null;
+  const from = new Map<string, number>();
+  homes.forEach((h) => { if (h && AIRPORTS[h]) from.set(h, (from.get(h) ?? 0) + 1); });
+  return (
+    <div className={css.map}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/group-trip-map.svg" alt="" />
+      <svg viewBox="70 25 810 535" role="img" aria-label={`Map of how everyone gets to ${destName}`}>
+        {[...from].map(([code, n]) => {
+          const a = AIRPORTS[code];
+          const mx = (a[3] + b[3]) / 2, my = (a[4] + b[4]) / 2 - Math.hypot(a[3] - b[3], a[4] - b[4]) * 0.22;
+          const right = a[3] > 790;
+          return (
+            <g key={code}>
+              {code !== destAirport && <path d={`M${a[3]} ${a[4]}Q${mx} ${my} ${b[3]} ${b[4]}`} fill="none" stroke="#e0b32e" strokeWidth={1.5 + Math.min(n, 6)}
+                strokeDasharray={travel(code, destAirport, 0).how === "drive" ? "5 6" : undefined} />}
+              <circle cx={a[3]} cy={a[4]} r={6} fill="#f4ead2" />
+              <text x={a[3] + (right ? -10 : 10)} y={a[4] - 9} textAnchor={right ? "end" : "start"}>{code}</text>
+            </g>
+          );
+        })}
+        <circle cx={b[3]} cy={b[4]} r={11} fill="#4da862" stroke="#fff" strokeWidth={3} />
+        {!from.has(destAirport) && <text x={b[3] + (b[3] > 790 ? -18 : 18)} y={b[4] + 20} textAnchor={b[3] > 790 ? "end" : "start"}>{destAirport}</text>}
+      </svg>
+    </div>
+  );
+}
+
+/** Bottom sheet confirm. All Tour It popups come up from the bottom. */
+export function ConfirmSheet({ title, text, yes, onYes, onClose }: { title: string; text: string; yes: string; onYes: () => void; onClose: () => void }) {
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    first.current?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("keydown", esc); back?.focus?.(); };
+  }, [onClose]);
+  return (
+    <>
+      <div className="tourit-sheet-backdrop" onClick={onClose} />
+      <div className="tourit-sheet tourit-sheet--auto" role="dialog" aria-modal="true" aria-label={title}>
+        <div className={css.sheet} style={{ width: "100%" }}>
+          <div className="tourit-sheet-grip" style={{ margin: "0 auto" }} />
+          <h2 className={css.sheetTitle}>{title}</h2>
+          <p className={css.sheetText}>{text}</p>
+          <button type="button" className={css.btn} onClick={onYes}>{yes}</button>
+          <button type="button" ref={first} className={css.ghost} onClick={onClose}>Never mind</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export async function copyText(s: string) {
+  try { await navigator.clipboard.writeText(s); return true; } catch { return false; }
+}

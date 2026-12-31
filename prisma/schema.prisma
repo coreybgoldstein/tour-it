@@ -1221,3 +1221,88 @@ model CourseOfficialMedia {
 
   @@index([courseId, holeNumber, sortOrder])
 }
+
+// ─── Group trip planner (/plan and /t/[slug]) ────────────────────────────────
+// No login. Captain and golfers prove who they are with secrets kept in
+// their browsers; only SHA-256 hashes live here. RLS is ON with NO policies
+// and anon/authenticated have no grants, because these hold private budgets.
+// Read and write only through src/app/api/group-trips.
+model GroupTrip {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  captainKeyHash String
+  captainUserId  String? // set if the captain later links an account
+  name           String
+  status         String    @default("SETUP") // SETUP | VOTING | LOCKED
+  answers        Json      @default("{}")
+  windows        Json      @default("[]") // [{ id, start, end }]
+  voteDeadline   String? // YYYY-MM-DD
+  pickedOptionId String?
+  sentAt         DateTime?
+  lockedAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
+
+  golfers GroupTripGolfer[]
+  options GroupTripOption[]
+  votes   GroupTripVote[]
+}
+
+model GroupTripGolfer {
+  id          String    @id @default(cuid())
+  tripId      String
+  name        String
+  homeAirport String?
+  handicap    Float?
+  maxBudget   Int? // PRIVATE. Never send to anyone but this golfer.
+  canMake     Json      @default("{}") // { [windowId]: false } when he's out
+  isCaptain   Boolean   @default(false)
+  claimHash   String?
+  answeredAt  DateTime?
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
+
+  trip  GroupTrip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  votes GroupTripVote[]
+
+  @@index([tripId, sortOrder])
+}
+
+model GroupTripOption {
+  id        String   @id @default(cuid())
+  tripId    String
+  sortOrder Int      @default(0)
+  label     String
+  destSlug  String
+  destName  String
+  startDate String // YYYY-MM-DD, or "" when dates are open
+  endDate   String
+  courses   Json     @default("[]")
+  baseCost  Int // golf + lodging + local gas per person, ballpark USD
+  avgCost   Int
+  createdAt DateTime @default(now())
+
+  trip  GroupTrip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  votes GroupTripVote[]
+
+  @@index([tripId, sortOrder])
+}
+
+model GroupTripVote {
+  id        String   @id @default(cuid())
+  tripId    String
+  golferId  String
+  optionId  String
+  rank      Int // 1 = first choice
+  createdAt DateTime @default(now())
+
+  trip   GroupTrip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  golfer GroupTripGolfer @relation(fields: [golferId], references: [id], onDelete: Cascade)
+  option GroupTripOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@unique([golferId, optionId])
+  @@unique([golferId, rank])
+  @@index([tripId])
+  @@index([optionId])
+}
