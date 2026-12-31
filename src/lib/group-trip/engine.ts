@@ -135,13 +135,17 @@ export function budgetFit(golfers: EngineGolfer[], total: (g: EngineGolfer) => n
 }
 
 /**
- * The real, priced trips AI is allowed to choose from: the best destinations
- * for this crew, up to two course line-ups each.
+ * The real, priced trips AI is allowed to choose from: every destination that
+ * passes the hard filters. Each gets the line-up that fits best plus the one
+ * with the best golf, so a once-in-a-lifetime course isn't cut on price before
+ * AI has read why it might matter.
  */
-export function shortlist(input: MatchInput, destinations = 14): Candidate[] {
-  return search(input).byDest.slice(0, destinations).flatMap((found) => {
-    const second = found.find((c) => c.courses.filter((x) => !found[0].courses.includes(x)).length >= Math.min(2, found[0].courses.length));
-    return second ? [found[0], second] : [found[0]];
+export function shortlist(input: MatchInput): Candidate[][] {
+  const { byDest } = search(input);
+  const floor = (byDest[0]?.[0].score ?? 0) - 400; // drops dates a must-have guy can't make
+  return byDest.filter((found) => found[0].score > floor).map((found) => {
+    const best = found.filter((c) => c.score > floor).reduce((a, b) => (b.quality > a.quality + 1e-9 ? b : a));
+    return key(best.courses) === key(found[0].courses) ? [found[0]] : [found[0], best];
   });
 }
 

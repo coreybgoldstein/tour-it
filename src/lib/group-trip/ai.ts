@@ -7,7 +7,7 @@ import { STEPS } from "./questions";
 import type { EngineGolfer, SavedPick, SavedPicks } from "./types";
 
 // AI reads everything the captain and crew told us and picks three trips from
-// a list the formula already built and priced. It can't invent a course, a
+// trips the formula already built and priced. It can't invent a course, a
 // date or a price: it can only return ids from that list. It never sees a
 // budget, only how many people a trip works for. Any failure returns null and
 // the formula's picks are used instead.
@@ -17,18 +17,19 @@ const LABELS = ["Best fit for this crew", "Best golf", "Easiest on the wallet", 
 /** Per trip, so one group can't run up the bill. After this it's the formula. */
 const MAX_RUNS = 30;
 
-const SYSTEM = `You pick golf trips for a group on Tour It. You get what the captain told us, the crew, and a list of candidate trips. Every candidate is real, already priced, and has passed the basic checks. Choose the three this group should vote on.
+const SYSTEM = `You pick golf trips for a group on Tour It. You get what the captain told us, the crew, and every destination we cover with one or two ready-made trips in each. Every trip is real and already priced. They're in rough order of fit from a simple formula that can't read anything typed in the captain's own words, so don't lean on the order. Choose the three this group should vote on.
 
 How to choose:
-- Read all of the captain's answers, especially anything typed in their own words. Weigh deal breakers and health or access needs first.
+- Read all of the captain's answers, especially anything typed in their own words. Weigh deal breakers and health or access needs first. If something they wrote points to a particular place or course, and it's in the data, it should almost always be one of the three.
 - Someone with a bad knee, or who needs a cart, should not be sent to a walking-only course. If you aren't sure whether a course is walking-only, say to check it in heads_up.
-- Pick three different candidate ids from three different destinations. Give the group a real choice, not three versions of one trip.
+- Pick three trip ids from three different destinations. Give the group a real choice, not three versions of one trip.
 - Put the strongest fit first. Use each label at most once, and only when it's true against the other two.
-- Respect the captain's target and how hard it is. If nobody gave a target, include at least one affordable trip.
+- A "Hard ceiling" means it: don't pick a trip with over_target_by unless fewer than three sensible trips fit under it. "Stretch" allows one pick that goes over for a good reason. If nobody gave a target, include at least one affordable trip.
 
 How to write "why" (one or two sentences, 40 words at most):
-- Talk to the captain about their group. Use first names where it helps. Say what made this trip win, tied to something they told us.
+- Talk straight to the captain as "you", and use first names for everyone else. Say what made this trip win, tied to something they told us.
 - Use only facts in the data. You don't know flight schedules, tee time availability, weather, course conditions or restaurants, so don't mention specifics about them.
+- Never mention the data, the list, the formula or how you compared things.
 - Don't write any dollar amounts or repeat the course list. Both are already on the card.
 - Don't guess at anyone's budget. You only have a count of how many people a trip works for.
 - Plain, confident, friendly. Short words. No hype like "world-class", "stunning" or "unforgettable". No em dashes. No exclamation points.
@@ -57,7 +58,8 @@ const SCHEMA = (ids: string[]) => ({
 
 export type AiInput = Omit<MatchInput, "golfers"> & { golfers: (EngineGolfer & { handicap: number | null; isCaptain: boolean })[] };
 
-function describe(input: AiInput, list: Candidate[]) {
+function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
+  const target = typeof input.answers.target === "number" ? input.answers.target : 0;
   const answers = STEPS.flatMap((s) => s.questions).flatMap((q) => {
     if (!("key" in q) || q.booking) return [];
     const v = input.answers[q.key];
@@ -72,17 +74,23 @@ function describe(input: AiInput, list: Candidate[]) {
       flying_from: g.homeAirport ? `${g.homeAirport}, ${AIRPORTS[g.homeAirport]?.[5] ?? ""}` : "unknown",
       cant_make: input.windows.filter((w) => g.canMake[w.id] === false).map((w) => `${w.start} to ${w.end}`),
     })),
-    candidates: list.map((c, i) => {
-      const fit = candidateFit(c, input.golfers);
+    destinations: groups.map((found) => {
+      const { d, legs } = found[0];
       return {
-        id: `t${i + 1}`, destination: c.d.name, area: c.d.area, state: c.d.state.slice(0, 2), known_for: c.d.tags,
-        dates: c.w ? `${c.w.start} to ${c.w.end}` : "open", in_best_season: c.w ? c.inSeason : undefined,
-        best_months: `${c.d.season[0]} to ${c.d.season[1]}`, nights: c.nights, lodging_idea: c.d.stay,
-        courses: c.courses.map((x) => ({ name: x.name, national_rank: x.rank ?? undefined, green_fee_ballpark: x.fee, must_stay_at_resort: x.guest || undefined })),
-        average_all_in_ballpark: Math.round(c.avg / 25) * 25, minutes_from_airport: c.d.airportMin,
-        can_make_dates: `${c.canMake} of ${input.golfers.length}`,
-        works_for_budgets: fit ? `${fit.fits} of the ${fit.of} who set one` : undefined,
-        getting_there: input.golfers.map((g, j) => `${g.name}: ${c.legs[j].how === "unknown" ? "unknown" : `${c.legs[j].how}, about ${c.legs[j].hours.toFixed(1)} hours`}`),
+        name: d.name, area: d.area, state: d.state.slice(0, 2), known_for: d.tags.join(", "), best_months: `${d.season[0]} to ${d.season[1]}`,
+        lodging_idea: d.stay, minutes_from_airport: d.airportMin,
+        getting_there: input.golfers.map((g, j) => `${g.name}: ${legs[j].how === "unknown" ? "unknown" : `${legs[j].how} ${legs[j].hours.toFixed(1)}h`}`).join("; "),
+        trips: found.map((c) => {
+          const fit = candidateFit(c, input.golfers);
+          return {
+            id: `t${list.indexOf(c) + 1}`, dates: c.w ? `${c.w.start} to ${c.w.end}` : "open", in_best_season: c.w ? c.inSeason : undefined,
+            courses: c.courses.map((x) => `${x.name}${x.rank ? ` (national rank ${x.rank})` : ""}, about ${x.fee}${x.guest ? ", must stay at resort" : ""}`),
+            all_in_per_person: Math.round(c.avg / 25) * 25,
+            over_target_by: target && c.avg > target * 1.03 ? Math.round((c.avg - target) / 25) * 25 : undefined,
+            can_make_dates: `${c.canMake} of ${input.golfers.length}`,
+            works_for_budgets: fit ? `${fit.fits} of the ${fit.of} who set one` : undefined,
+          };
+        }),
       };
     }),
   });
@@ -95,9 +103,10 @@ const safe = (s: string) => (/\$\s*\d|\bdollars?\b/i.test(s) ? "" : s);
 
 /** Fresh or saved AI picks. `store` runs only when there's something new to save. */
 export async function aiPicks(input: AiInput, saved: SavedPicks | null, store: (p: SavedPicks) => Promise<void>): Promise<SavedPicks | null> {
-  const list = shortlist(input);
-  if (new Set(list.map((c) => c.d.slug)).size < 3 || !process.env.ANTHROPIC_API_KEY) return null;
-  const trip = describe(input, list);
+  const groups = shortlist(input);
+  const list = groups.flat();
+  if (groups.length < 3 || !process.env.ANTHROPIC_API_KEY) return null;
+  const trip = describe(input, groups, list);
   const key = createHash("sha256").update(MODEL + SYSTEM + trip).digest("hex");
   if (saved?.key === key) return saved.picks.length ? saved : null;
   const runs = (saved?.runs ?? 0) + 1;
