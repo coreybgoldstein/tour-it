@@ -45,6 +45,8 @@ const GUESTS = new Set(["chileno-bay", "costa-palmas", "twin-dolphin", "diamante
 /** The lowest price of the year, or somebody's ballpark. Not enough to stop calling it a guess. */
 const SOFT = /\bfrom['"’]? |['"‘]from|starting from|off-?peak|off-?season|indicative|weak figure|weak\b|not a (confirmed )?peak|may not be the peak|average|looks low|may be old|deeper check|special rate/i;
 const NOW_CALLED = { "cabo-del-sol-desert": "Cabo del Sol Golf Course", "grand-coral": "Gran Coyote Golf Riviera Maya", "golf-du-medoc-chateaux": "Cabot Bordeaux, Châteaux", "golf-du-medoc-vignes": "Cabot Bordeaux, Vignes" };
+/** Courses groups nearly always play from the next area over, about an hour's drive or less. */
+const ALSO = { "st-andrews": ["carnoustie-championship"], "inverness-nairn": ["royal-dornoch"] };
 /** Hurricane country. */
 const STORMS = new Set(["DO", "PR", "JM", "BB", "BS", "BM", "MX", "TC", "AG"]);
 const TAGS = new Set("links ocean desert mountain parkland lake walking beach casino nightlife food breweries value resort city fishing outdoors family remote".split(" "));
@@ -136,7 +138,7 @@ const areas = [], skipped = [], air = new Set(), used = new Set(), todo = [];
 const drafts = regions.flatMap(({ list, all, tagged }) => list.flatMap((a) => {
   const p = a.country === "US" ? [US_AREA[a.area] ?? a.area] : PLACE[a.country];
   if (!p) return [];
-  const has = [...new Set([...a.courses, ...tagged.filter((c) => c.area === a.slug).map((c) => c.key)])].flatMap((k) => all.get(k) ?? []);
+  const has = [...new Set([...a.courses, ...(ALSO[a.slug] ?? []), ...tagged.filter((c) => c.area === a.slug).map((c) => c.key)])].flatMap((k) => all.get(k) ?? []);
   return [{ a, p, has }];
 }));
 const taken = new Set(drafts.flatMap((d) => d.has));

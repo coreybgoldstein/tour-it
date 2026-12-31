@@ -752,6 +752,7 @@ export const WORLD_DESTINATIONS: Destination[] = [
   ] },
   { ...{"slug":"st-andrews","name":"St Andrews and Fife","area":"Fife","state":"SCT","lodging":3,"season":[5,9],"stay":"St Andrews town hotels, guesthouses or rented townhouses","airport":"EDI","airportMin":80,"tags":["links","ocean","city","nightlife","walking"],"abroad":{"country":"Scotland","know":"The Old Course isn't guaranteed. Tee times come from a ballot or a package. Everyone needs a passport and a UK travel permit, called an ETA."}}, courses: [
     {"id":"w:kingsbarns","name":"Kingsbarns Golf Links","rank":null,"stars":5,"lat":56.303,"lng":-2.645,"fee":700,"est":true,"guest":false},
+    {"id":"w:carnoustie-championship","name":"Carnoustie Golf Links, Championship Course","rank":null,"stars":5,"lat":56.497,"lng":-2.717,"fee":600,"est":false,"guest":false,"url":"https://www.carnoustiegolflinks.com/play/green-fees"},
     {"id":"w:old-course","name":"St Andrews Links, Old Course","rank":null,"stars":5,"lat":56.344,"lng":-2.803,"fee":470,"est":true,"guest":false},
     {"id":"w:dumbarnie","name":"Dumbarnie Links","rank":null,"stars":4,"lat":56.213,"lng":-2.918,"fee":470,"est":false,"guest":false},
     {"id":"w:elie","name":"Golf House Club Elie","rank":null,"stars":4,"lat":56.19,"lng":-2.825,"fee":270,"est":true,"guest":false},
@@ -815,6 +816,7 @@ export const WORLD_DESTINATIONS: Destination[] = [
   ] },
   { ...{"slug":"inverness-nairn","name":"Inverness and Nairn","area":"Highlands","state":"SCT","lodging":2,"season":[5,9],"stay":"Nairn or Inverness hotels; Cabot Highlands lodging","airport":"INV","airportMin":20,"tags":["links","ocean","food","city"],"abroad":{"country":"Scotland","know":"Everyone needs a passport and a UK travel permit, called an ETA. Some clubs ask for proof of handicap."}}, courses: [
     {"id":"w:cabot-highlands","name":"Cabot Highlands, Castle Stuart Golf Links","rank":null,"stars":5,"lat":57.522,"lng":-4.09,"fee":510,"est":true,"guest":false},
+    {"id":"w:royal-dornoch","name":"Royal Dornoch Golf Club, Championship Course","rank":null,"stars":5,"lat":57.88,"lng":-4.022,"fee":480,"est":true,"guest":false,"url":"https://www.royaldornoch.com/visitor-information"},
     {"id":"w:nairn","name":"Nairn Golf Club (Championship)","rank":null,"stars":4,"lat":57.588,"lng":-3.913,"fee":500,"est":false,"guest":false},
     {"id":"w:moray-old","name":"Moray Golf Club, Old Course","rank":null,"stars":4,"lat":57.721,"lng":-3.305,"fee":200,"est":true,"guest":false},
     {"id":"w:old-petty","name":"Cabot Highlands, Old Petty","rank":null,"stars":3,"lat":57.525,"lng":-4.095,"fee":510,"est":true,"guest":false},
