@@ -32,15 +32,23 @@ export function TripPhoto({ slug, courses, name, children, sizes }: { slug: stri
   );
 }
 
-export function FunList({ items }: { items: FunItem[] }) {
+/** The small print on games and shows. Once per page, not once per card. */
+export function FunNotes({ items }: { items: FunItem[] }) {
+  const say = [
+    items.some((x) => x.odds) && "Percentages are the chance of a home game while you're there, going by past seasons. Check the schedule once it's out.",
+    items.some((x) => x.shaky) && "MLB is in a lockout right now, so 2027 games aren't certain.",
+    items.some((x) => x.checkDates) && "Shows and events are in season then, so check dates before you plan around one.",
+  ].filter(Boolean).join(" ");
+  return say ? <p className={css.fine}>{say}</p> : null;
+}
+
+export function FunList({ items, notes }: { items: FunItem[]; notes?: boolean }) {
   if (!items.length) return null;
   return (
     <>
       <h4>While you&apos;re there</h4>
       <ul className={css.fun}>{items.map((x) => <li key={x.text} data-wanted={x.wanted}><FunIcon kind={x.kind} /><span>{x.text}{x.odds && <b className={css.odds}>{sayOdds(x.odds)} chance</b>}</span></li>)}</ul>
-      {items.some((x) => x.odds) && <p className={css.fine}>That&apos;s the chance of a home game while you&apos;re there, going by past seasons. Check the schedule once it&apos;s out.</p>}
-      {items.some((x) => x.shaky) && <p className={css.fine}>MLB is in a lockout right now, so 2027 games aren&apos;t certain.</p>}
-      {items.some((x) => x.checkDates) && <p className={css.fine}>Shows and events are in season then. Check dates before you plan around one.</p>}
+      {notes && <FunNotes items={items} />}
     </>
   );
 }
@@ -54,7 +62,7 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
       onClick={onPick && ((e) => { if (!(e.target as HTMLElement).closest("a,button")) onPick(); })}
       style={{ "--i": index } as React.CSSProperties}>
       <TripPhoto slug={slug} courses={courses} name={name} sizes="(max-width: 900px) 100vw, 400px"><span className={css.flag}>{tag}</span></TripPhoto>
-      <TripTags slug={slug} />
+      <TripTags slug={slug} max={3} />
       <div className={css.priceRow}><span className={css.price}>{about(avg)}</span><span>per person<br />likely {likely(avg)}</span></div>
       <div className={css.pitch} aria-live="polite">{writing ? <><p className={css.mut}>Checking this one against your answers</p><i className={css.wait} /><i className={css.wait} /></> : ai && <><p>{ai.why}</p>{ai.headsUp && <p className={css.heads}><AlertTriangle size={18} strokeWidth={2.4} aria-hidden="true" /><span>{ai.headsUp}</span></p>}</>}</div>
       <div><h4>{span(start, end)}{rounds > courses.length ? `, ${rounds} rounds on ${courses.length} courses` : `, ${courses.length} ${courses.length === 1 ? "round" : "rounds"}`}</h4><Rounds courses={courses} /></div>

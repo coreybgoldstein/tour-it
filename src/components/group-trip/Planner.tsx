@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/toast";
-import { Lock, Send } from "lucide-react";
+import { ListOrdered, Lock, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { about, day, nightsBetween, span } from "@/lib/group-trip/format";
 import { funFor, wantedFun } from "@/lib/group-trip/fun";
@@ -12,7 +12,7 @@ import type { AiNote, CaptainTrip, TripPick } from "@/lib/group-trip/types";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
 import SetupForm, { newGolfer, type Form } from "./SetupForm";
-import { FunList, Rounds, TripCard, TripDetail, TripPhoto } from "./Trips";
+import { FunList, FunNotes, Rounds, TripCard, TripDetail, TripPhoto } from "./Trips";
 import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
 
@@ -289,6 +289,7 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSp
           </TripCard>
         ))}
       </div>
+      <FunNotes items={m.picks.flatMap((x) => x.fun)} />
       <div id="prices" className={css.anchor} />
       <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
       <div className={css.dock} data-hero="true">
@@ -318,6 +319,7 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
           </TripCard>
         ))}
       </div>
+      <FunNotes items={trip.options.flatMap((x) => funOf(x, trip))} />
       <div id="prices" className={css.anchor} />
       <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
       <button type="button" className={css.ghost} style={{ marginTop: 26 }} onClick={onReopen}>Start over with new trips</button>
@@ -343,6 +345,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e instanceof DOMException && e.name === "AbortError") return; } }
     showToast((await copyText(text)) ? "Copied. Paste it in the group chat." : "Couldn't copy. Press and hold the link instead.", "success");
   };
+  const copyLink = async () => showToast((await copyText(link)) ? "Copied. Paste it in the group chat." : "Couldn't copy. Press and hold the link instead.", "success");
   const captainLink = async () => {
     const ok = await copyText(`${origin}/plan/${trip.slug}#key=${captainKey}`);
     showToast(ok ? "Captain link copied. Keep it to yourself." : "Couldn't copy the link on this browser.", ok ? "success" : "error");
@@ -353,24 +356,23 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
       <p className={css.lead}>{picked ? `${span(picked.start, picked.end)}, ${about(picked.avgCost)} a person.` : trip.options.length ? `One link for the group chat. Nobody downloads anything or makes an account.${trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Send the link now to collect cities, dates and private budgets. When you're ready, pick three trips and the same link becomes the vote."}</p>
       {!picked && trip.options.length > 0 && (
         <ol className={css.how}>
-          <li><b>Send the link</b><span>Drop it in the group chat. It opens right to the vote.</span><button type="button" className={css.btn} onClick={send}><Send size={18} strokeWidth={2.4} aria-hidden="true" />Share the link</button></li>
-          <li><b>Everyone ranks the three</b><span>Favorite first. That includes you.</span><Link className={css.btn} href={`/t/${trip.slug}`}>{trip.golfers.some((g) => g.isCaptain && g.voted) ? "Change my vote" : "Cast my vote"}</Link></li>
-          <li><b>You make the call</b><span>Watch the votes come in below, then lock in the winner.</span></li>
+          <li><h3>Send the link</h3><p>It opens right to the vote. No login, no app.</p><button type="button" className={css.btn} onClick={send}><Send size={18} strokeWidth={2.4} aria-hidden="true" />Share the link</button></li>
+          <li><h3>Everyone ranks</h3><p>Favorite first. That includes you.</p><Link className={css.btn} href={`/t/${trip.slug}`}><ListOrdered size={18} strokeWidth={2.4} aria-hidden="true" />{trip.golfers.some((g) => g.isCaptain && g.voted) ? "Change my vote" : "Cast my vote"}</Link></li>
+          <li><h3>You make the call</h3><p>Watch the votes, then lock in the winner.</p><button type="button" className={css.btn} onClick={() => document.getElementById("votes")?.scrollIntoView({ behavior: "smooth", block: "start" })}><Lock size={18} strokeWidth={2.4} aria-hidden="true" />See the votes</button></li>
         </ol>
       )}
-      <div className={css.linkBox} style={{ maxWidth: 620 }}>
+      <div className={css.links}>
         <input className={css.in} readOnly aria-label="Group link" value={link} onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" className={trip.options.length && !picked ? css.ghost : css.btn} onClick={send}>Share</button>
-      </div>
-      <div className={css.row}>
-        {(picked || !trip.options.length) && <Link className={css.link} href={`/t/${trip.slug}`}>{picked ? "See the group page" : "Answer for yourself"}</Link>}
-        <button type="button" className={css.link} onClick={captainLink}>Copy my captain link</button>
-        <span className={`${css.mut} ${css.sm}`}>Use it to run the trip from another phone or computer.</span>
+        {trip.options.length > 0 && !picked
+          ? <button type="button" className={css.ghost} onClick={copyLink}>Copy group link</button>
+          : <button type="button" className={css.btn} onClick={send}>Share the link</button>}
+        {(picked || !trip.options.length) && <Link className={css.ghost} href={`/t/${trip.slug}`}>{picked ? "See the group page" : "Answer for yourself"}</Link>}
+        <button type="button" className={css.ghost} title="Run the trip from another phone or computer. Keep it to yourself." onClick={captainLink}>Copy captain link</button>
       </div>
       <div className={css.split}>
-        <section>
+        <section id="votes" className={css.anchor}>
           <h2>{picked ? "The rounds" : "Votes so far"}</h2>
-          {picked && <div className={css.panel}><TripPhoto slug={picked.destSlug} courses={picked.courses} name={picked.destName} sizes="(max-width: 900px) 100vw, 560px" /><Rounds courses={picked.courses} /><FunList items={funOf(picked, trip)} /></div>}
+          {picked && <div className={css.panel}><TripPhoto slug={picked.destSlug} courses={picked.courses} name={picked.destName} sizes="(max-width: 900px) 100vw, 560px" /><Rounds courses={picked.courses} /><FunList items={funOf(picked, trip)} notes /></div>}
           {!trip.options.length && <><p className={css.mut} style={{ margin: "8px 0 16px" }}>No trips to vote on yet.</p><button type="button" className={css.btn} onClick={onTrips}>Pick three trips</button></>}
           {!picked && trip.options.length > 0 && <>
             <p className={`${css.mut} ${css.sm}`} style={{ margin: "6px 0 14px" }}>A first choice is worth 3 points, second 2, third 1.{leaders.length > 1 ? " It's a tie at the top, so it's your call." : ""}</p>

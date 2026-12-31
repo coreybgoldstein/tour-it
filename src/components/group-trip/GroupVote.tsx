@@ -62,7 +62,7 @@ export default function GroupVote({ slug }: { slug: string }) {
         <Rounds courses={picked.courses} />
         {picked.costs && <><h4 style={{ marginTop: 20 }}>What you&apos;d pay</h4><CostList costs={picked.costs} there={f.homeAirport ? travel(f.homeAirport, picked.destAirport, picked.airportMin).cost : Math.max(0, picked.avgCost - picked.baseCost)} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average"} totalNote={f.homeAirport ? "For you" : "Average per person"} /></>}
         <p className={css.hint} style={{ marginTop: 14 }}>Tap a course to scout it. Prices are ballparks. {captain} takes it from here.</p>
-        <div className={css.q}><FunList items={funFor(picked.destSlug, picked.start, picked.end).slice(0, 4)} /></div>
+        <div className={css.q}><FunList items={funFor(picked.destSlug, picked.start, picked.end).slice(0, 4)} notes /></div>
         <div className={css.q} style={{ marginTop: 18 }}><h2 className={css.lb}>The crew</h2><p>{trip.golfers.map((g) => g.name).join(", ")}</p></div>
         {trip.isCaptainDevice && <Link className={`${css.btn} ${css.full}`} href={`/plan/${slug}`}>Back to your trip</Link>}
       </div>
@@ -146,11 +146,11 @@ export default function GroupVote({ slug }: { slug: string }) {
                     <span><b>{o.destName}</b><br /><span className={css.sm}>{span(o.start, o.end)}, {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}</span></span>
                     <span className={css.votePrice}><b>{about(priceFor(o))}</b><br /><span className={css.sm}>{f.homeAirport ? "for you, all in" : "average, all in"}</span></span>
                   </div>
-                  <TripTags slug={o.destSlug} />
+                  <TripTags slug={o.destSlug} max={3} />
                   <details><summary>Courses, prices and things to do</summary>
                     <Rounds courses={o.courses} />
                     {o.costs && <><h4>What you&apos;d pay</h4><CostList costs={o.costs} there={there} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average. Add your city above for yours"} totalNote={f.homeAirport ? "For you" : "Average per person"} /></>}
-                    <FunList items={fun} />
+                    <FunList items={fun} notes />
                   </details>
                   <button type="button" className={css.pickBtn} data-on={r >= 0} aria-pressed={r >= 0} aria-label={r >= 0 ? `${o.destName} is your ${PLACE[r]} choice. Tap to undo` : `Make ${o.destName} my ${PLACE[f.votes.length]} choice`} onClick={() => vote(o.id)}>
                     {r >= 0 ? <><Check size={22} strokeWidth={3} aria-hidden="true" />{PLACE[r]} choice<small>Tap to undo</small></> : count === 1 ? "I'm in" : `Make this my ${PLACE[f.votes.length]} choice`}
@@ -162,7 +162,7 @@ export default function GroupVote({ slug }: { slug: string }) {
         </section> : <section className={css.step}><StepHead title="The trips are coming" /><p className={css.hint}>{captain} is still picking. Fill in your part now and vote from this same link later.</p></section>}
 
         <section className={css.step}>
-          <StepHead title={`Help ${captain} out`} note="Optional" />
+          <StepHead n={count ? 3 : 2} title={`Help ${captain} out`} note="Optional" />
           {trip.windows.length > 0 && <div className={css.field} role="group" aria-label="Which dates work?">
             <h3>Which dates work?</h3><p className={css.hint}>Tap off the ones you can&apos;t make.</p>
             <div className={css.chips}>
