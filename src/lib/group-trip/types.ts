@@ -106,6 +106,14 @@ export type CaptainTrip = {
   pickedOptionId: string | null; golfers: CaptainGolfer[];
   options: (OptionView & { ai: AiNote | null; budgetFit: { fits: number; of: number } | null; canMakeIt: number })[];
   budgetsIn: number;
+  /** The deadline day is over. Votes stop until the captain moves it. */
+  voteClosed: boolean;
+  /** Saved so the captain can get their link back. Never shown to the group. */
+  email: string | null;
+  /** Course websites for the locked-in trip, by course id. */
+  sites: Record<string, string>;
+  /** The town most of the locked-in trip's courses are in, for lodging searches. */
+  town: string | null;
   /** null until the captain asks for quotes. */
   quotes: { askedAt: string; email: string; list: QuoteView[] } | null;
 };
@@ -114,6 +122,12 @@ export type GroupView = {
   slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   captainName: string; voteDeadline: string | null; windows: DateWindow[];
   pickedOptionId: string | null;
+  /** The deadline day is over. Votes stop until the captain moves it. */
+  voteClosed: boolean;
+  /** Course websites for the locked-in trip, by course id. */
+  sites: Record<string, string>;
+  /** The town most of the locked-in trip's courses are in, for lodging searches. */
+  town: string | null;
   golfers: {
     id: string; name: string; claimed: boolean; voted: boolean; mine: boolean;
     /** What the captain filled in, so a golfer can fix it. Gone once the name is claimed. */

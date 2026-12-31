@@ -13,7 +13,7 @@ const people = (n: number) => (n === 1 ? "1 company" : `${n} companies`);
 export default function Quotes({ trip, ballpark, busy, onAsk, onChoose }: {
   trip: CaptainTrip; ballpark: number; busy: boolean; onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void;
 }) {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(trip.email ?? "");
   const [note, setNote] = useState("");
   const [agree, setAgree] = useState(false);
   const q = trip.quotes;

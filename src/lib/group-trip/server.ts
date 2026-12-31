@@ -9,6 +9,8 @@ import { budgetFit } from "./engine";
 import { cleanAnswers } from "./questions";
 import { captainQuotes } from "./quotes";
 import { travel } from "./travel";
+import { voteClosed } from "./deadline";
+import { safeSite } from "./booking";
 import type { AiNote, CostLine, CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
 
 // Group trips have no login. The captain's browser holds a secret key and each
@@ -134,6 +136,29 @@ function optionView(o: OptionRow, votes: VoteRow[]): OptionView {
   };
 }
 
+/**
+ * For the booking links on a locked-in trip: each course's website, and the
+ * town most of the courses are in, which makes a better lodging search than
+ * a region name like "Central Florida".
+ */
+async function bookingInfo(o: OptionRow | null): Promise<{ sites: Record<string, string>; town: string | null }> {
+  const ids = (o?.courses ?? []).map((c) => c.id).filter(Boolean);
+  if (!ids.length) return { sites: {}, town: null };
+  const { data, error } = await db().from("Course").select("id,websiteUrl,city,state").in("id", ids);
+  if (error) { console.error("[group-trips] booking info", error.message); return { sites: {}, town: null }; }
+  const rows = (data ?? []) as { id: string; websiteUrl: string | null; city: string | null; state: string | null }[];
+  const sites: Record<string, string> = {};
+  const towns = new Map<string, number>();
+  for (const id of ids) {
+    const c = rows.find((r) => r.id === id);
+    if (!c) continue;
+    const s = safeSite(c.websiteUrl); if (s) sites[c.id] = s;
+    if (c.city?.trim() && c.state?.trim()) { const k = `${c.city.trim()}, ${c.state.trim()}`; towns.set(k, (towns.get(k) ?? 0) + 1); }
+  }
+  const town = [...towns.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  return { sites, town };
+}
+
 export async function captainView(t: TripRow): Promise<CaptainTrip> {
   const [golfers, { options, votes }] = await Promise.all([loadGolfers(t.id), loadBallot(t.id)]);
   const voted = new Set(votes.map((v) => v.golferId));
@@ -155,6 +180,9 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
       };
     }),
     budgetsIn: golfers.filter((g) => g.maxBudget != null).length,
+    voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
+    email: t.contactEmail,
+    ...(await bookingInfo(options.find((o) => o.id === t.pickedOptionId) ?? null)),
     quotes: await captainQuotes(t, options.find((o) => o.id === t.pickedOptionId) ?? null),
   };
 }
@@ -166,6 +194,8 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
   return {
     slug: t.slug, name: t.name, status: t.status, voteDeadline: t.voteDeadline,
     windows: t.windows.filter((w) => w.start && w.end), pickedOptionId: t.pickedOptionId,
+    voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
+    ...(t.status === "LOCKED" ? await bookingInfo(options.find((o) => o.id === t.pickedOptionId) ?? null) : { sites: {}, town: null }),
     captainName: golfers.find((g) => g.isCaptain)?.name ?? "Your captain",
     golfers: golfers.map((g) => ({ id: g.id, name: g.name, claimed: !!g.claimHash, voted: voted.has(g.id), mine: g.id === me?.id,
       prefill: g.claimHash ? null : { homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake ?? {} },

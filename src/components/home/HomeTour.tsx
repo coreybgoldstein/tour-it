@@ -594,6 +594,23 @@ export default function HomeTour() {
           </span>
         </button>
 
+        {/* Group trip planner (/plan). No login, so it's the front door for
+            captains who've never heard of Tour It. */}
+        <a
+          href="/plan"
+          style={{
+            marginTop: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
+            background: "linear-gradient(135deg, #2d7a42 0%, #1c5a2e 100%)", borderRadius: 12, padding: "13px 16px",
+            color: "#fff", textDecoration: "none", border: "1px solid rgba(255,207,51,0.45)",
+          }}
+        >
+          <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
+            <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, fontWeight: 800 }}>Plan a golf trip with your crew</span>
+            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.75)", marginTop: 3 }}>Three trips priced from everyone&apos;s city. The group votes. No login.</span>
+          </span>
+          <span aria-hidden="true" style={{ flexShrink: 0, background: "#ffcf33", color: "#0d2b1a", borderRadius: 999, padding: "7px 12px", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700 }}>Start</span>
+        </a>
+
         {/* Courses rail — Near Me / Popular on Tour It toggle */}
         <NearMeRail
           courses={nearMe}

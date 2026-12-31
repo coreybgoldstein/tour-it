@@ -3,6 +3,8 @@ import {
   ApiError, MAX_GOLFERS, body, cleanHome, cleanBudget, cleanCanMake, cleanHandicap, cleanName, db, groupView, handle, hash,
   isCaptain, limit, loadBallot, loadGolfers, loadTrip, myGolfer, newId, newSecret, now, ok, setGolfer,
 } from "@/lib/group-trip/server";
+import { voteClosed } from "@/lib/group-trip/deadline";
+import { day } from "@/lib/group-trip/format";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ slug: string }> };
@@ -22,6 +24,10 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
 
   // Work out the vote before writing anything.
   const { options } = await loadBallot(t.id);
+  if (options.length && t.status === "VOTING" && voteClosed(t.voteDeadline)) {
+    const captain = golfers.find((x) => x.isCaptain)?.name ?? "Your captain";
+    throw new ApiError(409, `Voting closed on ${day(t.voteDeadline!, { month: "long", day: "numeric" })}. Ask ${captain} to give the group more time.`);
+  }
   const wanted = Array.isArray(b.votes) ? [...new Set(b.votes)] : [];
   const votes = wanted.filter((id): id is string => options.some((o) => o.id === id)).slice(0, 3);
   if (wanted.length && !votes.length) throw new ApiError(409, "Your captain changed the trips. Refresh to see the new ones.");

@@ -4,7 +4,9 @@ import {
   loadBallot, loadGolfers, loadTrip, now, ok, setCaptain, type TripRow,
 } from "@/lib/group-trip/server";
 import { matchTrips } from "@/lib/group-trip/engine";
-import { askForQuotes, chooseQuote } from "@/lib/group-trip/quotes";
+import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
+import { send } from "@/lib/group-trip/mail";
+import { shiftDay, todayIn } from "@/lib/group-trip/deadline";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ slug: string }> };
@@ -98,6 +100,26 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
     case "removeGolfer":
       ok(await db().from("GroupTripGolfer").delete().eq("id", id).eq("tripId", t.id).eq("isCaptain", false));
       break;
+    case "emailLink": { // So a captain who loses their phone doesn't lose the trip.
+      limit(req, "gt-mail", 4);
+      const email = cleanEmail(b.email);
+      if (!email) throw new ApiError(400, "Check that email address.");
+      const key = captainKey(req, slug);
+      if (!key) throw new ApiError(403, "Open this trip from your captain link first.");
+      ok(await db().from("GroupTrip").update({ contactEmail: email, updatedAt: now() }).eq("id", t.id));
+      const link = `${req.nextUrl.origin}/plan/${t.slug}#key=${key}`;
+      await send({
+        to: email, subject: `Your captain link for ${t.name}`,
+        text: `Here's your captain link for ${t.name}. It opens the trip on any phone or computer, so keep it to yourself.\n\n${link}\n\nThe group link is different. That's the one for the group chat:\n${req.nextUrl.origin}/t/${t.slug}\n\nCorey\nTour It`,
+      });
+      break;
+    }
+    case "extendVote": { // Deadline passed and someone's still out. Give them more days.
+      if (t.status !== "VOTING") break;
+      const days = typeof b.days === "number" && Number.isInteger(b.days) ? Math.min(14, Math.max(1, b.days)) : 2;
+      ok(await db().from("GroupTrip").update({ voteDeadline: shiftDay(todayIn(), days), updatedAt: now() }).eq("id", t.id));
+      break;
+    }
     case "askQuotes":
       await askForQuotes(t, b);
       break;

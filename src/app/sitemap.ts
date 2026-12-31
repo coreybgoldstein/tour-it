@@ -66,6 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "daily",
         priority: 0.8,
       },
+      { url: `${baseUrl}/plan`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.9 },
       ...courseUrls,
       ...holeUrls,
     ];
@@ -76,6 +77,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [
       { url: baseUrl, lastModified: new Date(), changeFrequency: "daily", priority: 1.0 },
       { url: `${baseUrl}/search`, lastModified: new Date(), changeFrequency: "daily", priority: 0.8 },
+      { url: `${baseUrl}/plan`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.9 },
     ];
   }
 }
