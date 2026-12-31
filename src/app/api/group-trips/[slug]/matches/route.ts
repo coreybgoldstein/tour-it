@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { asEngine, captainTrip, db, handle, limit, loadGolfers, ok } from "@/lib/group-trip/server";
 import { matchTrips } from "@/lib/group-trip/engine";
-import { aiPicks } from "@/lib/group-trip/ai";
+import type { SavedPicks } from "@/lib/group-trip/types";
+import { aiNote, aiPicks } from "@/lib/group-trip/ai";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -10,6 +11,7 @@ const nums = (v: string | null) => [0, 1, 2].map((i) => Math.min(9999, Math.max(
 /**
  * Three trips for the captain to look over before the group sees them.
  * `fresh=1` lets AI read the latest answers. Swaps reuse what it already chose.
+ * `note=1` writes up the trip showing in slot 1 after a swap.
  */
 export const GET = (req: NextRequest, { params }: { params: Promise<{ slug: string }> }) => handle(async () => {
   limit(req, "gt-match", 60);
@@ -18,12 +20,23 @@ export const GET = (req: NextRequest, { params }: { params: Promise<{ slug: stri
   const input = { golfers: rows.map((g) => ({ ...asEngine(g), handicap: g.handicap, isCaptain: g.isCaptain })), windows: t.windows, answers: t.answers };
   const q = req.nextUrl.searchParams;
 
+  const store = async (p: SavedPicks) => { ok(await db().from("GroupTrip").update({ aiPicks: p }).eq("id", t.id)); };
+  const spot = nums(q.get("spot")), swap = nums(q.get("swap"));
+
   let ai = t.aiPicks;
+  const slot = q.get("note");
+  if (slot != null) {
+    const { picks, chosen } = matchTrips(input, spot, swap, ai);
+    const i = parseInt(slot, 10), c = chosen[i];
+    if (!c) return NextResponse.json({ note: null });
+    return NextResponse.json({ note: picks[i].ai ?? (ai?.picks.length ? await aiNote(input, c, ai, store) : null) ?? picks[i].plain });
+  }
   if (q.get("fresh") === "1") {
-    ai = await aiPicks(input, t.aiPicks, async (p) => { ok(await db().from("GroupTrip").update({ aiPicks: p }).eq("id", t.id)); });
+    ai = await aiPicks(input, t.aiPicks, store);
     // Fell back to the formula: clear old picks so the vote matches what's on screen.
     if (!ai && t.aiPicks?.picks.length) ok(await db().from("GroupTrip").update({ aiPicks: { ...t.aiPicks, key: "", summary: "", picks: [] } }).eq("id", t.id));
   }
   const usingAi = !!ai?.picks.length;
-  return NextResponse.json({ ...matchTrips(input, nums(q.get("spot")), nums(q.get("swap")), ai?.picks), ai: usingAi, summary: usingAi ? ai!.summary : "" });
+  const { picks, compared, destinations, mustPlayMissing } = matchTrips(input, spot, swap, ai);
+  return NextResponse.json({ picks, compared, destinations, mustPlayMissing, ai: usingAi, summary: usingAi ? ai!.summary : "" });
 });

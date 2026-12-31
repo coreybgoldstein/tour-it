@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { airportByCode, searchAirports, type Airport } from "@/data/airports";
+import { Building2, Plane } from "lucide-react";
 import { AIRPORTS } from "@/lib/group-trip/airports";
+import { exactPlace, place, placeLabel, searchPlaces, type Found } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import { fontVars } from "./fonts";
 import css from "./groupTrip.module.css";
@@ -29,37 +30,33 @@ export const message = (e: unknown) => (e instanceof Error ? e.message : "Someth
 export function Shell({ children, nav, wide }: { children: ReactNode; nav?: ReactNode; wide?: boolean }) {
   return (
     <div className={`${css.page} ${fontVars}`}>
-      <header className={css.top}><div className={wide ? css.wideHead : css.w}><Link href="/" className={css.brand}>Tour It</Link>{nav}</div></header>
+      <header className={css.top}><div className={wide ? css.wideHead : css.w}><Link href="/" className={css.brand}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/tour-it-logo-light.png" alt="Tour It" width={119} height={44} /></Link>{nav}</div></header>
       <main className={wide ? undefined : `${css.w} ${css.main}`}>{children}</main>
     </div>
   );
 }
 
-const label = (code: string | null) => {
-  if (!code) return "";
-  const a = airportByCode(code);
-  return a ? `${a.code}, ${a.city}` : code;
-};
-
-/** Type a city or code, tap the airport. Same search as the rest of Tour It. */
-export function AirportPick({ value, onChange, ariaLabel, disabled }: { value: string | null; onChange: (c: string | null) => void; ariaLabel: string; disabled?: boolean }) {
+/** Type a city, tap it. Every main airport nearby counts. A single airport works too. */
+export function PlacePick({ value, onChange, ariaLabel, disabled }: { value: string | null; onChange: (c: string | null) => void; ariaLabel: string; disabled?: boolean }) {
   const [typed, setTyped] = useState<string | null>(null);
   const listId = useId();
   const open = typed !== null;
-  const found: Airport[] = open ? searchAirports(typed).filter((a) => AIRPORTS[a.code]) : [];
-  const choose = (a: Airport) => { onChange(a.code); setTyped(null); };
+  const found: Found[] = open ? searchPlaces(typed) : [];
+  const choose = (f: Found) => { onChange(f.value); setTyped(null); };
   return (
     <div className={css.pick}>
       <input
         className={css.in} aria-label={ariaLabel} role="combobox" aria-expanded={open && found.length > 0} aria-controls={listId}
-        autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="City or code" disabled={disabled}
-        value={open ? typed : label(value)}
+        autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="City" disabled={disabled}
+        value={open ? typed : placeLabel(value)}
         onFocus={() => setTyped("")}
         onChange={(e) => setTyped(e.target.value)}
         onBlur={() => {
-          // A complete code counts even if he never taps the list.
-          const exact = airportByCode(typed ?? "");
-          if (exact && AIRPORTS[exact.code]) onChange(exact.code);
+          // A full city name or airport code counts even if he never taps the list.
+          const exact = exactPlace(typed ?? "");
+          if (exact) onChange(exact);
           setTyped(null);
         }}
         onKeyDown={(e) => {
@@ -69,10 +66,10 @@ export function AirportPick({ value, onChange, ariaLabel, disabled }: { value: s
       />
       {open && found.length > 0 && (
         <div className={css.list} id={listId} role="listbox">
-          {found.map((a) => (
-            <button key={a.code} type="button" role="option" aria-selected={a.code === value}
-              onMouseDown={(e) => { e.preventDefault(); choose(a); (document.activeElement as HTMLElement | null)?.blur(); }}>
-              <b>{a.code}</b>{a.city}, {a.state}
+          {found.map((f) => (
+            <button key={f.value} type="button" role="option" aria-selected={f.value === value}
+              onMouseDown={(e) => { e.preventDefault(); choose(f); (document.activeElement as HTMLElement | null)?.blur(); }}>
+              {f.city ? <Building2 size={18} aria-hidden="true" /> : <Plane size={18} aria-hidden="true" />}<span><b>{f.title}</b><small>{f.note}</small></span>
             </button>
           ))}
         </div>
@@ -103,27 +100,34 @@ export function RouteMap({ destAirport, destName, homes }: { destAirport: string
   const b = AIRPORTS[destAirport];
   if (!b) return null;
   const from = new Map<string, number>();
-  homes.forEach((h) => { if (h && AIRPORTS[h]) from.set(h, (from.get(h) ?? 0) + 1); });
+  homes.forEach((h) => { if (h && place(h)) from.set(h, (from.get(h) ?? 0) + 1); });
+  // Put each name on whichever side of its dot is free.
+  type Box = [number, number, number, number];
+  const taken: Box[] = [[b[3] - 14, b[4] - 14, b[3] + 14, b[4] + 14]];
+  const name = (x: number, y: number, text: string) => {
+    const w = text.length * 10.5, h = 20;
+    const spots: [number, number, "start" | "end"][] = [[x + 11, y - 8, "start"], [x - 11, y - 8, "end"], [x + 11, y + 20, "start"], [x - 11, y + 20, "end"], [x + 12, y + 6, "start"], [x - 12, y + 6, "end"]];
+    const box = ([tx, ty, side]: (typeof spots)[number]): Box => (side === "start" ? [tx, ty - h, tx + w, ty + 3] : [tx - w, ty - h, tx, ty + 3]);
+    const clash = (s: (typeof spots)[number]) => { const q = box(s); return (q[0] < 72 || q[2] > 878 ? 9 : 0) + taken.filter((t) => q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1]).length; };
+    const best = spots.reduce((p, s) => (clash(s) < clash(p) ? s : p));
+    taken.push(box(best));
+    return <text x={best[0]} y={best[1]} textAnchor={best[2]}>{text}</text>;
+  };
+  const dots = [...from].map(([h, n]) => ({ h, n, p: place(h)! }));
+  dots.forEach(({ p }) => taken.push([p.x - 6, p.y - 6, p.x + 6, p.y + 6]));
   return (
     <div className={css.map}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/group-trip-map.svg" alt="" />
       <svg viewBox="70 25 810 535" role="img" aria-label={`Map of how everyone gets to ${destName}`}>
-        {[...from].map(([code, n]) => {
-          const a = AIRPORTS[code];
-          const mx = (a[3] + b[3]) / 2, my = (a[4] + b[4]) / 2 - Math.hypot(a[3] - b[3], a[4] - b[4]) * 0.22;
-          const right = a[3] > 790;
-          return (
-            <g key={code}>
-              {code !== destAirport && <path d={`M${a[3]} ${a[4]}Q${mx} ${my} ${b[3]} ${b[4]}`} fill="none" stroke="#ffcf33" strokeWidth={1.5 + Math.min(n, 6)}
-                strokeDasharray={travel(code, destAirport, 0).how === "drive" ? "5 6" : undefined} />}
-              <circle cx={a[3]} cy={a[4]} r={6} fill="#fff" />
-              <text x={a[3] + (right ? -10 : 10)} y={a[4] - 9} textAnchor={right ? "end" : "start"}>{code}</text>
-            </g>
-          );
+        {dots.map(({ h, n, p }) => {
+          const mx = (p.x + b[3]) / 2, my = (p.y + b[4]) / 2 - Math.hypot(p.x - b[3], p.y - b[4]) * 0.22;
+          return <path key={h} d={`M${p.x} ${p.y}Q${mx} ${my} ${b[3]} ${b[4]}`} fill="none" stroke="#ffcf33" strokeWidth={1.5 + Math.min(n, 6)} strokeDasharray={travel(h, destAirport, 0).how === "drive" ? "5 6" : undefined} />;
         })}
+        {dots.map(({ h, p }) => <circle key={h} cx={p.x} cy={p.y} r={6} fill="#fff" />)}
         <circle cx={b[3]} cy={b[4]} r={11} fill="#4da862" stroke="#fff" strokeWidth={3} />
-        {!from.has(destAirport) && <text x={b[3] + (b[3] > 790 ? -18 : 18)} y={b[4] + 20} textAnchor={b[3] > 790 ? "end" : "start"}>{destAirport}</text>}
+        {name(b[3], b[4], destAirport)}
+        {dots.map(({ h, p }) => <g key={h}>{name(p.x, p.y, p.name)}</g>)}
       </svg>
     </div>
   );

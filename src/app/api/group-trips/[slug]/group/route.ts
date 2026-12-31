@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  ApiError, MAX_GOLFERS, body, cleanAirport, cleanBudget, cleanCanMake, cleanHandicap, cleanName, db, groupView, handle, hash,
+  ApiError, MAX_GOLFERS, body, cleanHome, cleanBudget, cleanCanMake, cleanHandicap, cleanName, db, groupView, handle, hash,
   isCaptain, limit, loadBallot, loadGolfers, loadTrip, myGolfer, newId, newSecret, now, ok, setGolfer,
 } from "@/lib/group-trip/server";
 
@@ -27,7 +27,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
   if (wanted.length && !votes.length) throw new ApiError(409, "Your captain changed the trips. Refresh to see the new ones.");
 
   const answers = {
-    homeAirport: cleanAirport(b.homeAirport), handicap: cleanHandicap(b.handicap), maxBudget: cleanBudget(b.maxBudget),
+    homeAirport: cleanHome(b.homeAirport), handicap: cleanHandicap(b.handicap), maxBudget: cleanBudget(b.maxBudget),
     canMake: cleanCanMake(b.canMake, t.windows), answeredAt: now(), updatedAt: now(),
   };
 

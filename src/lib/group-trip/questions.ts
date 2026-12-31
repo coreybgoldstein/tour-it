@@ -12,13 +12,17 @@ export type Question =
   | { kind: "chips"; key: string; label: string; options: string[] | "crew"; hint?: string; multi?: boolean; booking?: boolean }
   /** Tap a number. */
   | { kind: "count"; key: string; label: string; min: number; max: number; hint?: string }
-  /** All the way right means no limit. */
-  | { kind: "range"; key: string; label: string; min: number; max: number; step: number; ticks: number[]; unit: Unit; hint?: string }
+  /** All the way right means no limit. `stops` spaces the values out by hand. */
+  | { kind: "range"; key: string; label: string; min: number; max: number; step: number; stops?: number[]; ticks: number[]; unit: Unit; hint?: string }
   | { kind: "text"; key: string; label: string; hint?: string; placeholder?: string; max?: number }
   | { kind: "deadline"; label: string; hint?: string };
 
 export type Screen = Question[];
 export type Step = { title: string; headline: string; photo: Photo; screens: Screen[] };
+
+const steps = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) }, (_, i) => from + i * by);
+/** Fine steps where most trips land, bigger ones up top. */
+const BUDGET = [...steps(500, 3000, 50), ...steps(3000, 5000, 100), ...steps(5000, 10000, 250), 10000];
 
 const MULTI = "Pick as many as you like.";
 
@@ -41,7 +45,7 @@ export const STEPS: Step[] = [
   ] },
   { title: "Money", headline: "What's the number?", photo: HERO.tobacco, screens: [
     [
-      { kind: "range", key: "target", label: "All in, per person", min: 500, max: 5050, step: 50, ticks: [500, 1500, 2500, 3500], unit: "usd", hint: "Golf, lodging and getting there. Everyone still sets their own private max on the group link, and you never see whose is whose." },
+      { kind: "range", key: "target", label: "All in, per person", min: 500, max: 10000, step: 50, stops: BUDGET, ticks: [500, 1500, 3000, 5000, 10000], unit: "usd", hint: "Golf, lodging and getting there. Everyone still sets their own private max on the group link, and you never see whose is whose." },
       { kind: "chips", key: "ceil", label: "How hard is that number?", options: ["Hard ceiling", "Stretch for something special", "Money is not the issue"] },
       { kind: "chips", key: "pay", label: "How do you want to handle deposits?", options: ["Everyone pays their own", "I front it, they pay me back", "Split at booking"], booking: true },
     ],
@@ -53,6 +57,7 @@ export const STEPS: Step[] = [
     ],
     [
       { kind: "chips", key: "style", label: "What kind of golf?", options: ["Links", "Ocean", "Desert", "Mountain", "Parkland", "Walking"], multi: true, hint: `${MULTI} Leave it blank if you're open.` },
+      { kind: "chips", key: "level", label: "How good is the group?", options: ["Single digits", "Mid handicaps", "High handicaps", "New to golf"], multi: true, hint: "Tap everyone who's coming. It helps us skip courses that beat you up." },
       { kind: "chips", key: "guest", label: "Courses that make you stay at the resort?", options: ["Fine if it's worth it", "Skip them"], hint: "Pinehurst No. 2 and Shadow Creek work this way." },
     ],
     [
@@ -115,7 +120,7 @@ export function cleanAnswers(raw: unknown): Record<string, string | number | str
         .slice(0, q.multi ? 40 : 1);
       if (picked.length) out[q.key] = picked;
     } else if (q.kind === "range" && typeof v === "number" && Number.isFinite(v)) {
-      if (v < q.max) out[q.key] = Math.max(q.min, v); // the far right means no limit
+      if (q.stops ? v <= q.max : v < q.max) out[q.key] = Math.max(q.min, v); // the far right means no limit
     } else if (q.kind === "count" && typeof v === "number" && Number.isInteger(v)) {
       out[q.key] = Math.min(q.max, Math.max(q.min, v));
     } else if (q.kind === "text" && typeof v === "string" && v.trim()) {

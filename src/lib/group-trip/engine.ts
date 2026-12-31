@@ -1,8 +1,8 @@
 import { DESTINATIONS } from "./destinations";
 import { nightsBetween } from "./format";
-import { funFor, needsSchedule, wantedFun, type FunKind } from "./fun";
+import { funFor, wantedFun, type FunKind } from "./fun";
 import { miles, travel } from "./travel";
-import type { Answers, DateWindow, Destination, EngineGolfer, SavedPick, TravelLeg, TripCourse, TripPick } from "./types";
+import type { AiNote, Answers, DateWindow, Destination, EngineGolfer, SavedPick, SavedPicks, TravelLeg, TripCourse, TripPick } from "./types";
 
 /** Fewer private budgets than this and a count could give someone away. */
 export const MIN_BUDGETS = 3;
@@ -89,7 +89,12 @@ function search({ golfers, windows, answers: a }: MatchInput) {
     const longest = Math.max(0, ...legs.map((l) => l.hours));
     const styleFit = style.length ? style.filter((s) => d.tags.includes(s)).length / style.length : 0.6;
     const offFit = off.length ? off.filter((o) => d.tags.includes(o)).length / off.length : 0.5;
-    const funHere = new Map(ws.map((w) => [w, funFor(d.slug, w?.start ?? "", w?.end ?? "", want)]));
+    // A game that's likely to happen counts for more than one that might not.
+    const funHere = new Map(ws.map((w) => {
+      const best = new Map<string, number>();
+      for (const x of funFor(d.slug, w?.start ?? "", w?.end ?? "", want)) if (x.wanted) best.set(x.kind, Math.max(best.get(x.kind) ?? 0, ((x.odds ?? 100) / 100) * (x.shaky ? 0.5 : 1)));
+      return [w, Math.min(12, 4 * [...best.values()].reduce((s, n) => s + n, 0))];
+    }));
     const found: Candidate[] = [];
 
     for (const ix of combos(pool.length, k)) {
@@ -122,7 +127,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
           - Math.max(0, longest - maxHours) * 9
           - Math.max(0, spread - maxBetween) * 0.5
           - (missing ? 500 : 0) + (mustHits ? 28 + 14 * mustHits : 0)
-          + Math.min(12, 4 * new Set(funHere.get(w)!.filter((x) => x.wanted).map((x) => x.kind)).size)
+          + funHere.get(w)!
           - d.airportMin / (prio.includes("Easy logistics") ? 9 : 30);
         found.push({ d, courses, w, nights, base, avg, legs, canMake, quality, longest, guest: courses.some((c) => c.guest), inSeason, score });
       }
@@ -155,9 +160,49 @@ export function shortlist(input: MatchInput): Candidate[][] {
   });
 }
 
-function toPick(c: Candidate, label: string, golfers: EngineGolfer[], variants: number, ai: SavedPick | null, want: FunKind[]): TripPick {
+const said = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const ASKED: Record<string, FunKind> = { NFL: "nfl", "College football": "cfb", NBA: "nba", "College hoops": "hoops", MLB: "mlb", NHL: "nhl" };
+
+/** Why this trip and what to watch for, straight from the numbers. Used when AI hasn't written one. */
+export function plainNote(c: Candidate, input: MatchInput): AiNote {
+  const a = input.answers, target = num(a, "target"), hard = list(a, "ceil")[0] === "Hard ceiling";
+  const fun = funFor(c.d.slug, c.w?.start ?? "", c.w?.end ?? "", wantedFun(a));
+  const got = fun.filter((x) => x.wanted).slice(0, 2).map((x) => x.text);
+  const style = list(a, "style").filter((s) => c.d.tags.includes(s.toLowerCase()));
+  const ranked = c.courses.filter((x) => x.rank).length;
+  const why = [
+    got.length && `You asked for it and it's here: ${said(got)}.`,
+    style.length && `It's ${said(style.map((s) => s.toLowerCase()))} golf, like you wanted.`,
+    target && c.avg <= target && "It comes in under your number.",
+    ranked && `${ranked} of the courses ${ranked === 1 ? "is" : "are"} nationally ranked.`,
+    c.w && c.inSeason && "Your dates land in its best season.",
+    `A good place to stay: ${c.d.stay.replace(/\.$/, "")}.`,
+  ].filter((x): x is string => !!x).slice(0, 2).join(" ");
+
+  const out = input.golfers.filter((g) => c.w && g.canMake[c.w.id] === false).map((g) => g.name);
+  const missing = Object.keys(ASKED).filter((k) => list(a, "event").includes(k) && !fun.some((x) => x.kind === ASKED[k]));
+  const limit = num(a, "fly") ?? 6;
+  const rides = list(a, "walk").includes("Ride") || /cart|knee|hip|back|walk/.test(text(a, "diet"));
+  const headsUp = [
+    target && c.avg > target * 1.03 && (hard ? "It runs over your hard ceiling." : "It runs over your number."),
+    rides && c.d.tags.includes("walking") && "Some courses here are walking only, so check before you book.",
+    out.length && `${said(out)} can't make these dates.`,
+    c.w && !c.inSeason && "These dates are outside its best season, so expect cooler or rougher conditions.",
+    c.longest > limit && `Someone would travel about ${Math.round(c.longest)} hours to get there.`,
+    c.guest && "At least one course makes you stay at the resort.",
+    fun.some((x) => x.wanted && x.shaky) && "MLB is in a lockout, so those games aren't certain.",
+    missing.length && `No ${said(missing)} here on your dates.`,
+  ].find((x): x is string => !!x) ?? null;
+  return { why, headsUp };
+}
+
+/** Same place, dates and courses. */
+export const noteKey = (c: Candidate) => [c.d.slug, c.w?.id ?? "", key(c.courses)].join("|");
+
+function toPick(c: Candidate, label: string, input: MatchInput, variants: number, ai: AiNote | null): TripPick {
+  const golfers = input.golfers;
   return {
-    label, ai: ai && { why: ai.why, headsUp: ai.headsUp },
+    label, ai: ai && { why: ai.why, headsUp: ai.headsUp }, plain: plainNote(c, input),
     destSlug: c.d.slug, destName: c.d.name, area: c.d.area, stay: c.d.stay,
     destAirport: c.d.airport, airportMin: c.d.airportMin,
     windowId: c.w?.id ?? null, start: c.w?.start ?? "", end: c.w?.end ?? "", nights: c.nights,
@@ -167,7 +212,7 @@ function toPick(c: Candidate, label: string, golfers: EngineGolfer[], variants: 
     legs: golfers.map((g, i) => ({ golferId: g.id, ...c.legs[i], total: Math.round(c.base + c.legs[i].cost) })),
     canMakeIt: c.canMake,
     budgetFit: candidateFit(c, golfers),
-    fun: funFor(c.d.slug, c.w?.start ?? "", c.w?.end ?? "", want).slice(0, 3).map((x) => ({ kind: x.kind, text: x.text, wanted: x.wanted, checkDates: needsSchedule(x) })),
+    fun: funFor(c.d.slug, c.w?.start ?? "", c.w?.end ?? "", wantedFun(input.answers)).slice(0, 3),
     longestHours: Math.round(c.longest * 10) / 10, needsResortStay: c.guest, inSeason: c.inSeason, variants,
   };
 }
@@ -185,7 +230,8 @@ const sameTrip = (c: Candidate, p: SavedPick) =>
  * best golf, cheapest. `spot[i]` moves slot i to another destination,
  * `swap[i]` cycles courses.
  */
-export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: number[] = [0, 0, 0], saved: SavedPick[] = []) {
+export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: number[] = [0, 0, 0], ai: SavedPicks | null = null) {
+  const saved = ai?.picks ?? [], notes = ai?.notes ?? {};
   const { byDest, compared } = search(input);
   const used: Candidate[][] = [];
   const clear = (gap: number) => (b: Candidate[]) => !used.some((u) => milesBetween(u[0].d, b[0].d) < gap);
@@ -214,7 +260,10 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
   // Every spot not already on screen, best first. Each slot steps through
   // its own third of the list so two slots never land on the same place.
   const rest = byDest.filter(clear(MIN_MILES_APART[0]));
+  /** What's on screen in each slot, for writing it up. */
+  const chosen: (Candidate | null)[] = [];
   const picks = slots.flatMap(({ label, found, first, ai }, i) => {
+    chosen[i] = null;
     if (!found) return [];
     let src = found, name = label, lead = first;
     const step = spot[i] ?? 0;
@@ -226,12 +275,13 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
     const seen = new Set<string>();
     const uniq = (lead ? [lead, ...src] : src).filter((c) => { const k = key(c.courses); return seen.has(k) ? false : !!seen.add(k); });
     const c = uniq[(swap[i] ?? 0) % uniq.length];
-    // Once he swaps something, AI's reasoning no longer describes the trip.
-    return [toPick(c, name, input.golfers, uniq.length, lead && c === lead ? ai : null, wantedFun(input.answers))];
+    chosen[i] = c;
+    // Once he swaps something, the first write-up no longer describes the trip.
+    return [toPick(c, name, input, uniq.length, lead && c === lead ? ai : notes[noteKey(c)] ?? null)];
   });
   const want = text(input.answers, "mustPlay");
   return {
-    picks, compared, destinations: byDest.length,
+    picks, chosen: chosen.filter((c): c is Candidate => !!c), compared, destinations: byDest.length,
     /** True when the captain named a must-play course we don't have yet. */
     mustPlayMissing: !!want && !DESTINATIONS.some((d) => d.courses.some((c) => c.name.toLowerCase().includes(want))),
   };

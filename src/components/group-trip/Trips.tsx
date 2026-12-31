@@ -3,15 +3,15 @@
 import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { about, likely, span } from "@/lib/group-trip/format";
+import { sayOdds, type FunItem } from "@/lib/group-trip/fun";
 import { tripPhoto } from "@/lib/group-trip/photos";
+import { airportsOf, place } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import type { AiNote, TripCourse } from "@/lib/group-trip/types";
 import { FunIcon, TripTags } from "./icons";
 import { Pic } from "./Reveal";
 import { RouteMap } from "./ui";
 import css from "./groupTrip.module.css";
-
-export type FunItem = { kind: string; text: string; wanted: boolean; checkDates: boolean };
 
 export function Rounds({ courses }: { courses: TripCourse[] }) {
   return (
@@ -37,21 +37,26 @@ export function FunList({ items }: { items: FunItem[] }) {
   return (
     <>
       <h4>While you&apos;re there</h4>
-      <ul className={css.fun}>{items.map((x) => <li key={x.text} data-wanted={x.wanted}><FunIcon kind={x.kind} /><span>{x.text}</span></li>)}</ul>
-      {items.some((x) => x.checkDates) && <p className={css.fine}>In season then. Check the schedule for your dates.</p>}
+      <ul className={css.fun}>{items.map((x) => <li key={x.text} data-wanted={x.wanted}><FunIcon kind={x.kind} /><span>{x.text}{x.odds && <b className={css.odds}>{sayOdds(x.odds)} chance</b>}</span></li>)}</ul>
+      {items.some((x) => x.odds) && <p className={css.fine}>That&apos;s the chance of a home game while you&apos;re there, going by past seasons. Check the schedule once it&apos;s out.</p>}
+      {items.some((x) => x.shaky) && <p className={css.fine}>MLB is in a lockout right now, so 2027 games aren&apos;t certain.</p>}
+      {items.some((x) => x.checkDates) && <p className={css.fine}>Shows and events are in season then. Check dates before you plan around one.</p>}
     </>
   );
 }
 
-export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, fun, on, index = 0, deal, children }: {
-  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; children?: ReactNode;
+export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, writing, fun, on, index = 0, deal, onPick, children }: {
+  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; writing?: boolean; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; children?: ReactNode;
 }) {
   return (
-    <article className={css.card} data-on={on} data-deal={deal} style={{ "--i": index } as React.CSSProperties}>
+    <article className={css.card} data-on={on} data-deal={deal} data-pick={!!onPick}
+      // Anywhere on the card picks it. Links and buttons still do their own thing.
+      onClick={onPick && ((e) => { if (!(e.target as HTMLElement).closest("a,button")) onPick(); })}
+      style={{ "--i": index } as React.CSSProperties}>
       <TripPhoto slug={slug} courses={courses} name={name} sizes="(max-width: 900px) 100vw, 400px"><span className={css.flag}>{tag}</span></TripPhoto>
       <TripTags slug={slug} />
       <div className={css.priceRow}><span className={css.price}>{about(avg)}</span><span>per person<br />likely {likely(avg)}</span></div>
-      <div className={css.pitch}>{ai && <><p>{ai.why}</p>{ai.headsUp && <p className={css.heads}><AlertTriangle size={18} strokeWidth={2.4} aria-hidden="true" /><span>{ai.headsUp}</span></p>}</>}</div>
+      <div className={css.pitch} aria-live="polite">{writing ? <><p className={css.mut}>Checking this one against your answers</p><i className={css.wait} /><i className={css.wait} /></> : ai && <><p>{ai.why}</p>{ai.headsUp && <p className={css.heads}><AlertTriangle size={18} strokeWidth={2.4} aria-hidden="true" /><span>{ai.headsUp}</span></p>}</>}</div>
       <div><h4>{span(start, end)}{rounds > courses.length ? `, ${rounds} rounds on ${courses.length} courses` : `, ${courses.length} ${courses.length === 1 ? "round" : "rounds"}`}</h4><Rounds courses={courses} /></div>
       <div><FunList items={fun} /></div>
       <ul className={css.why}>{why.map((t) => <li key={t}>{t}</li>)}</ul>
@@ -62,12 +67,12 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
 
 const HOW = { drive: "Drive from", fly: "Fly from", unknown: "" };
 
-/** Map plus what each person pays. Only uses home airports, never budgets. */
+/** Map plus what each person pays. Only uses where they live, never budgets. */
 export function TripDetail({ destName, destAirport, airportMin, base, golfers }: {
   destName: string; destAirport: string; airportMin: number; base: number; golfers: { id: string; name: string; homeAirport: string | null }[];
 }) {
   return (
-    <section className={css.detail}>
+    <section className={css.detail} key={destName}>
       <h2>What everyone pays for {destName}</h2>
       <div className={css.detailGrid}>
         <RouteMap destAirport={destAirport} destName={destName} homes={golfers.map((g) => g.homeAirport)} />
@@ -77,8 +82,8 @@ export function TripDetail({ destName, destAirport, airportMin, base, golfers }:
               <thead><tr><th>Golfer</th><th>Getting there</th><th className={css.r}>Travel</th><th className={css.r}>All in</th></tr></thead>
               <tbody>
                 {golfers.map((g) => {
-                  const t = travel(g.homeAirport, destAirport, airportMin);
-                  return <tr key={g.id}><td>{g.name}</td><td>{t.how === "unknown" ? "No airport yet" : `${HOW[t.how]} ${g.homeAirport}`}</td><td className={css.r}>{t.cost < 25 ? "Gas" : about(t.cost)}</td><td className={css.r}><b>{about(base + t.cost)}</b></td></tr>;
+                  const t = travel(g.homeAirport, destAirport, airportMin), p = place(g.homeAirport);
+                  return <tr key={g.id}><td>{g.name}</td><td>{t.how === "unknown" || !p ? "No city yet" : <>{HOW[t.how]} {p.name}{t.how === "fly" && p.airports.length > 1 && <small className={css.ports}>{airportsOf(p)}</small>}</>}</td><td className={css.r}>{t.cost < 25 ? "Gas" : about(t.cost)}</td><td className={css.r}><b>{about(base + t.cost)}</b></td></tr>;
                 })}
               </tbody>
             </table>

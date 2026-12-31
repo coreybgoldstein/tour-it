@@ -1,3 +1,5 @@
+import type { FunItem } from "./fun";
+
 export type TripCourse = {
   id: string; name: string; rank: number | null; lat: number; lng: number;
   /** Peak-season ballpark, USD. */
@@ -35,11 +37,17 @@ export type AiNote = { why: string; headsUp: string | null };
 
 /** An AI choice, saved so a reload or a vote uses exactly what the captain saw. */
 export type SavedPick = AiNote & { label: string; destSlug: string; courseIds: string[]; windowId: string | null };
-export type SavedPicks = { key: string; runs: number; summary: string; picks: SavedPick[] };
+export type SavedPicks = {
+  key: string; runs: number; summary: string; picks: SavedPick[];
+  /** Write-ups for trips the captain swapped in, by `noteKey`. */
+  notes?: Record<string, AiNote>; noteRuns?: number;
+};
 
 export type TripPick = {
   label: string;
   ai: AiNote | null;
+  /** Written by the formula. Shows when there's nothing from AI. */
+  plain: AiNote;
   destSlug: string; destName: string; area: string; stay: string;
   destAirport: string; airportMin: number;
   windowId: string | null; start: string; end: string; nights: number;
@@ -49,7 +57,7 @@ export type TripPick = {
   canMakeIt: number;
   /** null until at least MIN_BUDGETS guys set a private max. */
   budgetFit: { fits: number; of: number } | null;
-  fun: { kind: string; text: string; wanted: boolean; checkDates: boolean }[];
+  fun: FunItem[];
   longestHours: number; needsResortStay: boolean; inSeason: boolean;
   variants: number;
 };

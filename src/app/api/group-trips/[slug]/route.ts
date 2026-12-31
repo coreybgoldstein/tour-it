@@ -42,7 +42,7 @@ async function sendOptions(t: TripRow, b: Record<string, unknown>) {
   if (t.status !== "SETUP") throw new ApiError(409, "Your group already has trips to vote on.");
   const nums = (v: unknown) => [0, 1, 2].map((i) => (Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 ? Math.min(v[i], 9999) : 0));
   const golfers = await loadGolfers(t.id);
-  const { picks } = matchTrips({ golfers: golfers.map(asEngine), windows: t.windows, answers: t.answers }, nums(b.spot), nums(b.swap), t.aiPicks?.picks);
+  const { picks } = matchTrips({ golfers: golfers.map(asEngine), windows: t.windows, answers: t.answers }, nums(b.spot), nums(b.swap), t.aiPicks);
   if (!picks.length) throw new ApiError(409, "Nothing fits yet, so there's nothing to send.");
   // The captain saw these destinations. If answers moved underneath him, stop.
   const seen = Array.isArray(b.seen) ? b.seen : [];
@@ -50,7 +50,7 @@ async function sendOptions(t: TripRow, b: Record<string, unknown>) {
   ok(await db().from("GroupTripOption").delete().eq("tripId", t.id));
   ok(await db().from("GroupTripOption").insert(picks.map((p, i) => ({
     id: crypto.randomUUID(), tripId: t.id, sortOrder: i, label: p.label, destSlug: p.destSlug, destName: p.destName,
-    startDate: p.start, endDate: p.end, courses: p.courses, baseCost: p.baseCost, avgCost: p.avgCost, aiNote: p.ai,
+    startDate: p.start, endDate: p.end, courses: p.courses, baseCost: p.baseCost, avgCost: p.avgCost, aiNote: p.ai ?? p.plain,
   }))));
   ok(await db().from("GroupTrip").update({ status: "VOTING", sentAt: now(), updatedAt: now(), pickedOptionId: null }).eq("id", t.id));
 }

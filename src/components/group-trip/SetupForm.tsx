@@ -8,7 +8,7 @@ import type { Answers, DateWindow } from "@/lib/group-trip/types";
 import { DayCalendar, RangeCalendar } from "./Calendar";
 import { AnswerIcon, STEP_ICON } from "./icons";
 import { Pic } from "./Reveal";
-import { AirportPick, HandicapInput } from "./ui";
+import { PlacePick } from "./ui";
 import css from "./groupTrip.module.css";
 
 export type FormGolfer = { id: string; name: string; homeAirport: string | null; handicap: number | null; canMake: Record<string, boolean>; answered?: boolean };
@@ -16,7 +16,7 @@ export type Form = { name: string; answers: Answers; windows: DateWindow[]; vote
 type Set = (key: string, v: Answers[string], single?: boolean) => void;
 
 const SHOW: Record<Unit, (n: number) => string> = { usd: (n) => usd(n), hours: (n) => `${n} ${n === 1 ? "hour" : "hours"}`, minutes: (n) => `${n} min` };
-const TICK: Record<Unit, (n: number) => string> = { usd: (n) => usd(n), hours: (n) => `${n}h`, minutes: (n) => `${n}m` };
+const TICK: Record<Unit, (n: number) => string> = { usd: (n) => (n >= 10000 ? `$${n / 1000}K` : usd(n)), hours: (n) => `${n}h`, minutes: (n) => `${n}m` };
 
 export const newGolfer = (): FormGolfer => ({ id: crypto.randomUUID(), name: "", homeAirport: null, handicap: null, canMake: {} });
 const fullWindows = (f: Form) => f.windows.filter((w) => w.start && w.end);
@@ -159,20 +159,40 @@ function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Fo
   );
 }
 
+/** How much of the bar past the last number means "no limit". */
+const OPEN_END = 0.18;
+
 /** The number rides on the handle, and the scale is labeled before you touch it. */
 function Slider({ q, value, onChange }: { q: Extract<Question, { kind: "range" }>; value: Answers[string]; onChange: (v: number | undefined) => void }) {
-  const v = typeof value === "number" ? value : q.max;
-  const pct = (n: number) => ((n - q.min) / (q.max - q.min)) * 100;
-  const say = v >= q.max ? "No limit" : SHOW[q.unit](v);
+  // With hand-spaced stops the bar moves by position in the list, not by value.
+  const stops = q.stops, lastStop = stops ? stops.length - 1 : 0;
+  const min = stops ? 0 : q.min, max = stops ? Math.round(lastStop / (1 - OPEN_END)) : q.max;
+  const at = (n: number) => (stops ? stops.reduce((best, s, i) => (Math.abs(s - n) < Math.abs(stops[best] - n) ? i : best), 0) : n);
+  const none = typeof value !== "number";
+  const pos = none ? max : at(value);
+  const pct = (p: number) => ((p - min) / (max - min)) * 100;
+  const say = none ? "No limit" : SHOW[q.unit](value);
+  const move = (p: number) => {
+    if (!stops) return onChange(p >= max ? undefined : p);
+    if (p <= lastStop) return onChange(stops[p]);
+    // Past the top number it snaps to one end or the other.
+    onChange(p > (lastStop + max) / 2 ? undefined : stops[lastStop]);
+  };
   return (
     <div className={css.q}>
       <label className={css.lb} htmlFor={q.key}>{q.label}</label>
       {q.hint && <p className={css.hint}>{q.hint}</p>}
-      <div className={css.slider} style={{ "--p": pct(v) } as React.CSSProperties}>
+      <div className={css.slider} style={{ "--p": pct(pos) } as React.CSSProperties}>
         <output className={css.bubble} htmlFor={q.key}>{say}</output>
-        <input id={q.key} type="range" min={q.min} max={q.max} step={q.step} value={v} aria-valuetext={say} onChange={(e) => onChange(+e.target.value >= q.max ? undefined : +e.target.value)} />
+        <input id={q.key} type="range" min={min} max={max} step={stops ? 1 : q.step} value={pos} aria-valuetext={say} onChange={(e) => move(+e.target.value)}
+          onKeyDown={(e) => {
+            if (!stops) return;
+            const up = e.key === "ArrowRight" || e.key === "ArrowUp", down = e.key === "ArrowLeft" || e.key === "ArrowDown";
+            if (none && down) { e.preventDefault(); onChange(stops[lastStop]); }
+            if (!none && up && pos === lastStop) { e.preventDefault(); onChange(undefined); }
+          }} />
         <div className={css.ticks}>
-          {q.ticks.map((n) => <button key={n} type="button" style={{ "--t": pct(n) } as React.CSSProperties} data-edge={n === q.min ? "start" : undefined} aria-label={`Set to ${SHOW[q.unit](n)}`} onClick={() => onChange(n)}>{TICK[q.unit](n)}</button>)}
+          {q.ticks.map((n) => <button key={n} type="button" style={{ "--t": pct(at(n)) } as React.CSSProperties} data-edge={at(n) === min ? "start" : undefined} aria-label={`Set to ${SHOW[q.unit](n)}`} onClick={() => onChange(n)}>{TICK[q.unit](n)}</button>)}
           <button type="button" style={{ "--t": 100 } as React.CSSProperties} data-edge="end" onClick={() => onChange(undefined)}>No limit</button>
         </div>
       </div>
@@ -196,16 +216,15 @@ function Crew({ form, change, onRemoveGolfer }: { form: Form; change: (f: Form) 
       </div>
       <div className={css.q}>
         <h2 className={css.lb}>Who&apos;s coming?</h2>
-        <p className={css.hint}>Put yourself first. Everyone can fill in their own row from the group link, so blanks are fine.</p>
+        <p className={css.hint}>Put yourself first. A city is all we need. Everyone can fill in their own from the group link, so blanks are fine.</p>
         <div className={css.crew}>
-          <div className={`${css.golfer} ${css.golferHead}`} aria-hidden="true"><span>Name</span><span>Flying from</span><span>Handicap</span><span /></div>
+          <div className={`${css.golfer} ${css.golferHead}`} aria-hidden="true"><span>Name</span><span>Coming from</span><span /></div>
           {form.golfers.map((g, i) => {
             const who = g.name.trim() || (i === 0 ? "You" : `Golfer ${i + 1}`);
             return (
               <div key={g.id} className={css.golfer}>
                 <input type="text" className={css.in} aria-label={`${who}, name`} placeholder={i === 0 ? "Your name" : "Name"} maxLength={40} value={g.name} onChange={(e) => edit(g.id, { name: e.target.value })} />
-                <AirportPick value={g.homeAirport} disabled={g.answered} ariaLabel={`${who}, flying from`} onChange={(homeAirport) => edit(g.id, { homeAirport })} />
-                <HandicapInput value={g.handicap} disabled={g.answered} ariaLabel={`${who}, handicap`} onChange={(handicap) => edit(g.id, { handicap })} />
+                <PlacePick value={g.homeAirport} disabled={g.answered} ariaLabel={`${who}, coming from`} onChange={(homeAirport) => edit(g.id, { homeAirport })} />
                 {i === 0 ? <span /> : <button type="button" className={css.x} aria-label={`Remove ${who}`} onClick={() => onRemoveGolfer(g.id)}>&times;</button>}
                 {g.answered && <p className={css.rowNote}>{who} already filled this in.</p>}
               </div>

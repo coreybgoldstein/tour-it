@@ -1,10 +1,29 @@
 import {
-  BadgeDollarSign, Beef, Beer, Building2, CalendarDays, Car, CircleDot, Dices, Dumbbell, Fish, Flag, Flower2, Footprints, Heart, Hotel, House,
-  Martini, Medal, Moon, Mountain, Music, PartyPopper, Plane, Sailboat, Shirt, Spade, Sparkles, Star, Sun, Swords, Target, Tent, Ticket, TreePalm, Trees, Trophy,
-  Users, UtensilsCrossed, Wallet, Waves, ChefHat, Briefcase, Bed, Mic, Binoculars, Flame, Volleyball, Snowflake, type LucideIcon,
+  Backpack, BadgeDollarSign, Ban, Baseball, Basketball, Bed, BedSingle, Beef, Beer, Binoculars, BoxingGlove, Briefcase, Building2, CalendarClock, CalendarDays, CalendarRange, Car, CarFront, ChefHat,
+  Cigarette, CircleDollarSign, Coins, CreditCard, Dices, DoorOpen, Drama, Fish, Flag, Flame, Flower2, FootballHelmet, Footprints, Gem, GolfBall, Guitar, HandCoins, Heart, Hotel, House, IceHockey,
+  LandPlot, Leaf, ListOrdered, Lock, Luggage, Martini, Moon, Mountain, MoveHorizontal, PartyPopper, PersonsHoldingHands, Plane, PlaneLanding, Repeat2, Route, Sailboat, Shirt, Shuffle, Smartphone, Spade, Sparkles,
+  Split, Sprout, Sun, Sunrise, Sunset, Swords, Target, Tent, ThumbsDown, ThumbsUp, Ticket, TreePalm, Trees, TrendingUp, Trophy, User, Users, UtensilsCrossed, Van, Wallet, Waves, Wheat,
+  createLucideIcon, type LucideIcon,
 } from "lucide-react";
 import { DESTINATIONS } from "@/lib/group-trip/destinationTags";
 import css from "./groupTrip.module.css";
+
+// The ones Lucide doesn't have, drawn on the same grid.
+const FootballBall = createLucideIcon("gt-football", [
+  ["path", { d: "M3.2 20.8C1.4 14 3 8.2 6.6 5.2 9.8 2.6 15 1.6 20.8 3.2 22.4 9 21.4 14.2 18.8 17.4 15.8 21 10 22.6 3.2 20.8Z", key: "a" }],
+  ["path", { d: "m8.5 15.5 7-7", key: "b" }], ["path", { d: "m9.7 11.7 2.6 2.6", key: "c" }], ["path", { d: "m11.7 9.7 2.6 2.6", key: "d" }],
+]);
+const Hoop = createLucideIcon("gt-hoop", [
+  ["path", { d: "M6 13H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-2", key: "a" }],
+  ["path", { d: "M6 12h12", key: "b" }], ["path", { d: "m7.5 12 1.5 9h6l1.5-9", key: "c" }], ["path", { d: "m8.2 16.5 7.6 0", key: "d" }], ["path", { d: "M9.5 8V6.5h5V8", key: "e" }],
+]);
+const HorseHead = createLucideIcon("gt-horse", [
+  ["path", { d: "M11.5 12H11", key: "a" }], ["path", { d: "M5 15a4 4 0 0 0 4 4h7.8l.3.3a3 3 0 0 0 4-4.46L12 7c0-3-1-5-1-5S8 3 8 7c-4 1-6 3-6 3", key: "b" }], ["path", { d: "M6.14 17.8S4 19 2 22", key: "c" }],
+]);
+const CheckeredFlag = createLucideIcon("gt-checkered", [
+  ["path", { d: "M4 22V3", key: "a" }], ["path", { d: "M4 3h17v12H4", key: "b" }],
+  ["path", { d: "M4 3h5.7v4H4zM15.3 3H21v4h-5.7zM9.7 7h5.6v4H9.7zM4 11h5.7v4H4zM15.3 11H21v4h-5.7z", fill: "currentColor", stroke: "none", key: "c" }],
+]);
 
 /** What kind of trip it is, at a glance. */
 const TAG: Record<string, [LucideIcon, string]> = {
@@ -22,21 +41,35 @@ export function TripTags({ slug, max = 4 }: { slug: string; max?: number }) {
 }
 
 const FUN: Record<string, LucideIcon> = {
-  nfl: Trophy, cfb: Trophy, nba: Volleyball, hoops: Volleyball, mlb: CircleDot, nhl: Snowflake, concert: Music, show: Mic, pga: Medal, horses: Star, ufc: Dumbbell, racing: Flag,
-  shortcourse: Target, drinks: Beer, boat: Sailboat, fish: Fish, casino: Dices, food: UtensilsCrossed, outdoors: Tent, nightlife: Martini, sight: Binoculars,
+  nfl: FootballBall, cfb: FootballHelmet, nba: Basketball, hoops: Hoop, mlb: Baseball, nhl: IceHockey, concert: Guitar, show: Drama, pga: Trophy, horses: HorseHead, ufc: BoxingGlove, racing: CheckeredFlag,
+  shortcourse: LandPlot, drinks: Beer, boat: Sailboat, fish: Fish, casino: Dices, food: UtensilsCrossed, outdoors: Tent, nightlife: Martini, sight: Binoculars,
 };
-export const FunIcon = ({ kind }: { kind: string }) => { const I = FUN[kind] ?? Ticket; return <I size={19} strokeWidth={2.2} aria-hidden="true" />; };
+export const FunIcon = ({ kind }: { kind: string }) => { const I = FUN[kind] ?? Ticket; return <I size={21} strokeWidth={2} aria-hidden="true" />; };
 
-/** Small icons on the answer buttons, only where they help you scan. */
+/** Every answer button gets one, so a row never looks half finished. */
 const ANSWER: Record<string, LucideIcon> = {
-  Links: Flag, Ocean: Waves, Desert: Sun, Mountain, Parkland: Trees, Walking: Footprints, Walk: Footprints, Ride: Car, "Caddies please": Users,
-  "Great courses": Trophy, "Best value": BadgeDollarSign, "Easy logistics": Plane,
-  "Split a house": House, Hotel, "Resort on the course": Flag, "Cheapest that works": BadgeDollarSign, "Own room": Bed, "Two to a room": Users,
-  NFL: Trophy, "College football": Trophy, NBA: Volleyball, "College hoops": Volleyball, MLB: CircleDot, NHL: Snowflake, Concert: Music, "Comedy or a show": Mic, "PGA Tour event": Medal, "Horse racing": Star, "UFC or boxing": Dumbbell, Racing: Flag,
+  "Buddies trip": Users, "Annual trip": CalendarDays, "Bachelor party": PartyPopper, Couples: Heart, Family: House, "Work group": Briefcase, "Father and son": PersonsHoldingHands,
+  "Locked in": Lock, "A day either way": MoveHorizontal, "Any weekend that month": CalendarRange, "Wide open": DoorOpen,
+  "Play the day we land": PlaneLanding, "Land and settle in": Luggage, "People arrive on different days": CalendarClock,
+  "Hard ceiling": Ban, "Stretch for something special": TrendingUp, "Money is not the issue": Gem,
+  "Everyone pays their own": CreditCard, "I front it, they pay me back": HandCoins, "Split at booking": Split,
+  "Great courses": Trophy, "Best value": BadgeDollarSign, "Easy logistics": Route,
+  Links: Flag, Ocean: Waves, Desert: Sun, Mountain, Parkland: Trees, Walking: Footprints,
+  "Single digits": Target, "Mid handicaps": GolfBall, "High handicaps": Shuffle, "New to golf": Sprout,
+  "Fine if it's worth it": ThumbsUp, "Skip them": ThumbsDown,
+  Walk: Footprints, Ride: CarFront, Mix: Shuffle, "Caddies please": Backpack,
+  "First off": Sunrise, "Mid morning": Sun, Afternoon: Sunset, "36 in a day is fine": Repeat2,
+  Southeast: Trees, Florida: TreePalm, Northeast: Leaf, Midwest: Wheat, Southwest: Sun, West: Mountain, Hawaii: Flower2,
+  "Split a house": House, Hotel, "Resort on the course": Flag, "Cheapest that works": BadgeDollarSign,
+  "Own room": BedSingle, "Two to a room": Bed, Whatever: Shuffle,
+  "Rental cars": Car, "One big van": Van, Rideshare: Smartphone, "No driving": Ban,
+  NFL: FootballBall, "College football": FootballHelmet, NBA: Basketball, "College hoops": Hoop, MLB: Baseball, NHL: IceHockey, Concert: Guitar, "Comedy or a show": Drama, "PGA Tour event": Trophy, "Horse racing": HorseHead, "UFC or boxing": BoxingGlove, Racing: CheckeredFlag,
   Food: UtensilsCrossed, Nightlife: Martini, Casino: Dices, Beach: TreePalm, Breweries: Beer, Spa: Flower2, "Early nights": Moon,
-  "Big steak dinner": Beef, "Distillery or brewery tour": Beer, "Boat day": Sailboat, "Fishing charter": Fish, "Short course at sunset": Target, "Poker night": Spade, "Private chef": ChefHat, "Custom hats or polos": Shirt, "Hike or outdoors": Tent, Cigars: Flame,
-  "Buddies trip": Users, "Annual trip": CalendarDays, "Bachelor party": PartyPopper, Couples: Heart, Family: Users, "Work group": Briefcase, "Father and son": Star, "Ryder Cup teams": Swords, Skins: BadgeDollarSign,
+  "Big steak dinner": Beef, "Distillery or brewery tour": Beer, "Boat day": Sailboat, "Fishing charter": Fish, "Short course at sunset": LandPlot, "Poker night": Spade, "Private chef": ChefHat, "Custom hats or polos": Shirt, "Hike or outdoors": Tent, Cigars: Cigarette,
+  "Ryder Cup teams": Swords, Skins: Coins, Nassau: ListOrdered, "Best ball": GolfBall, "Low stakes": CircleDollarSign, "High stakes": Flame, "No betting": Ban,
+  No: GolfBall, "One or two": User, "Half the group": Users,
+  "No red-eyes": Moon, "No connecting flights": Plane, "No sharing beds": BedSingle, "No walking-only courses": Footprints, "No splitting the group": Users,
 };
-export const AnswerIcon = ({ name }: { name: string }) => { const I = ANSWER[name]; return I ? <I size={18} strokeWidth={2.2} aria-hidden="true" /> : null; };
+export const AnswerIcon = ({ name }: { name: string }) => { const I = ANSWER[name]; return I ? <I size={20} strokeWidth={2} aria-hidden="true" /> : null; };
 
 export const STEP_ICON: Record<string, LucideIcon> = { Crew: Users, Dates: CalendarDays, Money: Wallet, Golf: Flag, Travel: Plane, Fun: PartyPopper, "Seal it": Sparkles };

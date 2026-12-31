@@ -3,7 +3,7 @@ import { createHash, randomBytes, timingSafeEqual, randomUUID } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rateLimit";
-import { AIRPORTS } from "./airports";
+import { place } from "./places";
 import { DESTINATIONS } from "./destinations";
 import { budgetFit } from "./engine";
 import { cleanAnswers } from "./questions";
@@ -180,7 +180,8 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
 // ── Input cleaning ───────────────────────────────────────────────────────────
 
 export const cleanName = (v: unknown, max = 40) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
-export const cleanAirport = (v: unknown) => (typeof v === "string" && Object.hasOwn(AIRPORTS, v) ? v : null);
+/** A city ("Hoboken, NJ") or one airport ("JFK"). */
+export const cleanHome = (v: unknown) => (typeof v === "string" && v.length < 60 && place(v) ? v : null);
 export const cleanHandicap = (v: unknown) =>
   typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(54, Math.max(-10, v)) * 10) / 10 : null;
 export const cleanBudget = (v: unknown) =>
@@ -218,7 +219,7 @@ export function cleanSetup(b: Record<string, unknown>): SetupInput {
     const id = typeof g?.id === "string" && /^[0-9a-f-]{36}$/.test(g.id) ? g.id : "";
     if (!name || !id || seen.has(id)) return [];
     seen.add(id);
-    return [{ id, name, homeAirport: cleanAirport(g.homeAirport), handicap: cleanHandicap(g.handicap), canMake: cleanCanMake(g.canMake, windows) }];
+    return [{ id, name, homeAirport: cleanHome(g.homeAirport), handicap: cleanHandicap(g.handicap), canMake: cleanCanMake(g.canMake, windows) }];
   });
   if (!golfers.length) throw new ApiError(400, "Add at least your own name to start.");
   return { name: cleanName(b.name, 60) || "Golf trip", answers: cleanAnswers(b.answers), windows, voteDeadline: cleanDate(b.voteDeadline), golfers };

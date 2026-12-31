@@ -6,8 +6,9 @@ import { showToast } from "@/lib/toast";
 import { Lock, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { about, day, nightsBetween, span } from "@/lib/group-trip/format";
-import { funFor, needsSchedule, wantedFun } from "@/lib/group-trip/fun";
-import type { CaptainTrip, TripPick } from "@/lib/group-trip/types";
+import { funFor, wantedFun } from "@/lib/group-trip/fun";
+import { place } from "@/lib/group-trip/places";
+import type { AiNote, CaptainTrip, TripPick } from "@/lib/group-trip/types";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
 import SetupForm, { newGolfer, type Form } from "./SetupForm";
@@ -172,6 +173,22 @@ export default function Planner({ slug }: { slug?: string }) {
     return () => { live = false; clearTimeout(slow); };
   }, [slug, url, tab, status, spot, swap, round]);
 
+  // Swapped in a trip that AI hasn't written up? Get the reason and any
+  // warning, one card at a time so saved write-ups never trip over each other.
+  const missing = matches?.ai ? matches.picks.findIndex((p) => !p.ai) : -1;
+  useEffect(() => {
+    if (missing < 0) return;
+    const mineOnly = matches;
+    let live = true;
+    const put = (note: AiNote) => { if (live) setMatches((m) => (m === mineOnly && m ? { ...m, picks: m.picks.map((p, i) => (i === missing ? { ...p, ai: note } : p)) } : m)); };
+    api<{ note: AiNote | null }>(`${url}/matches?spot=${spot}&swap=${swap}&note=${missing}`)
+      .then((r) => put(r.note ?? mineOnly!.picks[missing].plain))
+      .catch(() => put(mineOnly!.picks[missing].plain));
+    return () => { live = false; };
+    // `spot` and `swap` change before the new trips land, so wait for those.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matches, missing, url]);
+
   const seeTrips = async () => {
     const f = formRef.current;
     if (!f) return;
@@ -235,7 +252,7 @@ export default function Planner({ slug }: { slug?: string }) {
             onSwap={(i) => { setSel(i); setSwap((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
             onSpot={(i) => { setSel(i); setSwap((s) => s.map((x, j) => (j === i ? 0 : x))); setSpot((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
             onSend={() => act("send", { spot, swap, seen: matches?.picks.map((p) => p.destSlug) }, "group")} />
-        : <Sent trip={trip} sel={sel} setSel={setSel} onReopen={() => setConfirm({ title: "Start over with new trips?", text: "This clears every vote. Everyone's dates, airports and budgets stay.", yes: "Clear votes and start over", run: () => act("reopen", {}, "trips") })} />)}
+        : <Sent trip={trip} sel={sel} setSel={setSel} onReopen={() => setConfirm({ title: "Start over with new trips?", text: "This clears every vote. Everyone's dates, cities and budgets stay.", yes: "Clear votes and start over", run: () => act("reopen", {}, "trips") })} />)}
       {tab === "group" && trip && <Group trip={trip} captainKey={key} busy={busy} onTrips={() => open("trips")}
         onLock={(id, name) => setConfirm({ title: `Lock in ${name}?`, text: "Voting closes and everyone sees the pick on the group link. You can reopen it later.", yes: "Lock it in", run: () => act("lock", { id }) })}
         onUnlock={() => act("unlock")}
@@ -264,7 +281,7 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSp
       {m.mustPlayMissing && <p className={css.warn}>We don&apos;t have {String(trip.answers.mustPlay)} in our trip areas yet, so these don&apos;t include it.</p>}
       <div className={css.opts}>
         {m.picks.map((x, j) => (
-          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai} fun={x.fun} on={j === i} index={j} deal={deal}
+          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai ?? x.plain} writing={m.ai && !x.ai} fun={x.fun} on={j === i} index={j} deal={deal} onPick={() => setSel(j)}
             why={reasons(x, crew, { longest: x.longestHours, inSeason: x.inSeason, limit }, roundsOf(trip))}>
             <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
             <button type="button" className={css.ghost} disabled={x.variants < 2} onClick={() => onSwap(j)}>Swap courses</button>
@@ -285,7 +302,7 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSp
 }
 
 const funOf = (o: { destSlug: string; start: string; end: string }, t: CaptainTrip) =>
-  funFor(o.destSlug, o.start, o.end, wantedFun(t.answers)).slice(0, 3).map((x) => ({ ...x, checkDates: needsSchedule(x) }));
+  funFor(o.destSlug, o.start, o.end, wantedFun(t.answers)).slice(0, 3);
 
 function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number; setSel: (i: number) => void; onReopen: () => void }) {
   const i = Math.min(sel, trip.options.length - 1), p = trip.options[i];
@@ -296,7 +313,7 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
       <p className={css.lead}>These stay put so nobody&apos;s vote changes after the fact.</p>
       <div className={css.opts}>
         {trip.options.map((x, j) => (
-          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai} fun={funOf(x, trip)} on={j === i} index={j} why={reasons(x, trip.golfers.length, undefined, roundsOf(trip))}>
+          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai} fun={funOf(x, trip)} on={j === i} index={j} onPick={() => setSel(j)} why={reasons(x, trip.golfers.length, undefined, roundsOf(trip))}>
             <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
           </TripCard>
         ))}
@@ -321,7 +338,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
     ? `${trip.name} is on: ${picked.destName}, ${span(picked.start, picked.end)}. Details here: ${link}`
     : trip.options.length
       ? `${trip.name}: ${trip.options.map((o) => `${o.destName} (${about(o.avgCost)})`).join(", ")}. Pick your dates, set your budget (only you see it) and vote. No login: ${link}`
-      : `${trip.name}: tell me where you're flying from, which dates work and your budget (only you see it). Takes a minute, no login: ${link}`;
+      : `${trip.name}: tell me where you're coming from, which dates work and your budget (only you see it). Takes a minute, no login: ${link}`;
   const send = async () => {
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e instanceof DOMException && e.name === "AbortError") return; } }
     showToast((await copyText(text)) ? "Copied. Paste it in the group chat." : "Couldn't copy. Press and hold the link instead.", "success");
@@ -333,7 +350,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
   return (
     <>
       <h1>{picked ? `It's ${picked.destName}` : trip.options.length ? `${voted} of ${crew} have voted` : "Get the group in"}</h1>
-      <p className={css.lead}>{picked ? `${span(picked.start, picked.end)}, ${about(picked.avgCost)} a person.` : trip.options.length ? `One link for the group chat. Nobody downloads anything or makes an account.${trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Send the link now to collect airports, dates and private budgets. When you're ready, pick three trips and the same link becomes the vote."}</p>
+      <p className={css.lead}>{picked ? `${span(picked.start, picked.end)}, ${about(picked.avgCost)} a person.` : trip.options.length ? `One link for the group chat. Nobody downloads anything or makes an account.${trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Send the link now to collect cities, dates and private budgets. When you're ready, pick three trips and the same link becomes the vote."}</p>
       <div className={css.linkBox} style={{ maxWidth: 620 }}>
         <input className={css.in} readOnly aria-label="Group link" value={link} onFocus={(e) => e.currentTarget.select()} />
         <button type="button" className={css.btn} onClick={send}>Share</button>
@@ -368,7 +385,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
           <p className={`${css.mut} ${css.sm}`} style={{ margin: "6px 0 8px" }}>{trip.budgetsIn} of {crew} set a private max. You&apos;ll see how many each trip works for once 3 have, never whose number is whose.</p>
           {trip.golfers.map((g) => (
             <div key={g.id} className={css.person}>
-              <span><b>{g.name}</b> <span className={`${css.mut} ${css.sm}`}>{g.homeAirport ?? "no airport"}</span></span>
+              <span><b>{g.name}</b> <span className={`${css.mut} ${css.sm}`}>{place(g.homeAirport)?.name ?? "no city yet"}</span></span>
               <span className={css.row}><span className={css.sm}>{g.voted ? "Voted" : g.answered ? "Answered, no vote yet" : "Waiting"}</span>
                 {g.claimed && trip.status !== "LOCKED" && <button type="button" className={`${css.link} ${css.sm}`} aria-label={`Reset ${g.name}`} onClick={() => onReset(g.id, g.name)}>Reset</button>}</span>
             </div>

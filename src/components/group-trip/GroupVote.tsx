@@ -4,14 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/toast";
 import { about, day, span, usd } from "@/lib/group-trip/format";
-import { funFor, needsSchedule } from "@/lib/group-trip/fun";
+import { funFor } from "@/lib/group-trip/fun";
 import { HERO, tripPhoto } from "@/lib/group-trip/photos";
+import { place } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import type { GroupView } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
 import { Pic } from "./Reveal";
 import { FunList, Rounds, TripPhoto } from "./Trips";
-import { AirportPick, HandicapInput, Shell, api, message } from "./ui";
+import { HandicapInput, PlacePick, Shell, api, message } from "./ui";
 import css from "./groupTrip.module.css";
 
 type Mine = { golferId: string; newName: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null; canMake: Record<string, boolean>; votes: string[] };
@@ -50,10 +51,10 @@ export default function GroupVote({ slug }: { slug: string }) {
         <h1 style={{ marginTop: 20 }}>{trip.name} is on</h1>
         <p style={{ margin: "6px 0 12px", fontSize: 19 }}>{span(picked.start, picked.end)}</p>
         <TripTags slug={picked.destSlug} max={5} />
-        <div style={{ margin: "16px 0" }}><span className={css.price}>{about(priceFor(picked))}</span> <span className={css.mut}>{f.homeAirport ? `for you, from ${f.homeAirport}` : "average per person"}</span></div>
+        <div style={{ margin: "16px 0" }}><span className={css.price}>{about(priceFor(picked))}</span> <span className={css.mut}>{f.homeAirport ? `for you, from ${place(f.homeAirport)?.name}` : "average per person"}</span></div>
         <Rounds courses={picked.courses} />
         <p className={css.hint} style={{ marginTop: 14 }}>Tap a course to scout it. Prices are ballparks covering golf, lodging and travel. {captain} takes it from here.</p>
-        <div className={css.q}><FunList items={funFor(picked.destSlug, picked.start, picked.end).slice(0, 4).map((x) => ({ ...x, checkDates: needsSchedule(x) }))} /></div>
+        <div className={css.q}><FunList items={funFor(picked.destSlug, picked.start, picked.end).slice(0, 4)} /></div>
         <div className={css.q} style={{ marginTop: 18 }}><h2 className={css.lb}>The crew</h2><p>{trip.golfers.map((g) => g.name).join(", ")}</p></div>
         {trip.isCaptainDevice && <Link className={`${css.btn} ${css.full}`} href={`/plan/${slug}`}>Back to your trip</Link>}
       </div>
@@ -99,7 +100,7 @@ export default function GroupVote({ slug }: { slug: string }) {
         </div>}
 
         <div className={`${css.q} ${css.two}`}>
-          <div><h2 className={css.lb} style={{ marginBottom: 8 }}>Flying from</h2><AirportPick value={f.homeAirport} ariaLabel="Flying from" onChange={(homeAirport) => set({ homeAirport })} /></div>
+          <div><h2 className={css.lb} style={{ marginBottom: 8 }}>Coming from</h2><PlacePick value={f.homeAirport} ariaLabel="Coming from" onChange={(homeAirport) => set({ homeAirport })} /></div>
           <div><h2 className={css.lb} style={{ marginBottom: 8 }}>Handicap</h2><HandicapInput value={f.handicap} ariaLabel="Handicap" onChange={(handicap) => set({ handicap })} /></div>
         </div>
 
@@ -120,10 +121,10 @@ export default function GroupVote({ slug }: { slug: string }) {
 
         {trip.options.length > 0 ? <div className={css.q}>
           <h2 className={css.lb}>Rank the trips</h2>
-          <p className={css.hint}>Tap your favorite first, then your second. {f.homeAirport ? `Prices are ballparks for you, from ${f.homeAirport}.` : "Add your airport to see your own price."}</p>
+          <p className={css.hint}>Tap your favorite first, then your second. {f.homeAirport ? `Prices are ballparks for you, from ${place(f.homeAirport)?.name}.` : "Add your city to see your own price."}</p>
           <div className={css.vote}>
             {trip.options.map((o) => {
-              const r = f.votes.indexOf(o.id), pic = tripPhoto(o.destSlug, o.courses), fun = funFor(o.destSlug, o.start, o.end).slice(0, 3).map((x) => ({ ...x, checkDates: needsSchedule(x) }));
+              const r = f.votes.indexOf(o.id), pic = tripPhoto(o.destSlug, o.courses), fun = funFor(o.destSlug, o.start, o.end).slice(0, 3);
               return (
                 <div key={o.id} className={css.voteCard} data-on={r >= 0}>
                   <div className={css.voteShot}>{pic && <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" />}{r >= 0 && <em>{["1st", "2nd", "3rd"][r]}</em>}</div>

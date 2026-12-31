@@ -5,10 +5,13 @@ import Image from "next/image";
 import { Volume2, VolumeX } from "lucide-react";
 import { SLIDES, photoUrl } from "@/lib/group-trip/photos";
 import { fontVars } from "./fonts";
+import { dimples } from "./golfBall";
 import { playCup, setSoundOn, soundOn, unlockSound } from "./sound";
 import css from "./groupTrip.module.css";
 
 const LINES = ["Reading everyone's answers", "Checking dates, flights and drive times", "Lining up the best courses", "Finding something to do after 18", "Down to the final three"];
+// Everything below is in the green's own 1000 x 190 units.
+const CUP = 800, LIP = 122, R = 23, START = 60, STRIPS = 26, FLAG_W = 158, FLAG_H = 72, FLAG_Y = -72;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const Pic = ({ path, alt, sizes, priority }: { path: string; alt: string; sizes: string; priority?: boolean }) => {
@@ -25,7 +28,10 @@ export default function Reveal({ name, ready, onDone }: { name: string; ready: b
   const [holed, setHoled] = useState(false);
   const [sound, setSound] = useState(soundOn);
   const ball = useRef<SVGGElement>(null);
-  const spin = useRef<SVGGElement>(null);
+  const shade = useRef<SVGEllipseElement>(null);
+  const dent = useRef<SVGPathElement>(null);
+  const lip = useRef<SVGPathElement>(null);
+  const flag = useRef<SVGGElement>(null);
   const done = useRef(onDone);
   const isReady = useRef(ready);
   useEffect(() => { done.current = onDone; isReady.current = ready; }, [onDone, ready]);
@@ -41,9 +47,26 @@ export default function Reveal({ name, ready, onDone }: { name: string; ready: b
     let raf = 0, end = 0, p = 0, from = 0, t0 = 0, finish = 0;
     const still = calm(), began = performance.now();
     const place = (x: number, drop: number) => {
-      ball.current?.setAttribute("transform", `translate(${90 + x * 742} ${100 + drop * 46})`);
-      spin.current?.setAttribute("transform", `rotate(${x * 1500})`);
+      const at = START + x * (CUP - START);
+      ball.current?.setAttribute("transform", `translate(${at} ${LIP - R + drop})`);
+      shade.current?.setAttribute("cx", String(at + 5));
+      shade.current?.setAttribute("opacity", drop > 2 || x > 0.965 ? "0" : ".3");
+      const [d, l] = dimples((at - START) / R, R);
+      dent.current?.setAttribute("d", d);
+      lip.current?.setAttribute("d", l);
     };
+    // The flag is cut into strips and each one rides the same breeze.
+    const breeze = (now: number, gust: number) => {
+      const strips = flag.current?.children;
+      if (strips) for (let k = 0; k < strips.length; k++) {
+        const [y0, y1] = [k, k + 1].map((n) => { const far = n / STRIPS; return Math.sin(now / 260 - far * 5.2) * far * (5 + gust * 5); });
+        // Lean each strip to meet the next one, so the edges stay smooth.
+        const lean = (y1 - y0) / (FLAG_W / STRIPS), x = CUP + 3 + (k * FLAG_W) / STRIPS;
+        strips[k].setAttribute("transform", `matrix(1 ${lean.toFixed(4)} 0 1 0 ${(y0 - lean * x).toFixed(3)})`);
+      }
+    };
+    // Falls, knocks off the bottom, settles.
+    const fall = (ms: number) => { const t = ms / 1000; return t < 0.2 ? 74 * (t / 0.2) ** 2 : 74 - Math.max(0, 13 * Math.sin(((t - 0.2) / 0.16) * Math.PI)) * +(t < 0.36); };
     const tick = (now: number) => {
       if (!t0 && isReady.current && now - began > 900) { t0 = now; from = p; }
       if (!t0) { p = still ? 0.5 : 0.84 * (1 - Math.exp(-(now - began) / 9000)); place(p, 0); }
@@ -51,10 +74,9 @@ export default function Reveal({ name, ready, onDone }: { name: string; ready: b
         const roll = still ? 1 : Math.min(1, (now - t0) / Math.max(650, (1 - from) * 1300));
         p = from + (1 - from) * (1 - (1 - roll) ** 2);
         if (roll >= 1 && !end) { end = now; playCup(); setHoled(true); finish = window.setTimeout(() => done.current(), still ? 500 : 1500); }
-        place(1, end ? Math.min(1, ((now - end) / 190) ** 2) : 0);
-        if (roll < 1) place(p, 0);
-        if (end && now - end > 260) return;
+        place(p, end ? fall(now - end) : 0);
       }
+      if (!still) breeze(now, end ? 1 : 0);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -74,16 +96,30 @@ export default function Reveal({ name, ready, onDone }: { name: string; ready: b
       </div>
       <p className={css.credit}>{slide.name}, {slide.where}</p>
       <svg className={css.green} viewBox="0 0 1000 190" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-        <defs><clipPath id="gt-hole"><path d="M0 -200H1000V118H862A30 9 0 0 1 802 118H0Z" /></clipPath></defs>
+        <defs>
+          <clipPath id="gt-hole"><path d={`M0 -200H1000V${LIP}H${CUP + 42}A42 12 0 0 1 ${CUP - 42} ${LIP}H0Z`} /></clipPath>
+          <radialGradient id="gt-ball" cx=".36" cy=".28" r=".82"><stop offset="0" stopColor="#fff" /><stop offset=".5" stopColor="#f6f8f4" /><stop offset=".8" stopColor="#cfd9cf" /><stop offset="1" stopColor="#94a698" /></radialGradient>
+          <linearGradient id="gt-cup" x2="0" y2="1"><stop stopColor="#04100a" /><stop offset="1" stopColor="#20402b" /></linearGradient>
+          {Array.from({ length: STRIPS }, (_, k) => <clipPath key={k} id={`gt-f${k}`}><rect x={CUP + 3 + (k * FLAG_W) / STRIPS} y={FLAG_Y - 2} width={FLAG_W / STRIPS + 0.6} height={FLAG_H + 4} /></clipPath>)}
+        </defs>
         <path d="M0 66C220 34 420 70 640 58S900 44 1000 56V190H0Z" fill="#3f9a4e" />
         <path d="M0 96C240 74 480 100 700 88S930 78 1000 86V190H0Z" fill="#4fb05e" />
-        <ellipse cx="832" cy="118" rx="30" ry="9" fill="#0c2314" />
-        <g className={holed ? css.wave : undefined} style={{ transformOrigin: "832px 116px" }}>
-          <path d="M832 116V-40" stroke="#fff" strokeWidth="4.5" /><path d="M834 -40L900 -20L834 2Z" fill="#ffcf33" />
+        <ellipse cx={CUP} cy={LIP} rx="42" ry="12" fill="url(#gt-cup)" />
+        <path d={`M${CUP - 42} ${LIP}A42 12 0 0 0 ${CUP + 42} ${LIP}`} fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="2.2" />
+        <ellipse ref={shade} cy={LIP} rx={R * 0.92} ry="5" fill="#0d3a1c" opacity=".3" />
+        <path d={`M${CUP} ${LIP + 2}V${FLAG_Y - 8}`} stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+        <g ref={flag}>
+          {Array.from({ length: STRIPS }, (_, k) => (
+            <g key={k}><g clipPath={`url(#gt-f${k})`}>
+              <rect x={CUP + 2} y={FLAG_Y} width={FLAG_W + 2} height={FLAG_H} fill="#0f4425" />
+              <image href="/tour-it-logo-flag.png" x={CUP + 12} y={FLAG_Y + 9} width={FLAG_W - 20} height={FLAG_H - 18} />
+            </g></g>
+          ))}
         </g>
         <g clipPath="url(#gt-hole)">
-          <g ref={ball} transform="translate(90 100)">
-            <circle r="16" fill="#fff" /><g ref={spin} transform="translate(0 0)"><circle r="1.8" cx="-5" cy="-3" fill="#c9d3c9" /><circle r="1.8" cx="4" cy="-6" fill="#c9d3c9" /><circle r="1.8" cx="6" cy="4" fill="#c9d3c9" /><circle r="1.8" cx="-3" cy="6" fill="#c9d3c9" /></g>
+          <g ref={ball} transform={`translate(${START} ${LIP - R})`}>
+            <circle r={R} fill="url(#gt-ball)" />
+            <path ref={dent} fill="#7f9486" fillOpacity=".5" /><path ref={lip} fill="#fff" fillOpacity=".72" />
           </g>
         </g>
       </svg>
