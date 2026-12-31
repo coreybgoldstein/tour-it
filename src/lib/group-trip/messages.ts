@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { send, tellOwner } from "./mail";
-import { SITE, companyLink, fullQuote, isOpen, saveOffer, savePass, type Full } from "./quotes";
+import { SITE, companyLink, fullQuote, isOpen, notATest, saveOffer, savePass, type Full } from "./quotes";
 import { readReply } from "./rickie";
 import { ApiError, type TripRow } from "./server";
 import type { ReplyRead, Talk } from "./types";
@@ -111,6 +111,7 @@ export async function messageAct(b: Record<string, unknown>) {
     if (b.action === "relay" && m.kind === "CAPTAIN") {
       if (!q.partner.email) throw new ApiError(409, `Add an email for ${q.partner.name} first.`);
       if (!isOpen(q)) throw new ApiError(409, "This group changed plans, so there's nothing to pass on.");
+      notATest(q);
       await send({ to: q.partner.email, replyCode: q.replyCode, subject: `A message from the group: ${q.brief.where}, ${q.brief.dates}`, text: `Hi ${q.partner.name} team,\n\nThe captain of the ${q.brief.where} group wrote:\n\n${q.status === "CHOSEN" ? m.text : hideContacts(m.text)}\n\nYou can answer here, no account needed:\n${await companyLink(q)}\n\nThanks,\nCorey\nTour It` });
       return;
     }

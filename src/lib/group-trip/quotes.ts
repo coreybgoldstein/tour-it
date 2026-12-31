@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DESTINATIONS } from "./allDestinations";
 import { near25, nightsBetween, span } from "./format";
-import { send, tellOwner } from "./mail";
+import { live, send, tellOwner } from "./mail";
 import { hideContacts, talk, threads } from "./messages";
 import { tellCaptain } from "./updates";
 import { ApiError, cleanDate, cleanName, type OptionRow, type TripRow } from "./server";
@@ -113,8 +113,12 @@ export async function chooseQuote(t: TripRow, id: string) {
 
 // ── The company's side ───────────────────────────────────────────────────────
 
-export type Full = QuoteRow & { partner: Partner; trip: { status: string; pickedOptionId: string | null; contactEmail: string | null; slug: string } };
-const FULL = "*,partner:TripPartner(*),trip:GroupTrip(status,pickedOptionId,contactEmail,slug)";
+export type Full = QuoteRow & { partner: Partner; trip: { status: string; pickedOptionId: string | null; contactEmail: string | null; slug: string; name: string } };
+const FULL = "*,partner:TripPartner(*),trip:GroupTrip(status,pickedOptionId,contactEmail,slug,name)";
+/** Our own practice trips share the live database. They must never reach a real company. */
+export function notATest(q: Full) {
+  if (live() && /^test\b/i.test(q.trip.name.trim())) throw new ApiError(409, "That's a test trip, so it can't email a real company.");
+}
 
 export async function byToken(token: string): Promise<Full> {
   const q = /^[\w-]{20,60}$/.test(token) ? (ok(await db().from("GroupTripQuote").select(FULL).eq("tokenHash", sha(token)).maybeSingle()) as Full | null) : null;
@@ -225,6 +229,7 @@ export async function adminAct(b: Record<string, unknown>) {
   }
   if (b.action === "tellWinner") {
     if (q.status !== "CHOSEN" || !q.partner.email) throw new ApiError(409, "Nothing to send on that one.");
+    notATest(q);
     await send({ to: q.partner.email, replyCode: q.replyCode, subject: `You got it: ${q.brief.golfers} golfers, ${q.brief.where}`, text: `Hi ${q.partner.name} team,\n\nGood news, the group picked your offer for ${q.brief.where}, ${q.brief.dates}. They're waiting to hear from you.\n\nMessage the captain here to set up the deposit and tee times. You can send booking links and swap phone numbers there now:\n${await companyLink(q)}\n\nI'm staying on this one until they're home, so reply to me if anything comes up.\n\nThanks for coming through for them,\nCorey\nTour It` });
     return;
   }
@@ -232,6 +237,7 @@ export async function adminAct(b: Record<string, unknown>) {
   if (q.status !== "DRAFT" && q.status !== "SENT") throw new ApiError(409, "They already answered.");
   if (!isOpen(q)) throw new ApiError(409, "This group changed plans, so there's nothing to quote.");
   if (b.action === "send" && !q.partner.email) throw new ApiError(409, `Add an email for ${q.partner.name} first, or copy the link and use their contact form.`);
+  if (b.action === "send") notATest(q);
   const url = await companyLink(q), replyCode = q.replyCode ?? newCode();
   ok(await db().from("GroupTripQuote").update({ replyCode, status: "SENT", sentAt: now(), updatedAt: now() }).eq("id", id));
   if (b.action === "link") return { text: draft(q, url).text };
