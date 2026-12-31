@@ -48,6 +48,16 @@ export async function GET(req: NextRequest) {
     return picks.map((p) => p.destName).join(", ");
   });
 
+  await run("Trips abroad", async () => {
+    const start = shiftDay(todayIn(), 150), end = shiftDay(start, 6);
+    const golfers = [["Sam", "JFK"], ["Alex", "ORD"]].map(([name, home], i) => ({
+      id: `check-${i}`, name, homeAirport: home, maxBudget: null, canMake: {}, handicap: null, isCaptain: i === 0,
+    }));
+    const { picks } = matchTrips({ golfers, windows: [{ id: "w1", start, end }], answers: { rounds: 3, abroad: ["Scotland", "Ireland"] } });
+    if (picks.length < 3 || picks.some((p) => !(p.avgCost > 0))) throw new Error(`Only ${picks.length} good trips came back`);
+    return picks.map((p) => p.destName).join(", ");
+  });
+
   const origin = req.nextUrl.origin;
   for (const path of ["/", "/plan"]) {
     await run(`Page ${path}`, async () => {

@@ -18,6 +18,8 @@ export type TripCourse = {
 
 export type Destination = {
   slug: string; name: string; area: string; state: string;
+  /** Where to search for a place to stay. */
+  town?: string;
   /** 1-4 lodging cost band. */
   lodging: number;
   season: number[]; stay: string; airport: string; airportMin: number;

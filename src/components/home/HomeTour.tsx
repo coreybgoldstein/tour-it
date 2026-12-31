@@ -608,7 +608,7 @@ export default function HomeTour() {
             <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, fontWeight: 800 }}>Plan a golf trip with your crew</span>
             <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.75)", marginTop: 3 }}>Three trips priced from everyone&apos;s city. The group votes. No login.</span>
           </span>
-          <span aria-hidden="true" style={{ flexShrink: 0, background: "#ffcf33", color: "#0d2b1a", borderRadius: 999, padding: "7px 12px", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700 }}>Start</span>
+          <span aria-hidden="true" style={{ flexShrink: 0, background: "#ffcf33", color: "#0d2b1a", borderRadius: 6, padding: "7px 12px", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700 }}>Start</span>
         </a>
 
         {/* Courses rail — Near Me / Popular on Tour It toggle */}

@@ -3,6 +3,7 @@
 // if they book there. Links go straight to Expedia's own affiliate address:
 // their terms don't allow redirects through our site.
 import { AIRPORTS } from "./airports";
+import { WORLD_AIRPORTS } from "./worldAirports";
 import { place } from "./places";
 import { span } from "./format";
 import type { Destination, TripCourse } from "./types";
@@ -12,6 +13,8 @@ import type { Destination, TripCourse } from "./types";
 // so they aren't secret. Env vars win, in case the account ever changes.
 const EXPEDIA = { camref: process.env.NEXT_PUBLIC_EXPEDIA_CAMREF || "1100l6DMoj", creativeref: process.env.NEXT_PUBLIC_EXPEDIA_CREATIVEREF || "1100l68075" };
 const VRBO = { camref: process.env.NEXT_PUBLIC_VRBO_CAMREF || "1011l6Apk3", creativeref: process.env.NEXT_PUBLIC_VRBO_CREATIVEREF || "1101l63118" };
+
+const GATEWAYS = ["JFK", "BOS", "IAD", "ATL", "MIA", "ORD", "DFW", "IAH", "LAX", "SFO", "SEA", "PHL", "EWR"];
 
 export type BookLink = { label: string; note: string; href: string; paid: boolean };
 export type BookPlan = { stay: BookLink[]; golf: (BookLink & { courseId: string })[]; fly: BookLink | null };
@@ -39,11 +42,11 @@ export function safeSite(raw: string | null | undefined) {
  * `home` is the golfer looking at it (city or airport), when we know it.
  */
 export function bookingPlan(o: {
-  dest: Pick<Destination, "name" | "area" | "state" | "airport" | "abroad"> | null; start: string; end: string; courses: TripCourse[];
+  dest: Pick<Destination, "name" | "area" | "state" | "town" | "airport" | "abroad"> | null; start: string; end: string; courses: TripCourse[];
   crew: number; home?: string | null; sites?: Record<string, string>; town?: string | null;
 }): BookPlan {
   // Region names like "Central Florida" make poor searches, so the courses' own town comes first.
-  const where = o.town || (!o.dest ? "" : o.dest.abroad ? `${o.dest.name.split(",")[0]}, ${o.dest.abroad.country}` : `${o.dest.area}, ${o.dest.state.split("-")[0]}`);
+  const where = o.town || (!o.dest ? "" : `${o.dest.town ?? o.dest.area}, ${o.dest.abroad?.country ?? o.dest.state.split("-")[0]}`);
   const near = where.split(",")[0];
   const people = String(Math.max(1, Math.min(16, o.crew)));
   const stay: BookLink[] = where && o.start && o.end ? [
@@ -54,17 +57,20 @@ export function bookingPlan(o: {
   ] : [];
 
   const golf = o.courses.map((c) => {
-    const site = safeSite(o.sites?.[c.id]);
+    const site = safeSite(o.sites?.[c.id] ?? c.url);
     return site
       ? { courseId: c.id, label: c.name, note: c.guest ? "Resort guests book tee times with their stay" : "Course website", href: site, paid: false }
       : { courseId: c.id, label: c.name, note: "Search for tee times", href: `https://www.google.com/search?${q({ q: `${c.name} tee times` })}`, paid: false };
   });
 
   const from = place(o.home ?? null);
-  const to = o.dest?.airport && AIRPORTS[o.dest.airport] ? o.dest.airport : "";
+  const abroad = !!o.dest && !!WORLD_AIRPORTS[o.dest.airport];
+  const to = o.dest && (abroad || AIRPORTS[o.dest.airport]) ? o.dest.airport : "";
+  // The closest airport is fine at home. Overseas, start with the one that has the flights.
+  const out = from && ((abroad && GATEWAYS.find((g) => from.airports.includes(g))) || from.airports[0]);
   const fly = from && to && !from.airports.includes(to)
     ? { label: `Flights from ${from.name}`, note: `Into ${to}, ${span(o.start, o.end)}`, paid: false,
-        href: `https://www.google.com/travel/flights?${q({ q: `Flights to ${to} from ${from.airports[0] ?? from.name} on ${o.start} through ${o.end}` })}` }
+        href: `https://www.google.com/travel/flights?${q({ q: `Flights to ${to} from ${out ?? from.name} on ${o.start} through ${o.end}` })}` }
     : null;
   return { stay, golf, fly };
 }

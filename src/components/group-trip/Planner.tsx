@@ -403,14 +403,14 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
       </div>
       <div className={css.q} style={{ marginTop: 22 }}>
         <h2 className={css.lb} style={{ fontSize: 24 }}>{trip.email ? "Your captain link is saved" : "Don't lose this trip"}</h2>
-        <p className={css.hint}>{trip.email ? `We sent it to ${trip.email}. Send it again or to a new address any time.` : "We'll email you your captain link so you can open the trip from any phone or computer. The group never sees your email."}</p>
+        <p className={css.hint}>{trip.email ? `We sent it to ${trip.email}. Send it again or to a new address any time.` : "We'll email you your captain link so you can open the trip from any phone or computer. We'll also remind you when voting is about to close. The group never sees your email."}</p>
         <div className={css.keep}>
           <input className={css.in} type="email" autoComplete="email" aria-label="Your email" placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           <button type="button" className={trip.email ? css.ghost : css.btn} disabled={busy || !email.trim()} onClick={() => onEmail(email.trim())}><Mail size={18} strokeWidth={2.4} aria-hidden="true" />{trip.email ? "Send it again" : "Email me my link"}</button>
         </div>
       </div>
-      {picked && <Book option={picked} crew={crew} home={trip.golfers.find((g) => g.isCaptain)?.homeAirport} sites={trip.sites} town={trip.town} />}
       {picked && <Quotes trip={trip} ballpark={picked.avgCost} busy={busy} onAsk={onAsk} onChoose={onChoose} />}
+      {picked && <Book option={picked} crew={crew} home={trip.golfers.find((g) => g.isCaptain)?.homeAirport} sites={trip.sites} town={trip.town} waiting={!!trip.quotes && !trip.quotes.list.some((x) => x.status === "CHOSEN")} />}
       <div className={css.split}>
         <section id="votes" className={css.anchor}>
           <h2>{picked ? "The rounds" : "Votes so far"}</h2>

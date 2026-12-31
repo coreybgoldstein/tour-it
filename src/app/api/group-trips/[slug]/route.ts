@@ -109,7 +109,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       ok(await db().from("GroupTrip").update({ contactEmail: email, updatedAt: now() }).eq("id", t.id));
       const link = `${req.nextUrl.origin}/plan/${t.slug}#key=${key}`;
       await send({
-        to: email, subject: `Your captain link for ${t.name}`,
+        to: email, subject: "Your Tour It captain link", // no typed-in words, so nobody can use this to send their own message
         text: `Here's your captain link for ${t.name}. It opens the trip on any phone or computer, so keep it to yourself.\n\n${link}\n\nThe group link is different. That's the one for the group chat:\n${req.nextUrl.origin}/t/${t.slug}\n\nCorey\nTour It`,
       });
       break;
