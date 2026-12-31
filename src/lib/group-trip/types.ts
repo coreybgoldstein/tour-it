@@ -49,6 +49,7 @@ export type TripPick = {
   canMakeIt: number;
   /** null until at least MIN_BUDGETS guys set a private max. */
   budgetFit: { fits: number; of: number } | null;
+  fun: { kind: string; text: string; wanted: boolean; checkDates: boolean }[];
   longestHours: number; needsResortStay: boolean; inSeason: boolean;
   variants: number;
 };

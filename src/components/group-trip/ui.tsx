@@ -5,6 +5,7 @@ import Link from "next/link";
 import { airportByCode, searchAirports, type Airport } from "@/data/airports";
 import { AIRPORTS } from "@/lib/group-trip/airports";
 import { travel } from "@/lib/group-trip/travel";
+import { fontVars } from "./fonts";
 import css from "./groupTrip.module.css";
 
 /** fetch wrapper that turns our API's { error } into a thrown message. */
@@ -25,11 +26,11 @@ export async function api<T>(url: string, init?: { method?: string; body?: unkno
 }
 export const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-export function Shell({ children, nav }: { children: ReactNode; nav?: ReactNode }) {
+export function Shell({ children, nav, wide }: { children: ReactNode; nav?: ReactNode; wide?: boolean }) {
   return (
-    <div className={css.page}>
-      <header className={css.top}><div className={css.w}><Link href="/" className={css.brand}>Tour It</Link>{nav}</div></header>
-      <main className={`${css.w} ${css.main}`}>{children}</main>
+    <div className={`${css.page} ${fontVars}`}>
+      <header className={css.top}><div className={wide ? css.wideHead : css.w}><Link href="/" className={css.brand}>Tour It</Link>{nav}</div></header>
+      <main className={wide ? undefined : `${css.w} ${css.main}`}>{children}</main>
     </div>
   );
 }
@@ -114,9 +115,9 @@ export function RouteMap({ destAirport, destName, homes }: { destAirport: string
           const right = a[3] > 790;
           return (
             <g key={code}>
-              {code !== destAirport && <path d={`M${a[3]} ${a[4]}Q${mx} ${my} ${b[3]} ${b[4]}`} fill="none" stroke="#e0b32e" strokeWidth={1.5 + Math.min(n, 6)}
+              {code !== destAirport && <path d={`M${a[3]} ${a[4]}Q${mx} ${my} ${b[3]} ${b[4]}`} fill="none" stroke="#ffcf33" strokeWidth={1.5 + Math.min(n, 6)}
                 strokeDasharray={travel(code, destAirport, 0).how === "drive" ? "5 6" : undefined} />}
-              <circle cx={a[3]} cy={a[4]} r={6} fill="#f4ead2" />
+              <circle cx={a[3]} cy={a[4]} r={6} fill="#fff" />
               <text x={a[3] + (right ? -10 : 10)} y={a[4] - 9} textAnchor={right ? "end" : "start"}>{code}</text>
             </g>
           );
@@ -142,7 +143,7 @@ export function ConfirmSheet({ title, text, yes, onYes, onClose }: { title: stri
     <>
       <div className="tourit-sheet-backdrop" onClick={onClose} />
       <div className="tourit-sheet tourit-sheet--auto" role="dialog" aria-modal="true" aria-label={title}>
-        <div className={css.sheet} style={{ width: "100%" }}>
+        <div className={`${css.sheet} ${fontVars}`} style={{ width: "100%" }}>
           <div className="tourit-sheet-grip" style={{ margin: "0 auto" }} />
           <h2 className={css.sheetTitle}>{title}</h2>
           <p className={css.sheetText}>{text}</p>

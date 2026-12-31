@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 
+// Course photos live in Supabase storage. next/image resizes them so a 4 MB
+// original never lands on someone's phone.
+const storageHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
+
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: storageHost?.protocol === "https:"
+      ? [{ protocol: "https", hostname: storageHost.hostname, pathname: "/storage/v1/object/public/tour-it-photos/**" }]
+      : [],
+    minimumCacheTTL: 2678400,
+  },
   // Strip noisy console.* from the production bundle at build time, but keep
   // console.error so real failures still surface (and feed reportError()).
   compiler: {

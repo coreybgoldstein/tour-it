@@ -1,5 +1,6 @@
 import { DESTINATIONS } from "./destinations";
 import { nightsBetween } from "./format";
+import { funFor, needsSchedule, wantedFun, type FunKind } from "./fun";
 import { miles, travel } from "./travel";
 import type { Answers, DateWindow, Destination, EngineGolfer, SavedPick, TravelLeg, TripCourse, TripPick } from "./types";
 
@@ -19,6 +20,7 @@ const OFF_TAG: Record<string, string> = {
   Food: "food", Nightlife: "nightlife", Casino: "casino", Beach: "beach",
   Breweries: "breweries", Spa: "resort", "Early nights": "remote",
 };
+const STAY_RATE: Record<string, number> = { "Cheapest that works": 0.75, "Resort on the course": 1.35 };
 const NIGHTLY = [0, 0, 95, 160, 250];
 
 export type MatchInput = { golfers: EngineGolfer[]; windows: DateWindow[]; answers: Answers };
@@ -49,9 +51,10 @@ export const validWindows = (ws: DateWindow[]) => ws.filter((w) => w.start && w.
 function baseCost(d: Destination, courses: TripCourse[], rounds: number, nights: number, inSeason: boolean, a: Answers) {
   let fees = courses.reduce((s, c) => s + c.fee, 0);
   if (courses.length < rounds) fees *= rounds / courses.length;
-  const stay = list(a, "stay")[0];
+  const stays = list(a, "stay").map((x) => STAY_RATE[x] ?? 1);
+  const stay = stays.length ? stays.reduce((x, y) => x + y, 0) / stays.length : 1;
   const nightly = (NIGHTLY[d.lodging] ?? 160)
-    * (stay === "Cheapest that works" ? 0.75 : stay === "Resort on the course" ? 1.35 : 1)
+    * stay
     * (list(a, "share")[0] === "Own room" ? 1.4 : 1)
     + (courses.some((c) => c.guest) ? 70 : 0);
   return fees * (inSeason ? 1 : 0.75) + nights * nightly + 20 * nights;
@@ -67,10 +70,11 @@ function search({ golfers, windows, answers: a }: MatchInput) {
   const maxBetween = num(a, "between") ?? 60;
   const mustPlay = text(a, "mustPlay");
   const played = text(a, "played").split(",").map((s) => s.trim()).filter((s) => s.length > 3);
-  const regions = list(a, "region"), prio = list(a, "prio")[0], ceil = list(a, "ceil")[0];
+  const regions = list(a, "region"), prio = list(a, "prio"), ceil = list(a, "ceil")[0];
   const style = list(a, "style").map((s) => s.toLowerCase());
   const off = list(a, "off").map((o) => OFF_TAG[o]).filter(Boolean);
   const must = new Set(list(a, "must"));
+  const want = wantedFun(a);
   const skipGuest = list(a, "guest")[0] === "Skip them";
   const budgets = golfers.filter((g) => g.maxBudget != null).length;
 
@@ -85,6 +89,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
     const longest = Math.max(0, ...legs.map((l) => l.hours));
     const styleFit = style.length ? style.filter((s) => d.tags.includes(s)).length / style.length : 0.6;
     const offFit = off.length ? off.filter((o) => d.tags.includes(o)).length / off.length : 0.5;
+    const funHere = new Map(ws.map((w) => [w, funFor(d.slug, w?.start ?? "", w?.end ?? "", want)]));
     const found: Candidate[] = [];
 
     for (const ix of combos(pool.length, k)) {
@@ -96,7 +101,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
 
       for (const w of ws) {
         compared++;
-        const nights = w ? nightsBetween(w.start, w.end) : Math.max(2, rounds);
+        const nights = w ? nightsBetween(w.start, w.end) : Math.max(2, Math.min(5, rounds));
         const month = w ? +w.start.slice(5, 7) : 0;
         const [from, to] = d.season;
         const inSeason = !w || (from <= to ? month >= from && month <= to : month >= from || month <= to);
@@ -111,13 +116,14 @@ function search({ golfers, windows, answers: a }: MatchInput) {
 
         const score =
           24 * (budgets ? fits / budgets : targetFit) + 20 * (canMake / N) + 14 * targetFit
-          + (prio === "Best value" ? 16 * Math.max(0, 1 - avg / 2600) : 0)
-          + quality * (prio === "Great courses" ? 26 : 15)
+          + (prio.includes("Best value") ? 16 * Math.max(0, 1 - avg / 2600) : 0)
+          + quality * (prio.includes("Great courses") ? 26 : 15)
           + (inSeason ? 14 : -32) + 8 * styleFit + 6 * offFit
           - Math.max(0, longest - maxHours) * 9
           - Math.max(0, spread - maxBetween) * 0.5
           - (missing ? 500 : 0) + (mustHits ? 28 + 14 * mustHits : 0)
-          - d.airportMin / (prio === "Easy logistics" ? 9 : 30);
+          + Math.min(12, 4 * new Set(funHere.get(w)!.filter((x) => x.wanted).map((x) => x.kind)).size)
+          - d.airportMin / (prio.includes("Easy logistics") ? 9 : 30);
         found.push({ d, courses, w, nights, base, avg, legs, canMake, quality, longest, guest: courses.some((c) => c.guest), inSeason, score });
       }
     }
@@ -149,7 +155,7 @@ export function shortlist(input: MatchInput): Candidate[][] {
   });
 }
 
-function toPick(c: Candidate, label: string, golfers: EngineGolfer[], variants: number, ai: SavedPick | null): TripPick {
+function toPick(c: Candidate, label: string, golfers: EngineGolfer[], variants: number, ai: SavedPick | null, want: FunKind[]): TripPick {
   return {
     label, ai: ai && { why: ai.why, headsUp: ai.headsUp },
     destSlug: c.d.slug, destName: c.d.name, area: c.d.area, stay: c.d.stay,
@@ -161,6 +167,7 @@ function toPick(c: Candidate, label: string, golfers: EngineGolfer[], variants: 
     legs: golfers.map((g, i) => ({ golferId: g.id, ...c.legs[i], total: Math.round(c.base + c.legs[i].cost) })),
     canMakeIt: c.canMake,
     budgetFit: candidateFit(c, golfers),
+    fun: funFor(c.d.slug, c.w?.start ?? "", c.w?.end ?? "", want).slice(0, 3).map((x) => ({ kind: x.kind, text: x.text, wanted: x.wanted, checkDates: needsSchedule(x) })),
     longestHours: Math.round(c.longest * 10) / 10, needsResortStay: c.guest, inSeason: c.inSeason, variants,
   };
 }
@@ -220,7 +227,7 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
     const uniq = (lead ? [lead, ...src] : src).filter((c) => { const k = key(c.courses); return seen.has(k) ? false : !!seen.add(k); });
     const c = uniq[(swap[i] ?? 0) % uniq.length];
     // Once he swaps something, AI's reasoning no longer describes the trip.
-    return [toPick(c, name, input.golfers, uniq.length, lead && c === lead ? ai : null)];
+    return [toPick(c, name, input.golfers, uniq.length, lead && c === lead ? ai : null, wantedFun(input.answers))];
   });
   const want = text(input.answers, "mustPlay");
   return {

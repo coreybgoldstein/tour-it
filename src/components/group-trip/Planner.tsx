@@ -3,10 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/toast";
-import { about, day, span } from "@/lib/group-trip/format";
+import { Lock, Send } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { about, day, nightsBetween, span } from "@/lib/group-trip/format";
+import { funFor, needsSchedule, wantedFun } from "@/lib/group-trip/fun";
 import type { CaptainTrip, TripPick } from "@/lib/group-trip/types";
-import SetupForm, { newGolfer, newWindow, type Form } from "./SetupForm";
-import { TripCard, TripDetail, Rounds } from "./Trips";
+import Reveal from "./Reveal";
+import { unlockSound } from "./sound";
+import SetupForm, { newGolfer, type Form } from "./SetupForm";
+import { FunList, Rounds, TripCard, TripDetail, TripPhoto } from "./Trips";
 import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
 
@@ -17,17 +22,20 @@ type Confirm = { title: string; text: string; yes: string; run: () => void };
 const DRAFT = "tourit-plan-draft", MINE = "tourit-plan-trips";
 const read = <T,>(k: string): T | null => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } };
 const write = (k: string, v: unknown) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-const blank = (): Form => ({ name: "", answers: {}, windows: [newWindow()], voteDeadline: null, golfers: [newGolfer(), newGolfer(), newGolfer(), newGolfer()] });
+const blank = (): Form => ({ name: "", answers: {}, windows: [], voteDeadline: null, golfers: [newGolfer(), newGolfer(), newGolfer(), newGolfer()] });
 
 const toForm = (t: CaptainTrip): Form => ({
-  name: t.name, answers: t.answers, windows: t.windows.length ? t.windows : [newWindow()], voteDeadline: t.voteDeadline,
+  name: t.name, answers: t.answers, windows: t.windows, voteDeadline: t.voteDeadline,
   golfers: t.golfers.map((g) => ({ id: g.id, name: g.name, homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake, answered: g.answered })),
 });
 const payload = (f: Form) => ({ ...f, golfers: f.golfers.filter((g) => g.name.trim()) });
 const people = (n: number) => (n === 1 ? "1 person" : `${n} people`);
 
-function reasons(o: { budgetFit: { fits: number; of: number } | null; canMakeIt: number; courses: { rank: number | null; guest: boolean }[]; start: string }, crew: number, extra?: { longest: number; inSeason: boolean; limit?: number }) {
+function reasons(o: { budgetFit: { fits: number; of: number } | null; canMakeIt: number; courses: { rank: number | null; guest: boolean }[]; start: string; end: string }, crew: number, extra?: { longest: number; inSeason: boolean; limit?: number }, rounds = 0) {
   const out: string[] = [];
+  const days = o.start && o.end ? nightsBetween(o.start, o.end) + 1 : 0;
+  if (days && rounds > days * 2) out.push(`Watch out: ${rounds} rounds in ${days} days is a lot of golf`);
+  else if (days && rounds > days) out.push("Means playing 36 on some days");
   if (o.budgetFit) out.push(`Works for ${o.budgetFit.fits} of the ${o.budgetFit.of} who set a max`);
   if (o.start) out.push(o.canMakeIt === crew ? "Nobody has said they can't make these dates" : `${people(crew - o.canMakeIt)} can't make these dates`);
   const ranked = o.courses.filter((c) => c.rank).length;
@@ -38,8 +46,15 @@ function reasons(o: { budgetFit: { fits: number; of: number } | null; canMakeIt:
   return out;
 }
 
+/** Set when a trip was just made, so the next page opens straight into the reveal. */
+let justMade = "";
+const roundsOf = (t: CaptainTrip) => (typeof t.answers.rounds === "number" ? t.answers.rounds : 3);
+
 export default function Planner({ slug }: { slug?: string }) {
+  const router = useRouter();
   const [form, setForm] = useState<Form | null>(null);
+  const [reveal, setReveal] = useState(() => !!slug && justMade === slug);
+  const [deal, setDeal] = useState(false);
   const [trip, setTrip] = useState<CaptainTrip | null>(null);
   const [key, setKey] = useState("");
   const [tab, setTab] = useState<Tab>("setup");
@@ -131,7 +146,7 @@ export default function Planner({ slug }: { slug?: string }) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", again); };
   }, [slug, tab, load]);
 
-  const again = () => { setSpot([0, 0, 0]); setSwap([0, 0, 0]); setMatches(null); setStuck(false); setSel(0); setRound((r) => r + 1); };
+  const again = () => { setSpot([0, 0, 0]); setSwap([0, 0, 0]); setMatches(null); setStuck(false); setSel(0); setDeal(false); setRound((r) => r + 1); };
   const open = async (t: Tab) => {
     try {
       await flush();
@@ -148,16 +163,20 @@ export default function Planner({ slug }: { slug?: string }) {
     let live = true;
     // The first look reads everyone's latest answers. Swaps are instant.
     const fresh = picked.current !== round;
+    // A saved answer comes back fast. Only roll the putt for a real wait.
+    const slow = fresh ? window.setTimeout(() => { if (live) setReveal(true); }, 600) : 0;
     api<Matches>(`${url}/matches?spot=${spot}&swap=${swap}${fresh ? "&fresh=1" : ""}`)
       .then((m) => { if (live) { picked.current = round; setMatches(m); } })
-      .catch((e) => { if (live) { showToast(message(e)); setStuck(true); } });
-    return () => { live = false; };
+      .finally(() => clearTimeout(slow))
+      .catch((e) => { if (live) { showToast(message(e)); setStuck(true); setReveal(false); } });
+    return () => { live = false; clearTimeout(slow); };
   }, [slug, url, tab, status, spot, swap, round]);
 
   const seeTrips = async () => {
     const f = formRef.current;
     if (!f) return;
     if (!f.golfers[0]?.name.trim()) return showToast("Add your name first. It's the only thing we need.");
+    unlockSound();
     setBusy(true);
     try {
       if (slug) {
@@ -166,8 +185,8 @@ export default function Planner({ slug }: { slug?: string }) {
       } else {
         const r = await api<{ slug: string }>("/api/group-trips", { method: "POST", body: payload(f) });
         write(DRAFT, null);
-        // Full load, so the new captain cookie is in place before anything else runs.
-        window.location.assign(`/plan/${r.slug}`);
+        justMade = r.slug;
+        router.push(`/plan/${r.slug}`);
       }
     } catch (e) { showToast(message(e)); setBusy(false); }
   };
@@ -193,11 +212,12 @@ export default function Planner({ slug }: { slug?: string }) {
     setConfirm({ title: `Take ${g?.name || "this golfer"} off the trip?`, text: "Their answers and vote go too.", yes: "Remove", run: () => { drop(); act("removeGolfer", { id }); } });
   };
 
+  const overlay = reveal && !fail && <Reveal key="reveal" name={trip?.name || form?.name || "your group"} ready={!!matches || !!(trip && trip.status !== "SETUP")} onDone={() => { justMade = ""; setDeal(true); setReveal(false); }} />;
   if (fail) return (
     <Shell><h1>We can&apos;t open this trip</h1><p className={css.lead}>{fail}</p>
       <div className={css.row} style={{ marginTop: 20 }}><Link className={css.btn} href={`/t/${slug}`}>Go to the group page</Link><Link className={css.ghost} style={{ textDecoration: "none" }} href="/plan">Plan a new trip</Link></div></Shell>
   );
-  if (!form || (slug && !trip)) return <Shell><p className={css.mut} role="status">Loading your trip</p></Shell>;
+  if (!form || (slug && !trip)) return <><Shell><p className={css.mut} role="status">Loading your trip</p></Shell>{overlay}</>;
 
   const nav = slug && (
     <nav className={css.tabs} aria-label="Trip">
@@ -205,14 +225,13 @@ export default function Planner({ slug }: { slug?: string }) {
     </nav>
   );
 
-  return (
-    <Shell nav={nav}>
+  return (<>
+    <Shell nav={nav || (mine.length > 0 && <div className={css.mine}><span>Your trips</span>{mine.slice(0, 3).map((m) => <Link key={m.slug} href={`/plan/${m.slug}`}>{m.name}</Link>)}</div>)} wide={tab === "setup"}>
       {tab === "setup" && <>
-        {!slug && mine.length > 0 && <div className={css.row} style={{ marginBottom: 22 }}><span className={css.mut}>Pick up where you left off:</span>{mine.slice(0, 4).map((m) => <Link key={m.slug} href={`/plan/${m.slug}`}>{m.name}</Link>)}</div>}
         <SetupForm form={form} change={change} busy={busy} onSeeTrips={seeTrips} onRemoveGolfer={removeGolfer} status={trip?.status ?? "NEW"} />
       </>}
       {tab === "trips" && trip && (trip.status === "SETUP"
-        ? <Choose trip={trip} m={matches} stuck={stuck} onAgain={again} sel={sel} setSel={setSel} busy={busy} onSetup={() => open("setup")}
+        ? <Choose trip={trip} deal={deal} m={matches} stuck={stuck} onAgain={again} sel={sel} setSel={setSel} busy={busy} onSetup={() => open("setup")}
             onSwap={(i) => { setSel(i); setSwap((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
             onSpot={(i) => { setSel(i); setSwap((s) => s.map((x, j) => (j === i ? 0 : x))); setSpot((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
             onSend={() => act("send", { spot, swap, seen: matches?.picks.map((p) => p.destSlug) }, "group")} />
@@ -223,15 +242,16 @@ export default function Planner({ slug }: { slug?: string }) {
         onReset={(id, name) => setConfirm({ title: `Reset ${name}?`, text: "Use this if the wrong person tapped this name. It clears the vote and budget so the right person can answer.", yes: `Reset ${name}`, run: () => act("resetGolfer", { id }) })} />}
       {confirm && <ConfirmSheet title={confirm.title} text={confirm.text} yes={confirm.yes} onClose={() => setConfirm(null)} onYes={() => { const c = confirm; setConfirm(null); c.run(); }} />}
     </Shell>
-  );
+    {overlay}
+  </>);
 }
 
-function Choose({ trip, m, stuck, onAgain, sel, setSel, busy, onSwap, onSpot, onSend, onSetup }: {
-  trip: CaptainTrip; m: Matches | null; stuck: boolean; onAgain: () => void; sel: number; setSel: (i: number) => void; busy: boolean; onSwap: (i: number) => void; onSpot: (i: number) => void; onSend: () => void; onSetup: () => void;
+function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSpot, onSend, onSetup }: {
+  trip: CaptainTrip; deal: boolean; m: Matches | null; stuck: boolean; onAgain: () => void; sel: number; setSel: (i: number) => void; busy: boolean; onSwap: (i: number) => void; onSpot: (i: number) => void; onSend: () => void; onSetup: () => void;
 }) {
   if (!m) return stuck
     ? <><h1>That didn&apos;t load</h1><p className={css.lead}>Your answers are saved.</p><button type="button" className={css.btn} style={{ marginTop: 20 }} onClick={onAgain}>Try again</button></>
-    : <Reading name={trip.name} />;
+    : <p className={css.mut} role="status">Finding trips</p>;
   if (!m.picks.length) return <><h1>Nothing fits yet</h1><p className={css.lead}>Try more regions, fewer rounds, or taking a course off your already-played list.</p><button type="button" className={css.btn} style={{ marginTop: 20 }} onClick={onSetup}>Back to setup</button></>;
   const i = Math.min(sel, m.picks.length - 1), p = m.picks[i], crew = trip.golfers.length;
   const limit = typeof trip.answers.fly === "number" ? trip.answers.fly : undefined;
@@ -239,34 +259,33 @@ function Choose({ trip, m, stuck, onAgain, sel, setSel, busy, onSwap, onSpot, on
     <>
       <h1>{m.picks.length === 1 ? "One trip" : m.picks.length === 2 ? "Two trips" : "Three trips"} for {trip.name}</h1>
       {m.summary && <p className={css.lead} style={{ color: "var(--ink)" }}>{m.summary}</p>}
-      <p className={css.lead}>We compared {m.compared.toLocaleString("en-US")} course and date combinations across {m.destinations} destinations.{m.ai ? " AI read your answers and picked these three. It never sees anyone's budget." : ""} Swap anything you don&apos;t like, then send them to the group.</p>
+      <p className={css.lead}>We compared {m.compared.toLocaleString("en-US")} course and date combinations across {m.destinations} destinations.{m.ai ? " AI read your answers and picked these three. It never sees anyone's budget." : ""}</p>
       {!m.ai && <p className={css.warn}>These came from our matching formula, so they don&apos;t reflect anything you typed in your own words. <button type="button" className={css.link} onClick={onAgain}>Try the full pick again</button></p>}
       {m.mustPlayMissing && <p className={css.warn}>We don&apos;t have {String(trip.answers.mustPlay)} in our trip areas yet, so these don&apos;t include it.</p>}
       <div className={css.opts}>
         {m.picks.map((x, j) => (
-          <TripCard key={x.destSlug} tag={x.label} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} ai={x.ai} on={j === i}
-            why={reasons(x, crew, { longest: x.longestHours, inSeason: x.inSeason, limit })}>
-            <button type="button" className={css.btn} aria-pressed={j === i} onClick={() => setSel(j)}>{j === i ? "Showing prices" : "Show prices"}</button>
+          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai} fun={x.fun} on={j === i} index={j} deal={deal}
+            why={reasons(x, crew, { longest: x.longestHours, inSeason: x.inSeason, limit }, roundsOf(trip))}>
+            <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
             <button type="button" className={css.ghost} disabled={x.variants < 2} onClick={() => onSwap(j)}>Swap courses</button>
             <button type="button" className={css.ghost} onClick={() => onSpot(j)}>New spot</button>
           </TripCard>
         ))}
       </div>
-      <div className={css.foot} style={{ marginTop: 28 }}>
-        <span className={css.mut}>Happy with these? They go on the group link for a vote.</span>
-        <button type="button" className={css.btn} disabled={busy} onClick={onSend}>{busy ? "Sending" : "Put these to a vote"}</button>
-      </div>
+      <div id="prices" className={css.anchor} />
       <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} golfers={trip.golfers} />
+      <div className={css.dock} data-hero="true">
+        <div className={css.dockIn}>
+          <p className={css.wideOnly}><b>Like these three?</b> Send them to the group and let them fight it out.</p>
+          <button type="button" className={css.hero} data-ready="true" disabled={busy} onClick={onSend}><Send size={24} strokeWidth={2.5} aria-hidden="true" />{busy ? "Sending" : "Put these to a vote"}</button>
+        </div>
+      </div>
     </>
   );
 }
 
-const READING = ["Reading everyone's answers", "Comparing courses, dates and flights", "Narrowing it down to three"];
-function Reading({ name }: { name: string }) {
-  const [i, setI] = useState(0);
-  useEffect(() => { const t = setInterval(() => setI((n) => Math.min(n + 1, READING.length - 1)), 3500); return () => clearInterval(t); }, []);
-  return <div style={{ padding: "8vh 0", textAlign: "center" }}><h1>Picking trips for {name}</h1><p className={css.mut} style={{ marginTop: 12 }} role="status">{READING[i]}. This can take up to half a minute.</p></div>;
-}
+const funOf = (o: { destSlug: string; start: string; end: string }, t: CaptainTrip) =>
+  funFor(o.destSlug, o.start, o.end, wantedFun(t.answers)).slice(0, 3).map((x) => ({ ...x, checkDates: needsSchedule(x) }));
 
 function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number; setSel: (i: number) => void; onReopen: () => void }) {
   const i = Math.min(sel, trip.options.length - 1), p = trip.options[i];
@@ -277,11 +296,12 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
       <p className={css.lead}>These stay put so nobody&apos;s vote changes after the fact.</p>
       <div className={css.opts}>
         {trip.options.map((x, j) => (
-          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} ai={x.ai} on={j === i} why={reasons(x, trip.golfers.length)}>
-            <button type="button" className={css.btn} aria-pressed={j === i} onClick={() => setSel(j)}>{j === i ? "Showing prices" : "Show prices"}</button>
+          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai} fun={funOf(x, trip)} on={j === i} index={j} why={reasons(x, trip.golfers.length, undefined, roundsOf(trip))}>
+            <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
           </TripCard>
         ))}
       </div>
+      <div id="prices" className={css.anchor} />
       <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} golfers={trip.golfers} />
       <button type="button" className={css.ghost} style={{ marginTop: 26 }} onClick={onReopen}>Start over with new trips</button>
     </>
@@ -326,7 +346,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
       <div className={css.split}>
         <section>
           <h2>{picked ? "The rounds" : "Votes so far"}</h2>
-          {picked && <div className={css.card} style={{ marginTop: 14 }}><Rounds courses={picked.courses} /></div>}
+          {picked && <div className={css.panel}><TripPhoto courses={picked.courses} name={picked.destName} sizes="(max-width: 900px) 100vw, 560px" /><Rounds courses={picked.courses} /><FunList items={funOf(picked, trip)} /></div>}
           {!trip.options.length && <><p className={css.mut} style={{ margin: "8px 0 16px" }}>No trips to vote on yet.</p><button type="button" className={css.btn} onClick={onTrips}>Pick three trips</button></>}
           {!picked && trip.options.length > 0 && <>
             <p className={`${css.mut} ${css.sm}`} style={{ margin: "6px 0 14px" }}>A first choice is worth 3 points, second 2, third 1.{leaders.length > 1 ? " It's a tie at the top, so it's your call." : ""}</p>
@@ -336,7 +356,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips }: {
                 <div className={css.bar}><i style={{ width: `${best ? (o.points / best) * 100 : 0}%` }} /></div>
                 <div className={`${css.row} ${css.between}`}>
                   <span className={`${css.mut} ${css.sm}`}>{o.firsts} first {o.firsts === 1 ? "choice" : "choices"}{o.budgetFit ? `. Works for ${o.budgetFit.fits} of ${o.budgetFit.of} budgets` : ""}</span>
-                  <button type="button" className={leaders.length === 1 && leaders[0].id === o.id ? css.btn : css.ghost} disabled={busy} onClick={() => onLock(o.id, o.destName)}>Lock this in</button>
+                  <button type="button" className={leaders.length === 1 && leaders[0].id === o.id ? css.btn : css.ghost} disabled={busy} onClick={() => onLock(o.id, o.destName)}><Lock size={18} strokeWidth={2.4} aria-hidden="true" />Lock this in</button>
                 </div>
               </div>
             ))}

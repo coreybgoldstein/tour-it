@@ -3,7 +3,8 @@ import { createHash } from "crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { AIRPORTS } from "./airports";
 import { candidateFit, milesBetween, shortlist, type Candidate, type MatchInput } from "./engine";
-import { STEPS } from "./questions";
+import { funFor, needsSchedule } from "./fun";
+import { QUESTIONS } from "./questions";
 import type { EngineGolfer, SavedPick, SavedPicks } from "./types";
 
 // AI reads everything the captain and crew told us and picks three trips from
@@ -23,6 +24,7 @@ How to choose:
 - Read all of the captain's answers, especially anything typed in their own words. Weigh deal breakers and health or access needs first. If something they wrote points to a particular place or course, and it's in the data, it should almost always be one of the three.
 - Someone with a bad knee, or who needs a cart, should not be sent to a walking-only course. If you aren't sure whether a course is walking-only, say to check it in heads_up.
 - Pick three trip ids from three different destinations. Give the group a real choice, not three versions of one trip.
+- If they asked for a game, a show or something to do, lean toward trips whose off_the_course has it, and say so in "why". Where the schedule isn't checked, tell them to check it in heads_up. Never name an opponent, a date or an act that isn't in the data.
 - Put the strongest fit first. Use each label at most once, and only when it's true against the other two.
 - A "Hard ceiling" means it: don't pick a trip with over_target_by unless fewer than three sensible trips fit under it. "Stretch" allows one pick that goes over for a good reason. If nobody gave a target, include at least one affordable trip.
 
@@ -60,11 +62,12 @@ export type AiInput = Omit<MatchInput, "golfers"> & { golfers: (EngineGolfer & {
 
 function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
   const target = typeof input.answers.target === "number" ? input.answers.target : 0;
-  const answers = STEPS.flatMap((s) => s.questions).flatMap((q) => {
-    if (!("key" in q) || q.booking) return [];
+  const rounds = typeof input.answers.rounds === "number" ? input.answers.rounds : 3;
+  const answers = QUESTIONS.flatMap((q) => {
+    if (!("key" in q) || (q.kind === "chips" && q.booking)) return [];
     const v = input.answers[q.key];
     if (v == null) return [];
-    const unit = q.kind === "range" ? { usd: " dollars per person", rounds: " rounds", hours: " hours", minutes: " minutes" }[q.unit] : "";
+    const unit = q.kind === "range" ? { usd: " dollars per person", hours: " hours", minutes: " minutes" }[q.unit] : "";
     return [{ question: q.label, answer: Array.isArray(v) ? v.join(", ") : `${v}${unit}` }];
   });
   return JSON.stringify({
@@ -83,6 +86,8 @@ function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
         trips: found.map((c) => {
           const fit = candidateFit(c, input.golfers);
           return {
+            off_the_course: funFor(d.slug, c.w?.start ?? "", c.w?.end ?? "").map((x) => x.text + (needsSchedule(x) ? " (usual season, schedule not checked)" : "")).join("; ") || undefined,
+            replays: rounds > c.courses.length ? `${rounds} rounds on ${c.courses.length} courses, so some get played twice` : undefined,
             id: `t${list.indexOf(c) + 1}`, dates: c.w ? `${c.w.start} to ${c.w.end}` : "open", in_best_season: c.w ? c.inSeason : undefined,
             courses: c.courses.map((x) => `${x.name}${x.rank ? ` (national rank ${x.rank})` : ""}, about ${x.fee}${x.guest ? ", must stay at resort" : ""}`),
             all_in_per_person: Math.round(c.avg / 25) * 25,

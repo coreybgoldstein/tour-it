@@ -4,9 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/toast";
 import { about, day, span, usd } from "@/lib/group-trip/format";
+import { funFor, needsSchedule } from "@/lib/group-trip/fun";
+import { HERO, tripPhoto } from "@/lib/group-trip/photos";
 import { travel } from "@/lib/group-trip/travel";
 import type { GroupView } from "@/lib/group-trip/types";
-import { Rounds } from "./Trips";
+import { TripTags } from "./icons";
+import { Pic } from "./Reveal";
+import { FunList, Rounds, TripPhoto } from "./Trips";
 import { AirportPick, HandicapInput, Shell, api, message } from "./ui";
 import css from "./groupTrip.module.css";
 
@@ -42,12 +46,15 @@ export default function GroupVote({ slug }: { slug: string }) {
   if (trip.status === "LOCKED" && picked) return (
     <Shell>
       <div className={css.ballot}>
-        <h1>{trip.name} is on</h1>
-        <p style={{ marginTop: 10, fontSize: 19 }}><b>{picked.destName}</b>, {span(picked.start, picked.end)}</p>
+        <TripPhoto courses={picked.courses} name={picked.destName} sizes="(max-width: 600px) 100vw, 560px" />
+        <h1 style={{ marginTop: 20 }}>{trip.name} is on</h1>
+        <p style={{ margin: "6px 0 12px", fontSize: 19 }}>{span(picked.start, picked.end)}</p>
+        <TripTags slug={picked.destSlug} max={5} />
         <div style={{ margin: "16px 0" }}><span className={css.price}>{about(priceFor(picked))}</span> <span className={css.mut}>{f.homeAirport ? `for you, from ${f.homeAirport}` : "average per person"}</span></div>
         <Rounds courses={picked.courses} />
         <p className={css.hint} style={{ marginTop: 14 }}>Tap a course to scout it. Prices are ballparks covering golf, lodging and travel. {captain} takes it from here.</p>
-        <div className={css.q} style={{ marginTop: 18 }}><span className={css.lb}>The crew</span><p>{trip.golfers.map((g) => g.name).join(", ")}</p></div>
+        <div className={css.q}><FunList items={funFor(picked.destSlug, picked.start, picked.end).slice(0, 4).map((x) => ({ ...x, checkDates: needsSchedule(x) }))} /></div>
+        <div className={css.q} style={{ marginTop: 18 }}><h2 className={css.lb}>The crew</h2><p>{trip.golfers.map((g) => g.name).join(", ")}</p></div>
         {trip.isCaptainDevice && <Link className={`${css.btn} ${css.full}`} href={`/plan/${slug}`}>Back to your trip</Link>}
       </div>
     </Shell>
@@ -78,11 +85,12 @@ export default function GroupVote({ slug }: { slug: string }) {
   return (
     <Shell>
       <div className={css.ballot}>
+        <div className={css.ballotTop}><Pic path={HERO.kapalua.path} alt="" sizes="(max-width: 600px) 100vw, 560px" priority /><span>{HERO.kapalua.name}, {HERO.kapalua.where}</span></div>
         <h1>{trip.me ? `You're on ${trip.name}` : `${captain} wants you on ${trip.name}`}</h1>
         <p className={css.hint}>Takes about a minute. No login, no app.{trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
 
         {!trip.me && <div className={css.q} role="group" aria-label="Who are you?">
-          <span className={css.lb}>Who are you?</span>
+          <h2 className={css.lb}>Who are you?</h2>
           <div className={css.chips}>
             {trip.golfers.map((g) => <button key={g.id} type="button" disabled={g.claimed} aria-pressed={f.golferId === g.id} onClick={() => set({ golferId: g.id, ...g.prefill })}>{g.name}{g.claimed ? " (answered)" : ""}</button>)}
             <button type="button" aria-pressed={f.golferId === NEW} onClick={() => set({ golferId: NEW, homeAirport: null, handicap: null, canMake: {} })}>I&apos;m not listed</button>
@@ -91,12 +99,12 @@ export default function GroupVote({ slug }: { slug: string }) {
         </div>}
 
         <div className={`${css.q} ${css.two}`}>
-          <div><span className={css.lb} style={{ marginBottom: 8 }}>Flying from</span><AirportPick value={f.homeAirport} ariaLabel="Flying from" onChange={(homeAirport) => set({ homeAirport })} /></div>
-          <div><span className={css.lb} style={{ marginBottom: 8 }}>Handicap</span><HandicapInput value={f.handicap} ariaLabel="Handicap" onChange={(handicap) => set({ handicap })} /></div>
+          <div><h2 className={css.lb} style={{ marginBottom: 8 }}>Flying from</h2><AirportPick value={f.homeAirport} ariaLabel="Flying from" onChange={(homeAirport) => set({ homeAirport })} /></div>
+          <div><h2 className={css.lb} style={{ marginBottom: 8 }}>Handicap</h2><HandicapInput value={f.handicap} ariaLabel="Handicap" onChange={(handicap) => set({ handicap })} /></div>
         </div>
 
         {trip.windows.length > 0 && <div className={css.q} role="group" aria-label="Which dates work?">
-          <span className={css.lb}>Which dates work?</span><p className={css.hint}>Tap off the ones you can&apos;t make.</p>
+          <h2 className={css.lb}>Which dates work?</h2><p className={css.hint}>Tap off the ones you can&apos;t make.</p>
           <div className={css.chips}>
             {trip.windows.map((w) => <button key={w.id} type="button" aria-pressed={f.canMake[w.id] !== false}
               onClick={() => { const c = { ...f.canMake }; if (c[w.id] === false) delete c[w.id]; else c[w.id] = false; set({ canMake: c }); }}>{span(w.start, w.end)}</button>)}
@@ -111,29 +119,31 @@ export default function GroupVote({ slug }: { slug: string }) {
         </div>
 
         {trip.options.length > 0 ? <div className={css.q}>
-          <span className={css.lb}>Rank the trips</span>
+          <h2 className={css.lb}>Rank the trips</h2>
           <p className={css.hint}>Tap your favorite first, then your second. {f.homeAirport ? `Prices are ballparks for you, from ${f.homeAirport}.` : "Add your airport to see your own price."}</p>
           <div className={css.vote}>
             {trip.options.map((o) => {
-              const r = f.votes.indexOf(o.id);
+              const r = f.votes.indexOf(o.id), pic = tripPhoto(o.courses), fun = funFor(o.destSlug, o.start, o.end).slice(0, 3).map((x) => ({ ...x, checkDates: needsSchedule(x) }));
               return (
                 <div key={o.id} className={css.voteCard} data-on={r >= 0}>
+                  <div className={css.voteShot}>{pic && <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" />}{r >= 0 && <em>{["1st", "2nd", "3rd"][r]}</em>}</div>
                   <button type="button" className={css.voteMain} aria-pressed={r >= 0} onClick={() => vote(o.id)}>
-                    <em>{r >= 0 ? r + 1 : ""}</em><span><b>{o.destName}</b><br /><span className={css.sm}>{span(o.start, o.end)}</span></span><b>{about(priceFor(o))}</b>
+                    <span><b>{o.destName}</b><br /><span className={css.sm}>{span(o.start, o.end)}</span></span><b>{about(priceFor(o))}</b>
                   </button>
-                  <details><summary>See the {o.courses.length} courses</summary><ul>{o.courses.map((c) => <li key={c.id}><a href={`/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a>, {about(c.fee)}</li>)}</ul></details>
+                  <TripTags slug={o.destSlug} />
+                  <details><summary>Courses and things to do</summary><ul>{o.courses.map((c) => <li key={c.id}><a href={`/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a>, {about(c.fee)}</li>)}</ul><FunList items={fun} /></details>
                 </div>
               );
             })}
           </div>
-        </div> : <div className={css.q}><span className={css.lb}>The trips are coming</span><p className={css.hint}>{captain} is still picking. Fill in your part now and vote from this same link later.</p></div>}
+        </div> : <div className={css.q}><h2 className={css.lb}>The trips are coming</h2><p className={css.hint}>{captain} is still picking. Fill in your part now and vote from this same link later.</p></div>}
 
         {err && <p className={css.err} role="alert" style={{ marginBottom: 12 }}>{err}</p>}
         <button type="button" className={`${css.btn} ${css.full}`} disabled={busy} onClick={submit}>{busy ? "Saving" : trip.me ? "Update my answers" : trip.options.length ? "Count my vote" : "Send my answers"}</button>
         {saved && <p className={css.done} role="status">Got it{chosen ? `, ${chosen.name}` : ""}. Come back to this link on this phone to change anything.</p>}
 
         {trip.me && trip.me.votes.length > 0 && <div className={css.q} style={{ marginTop: 20 }}>
-          <span className={css.lb}>Where it stands</span>
+          <h2 className={css.lb}>Where it stands</h2>
           {trip.options.map((o) => <div key={o.id} style={{ marginTop: 12 }}><div className={`${css.row} ${css.between}`}><span>{o.destName}</span><span>{o.points} {o.points === 1 ? "point" : "points"}</span></div><div className={css.bar}><i style={{ width: `${(o.points / best) * 100}%` }} /></div></div>)}
           <p className={css.hint} style={{ marginTop: 12 }}>{waiting.length ? `Still waiting on ${waiting.join(", ")}.` : "Everyone has voted."}</p>
         </div>}

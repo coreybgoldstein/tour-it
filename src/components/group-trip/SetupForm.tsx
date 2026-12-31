@@ -1,23 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { STEPS, type Question } from "@/lib/group-trip/questions";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { STEPS, type Question, type Unit } from "@/lib/group-trip/questions";
 import { span, usd } from "@/lib/group-trip/format";
 import type { Answers, DateWindow } from "@/lib/group-trip/types";
+import { DayCalendar, RangeCalendar } from "./Calendar";
+import { AnswerIcon, STEP_ICON } from "./icons";
+import { Pic } from "./Reveal";
 import { AirportPick, HandicapInput } from "./ui";
 import css from "./groupTrip.module.css";
 
 export type FormGolfer = { id: string; name: string; homeAirport: string | null; handicap: number | null; canMake: Record<string, boolean>; answered?: boolean };
 export type Form = { name: string; answers: Answers; windows: DateWindow[]; voteDeadline: string | null; golfers: FormGolfer[] };
+type Set = (key: string, v: Answers[string], single?: boolean) => void;
 
-const UNIT = { usd: (n: number) => usd(n), rounds: (n: number) => `${n} rounds`, hours: (n: number) => `${n} ${n === 1 ? "hour" : "hours"}`, minutes: (n: number) => `${n} minutes` };
+const SHOW: Record<Unit, (n: number) => string> = { usd: (n) => usd(n), hours: (n) => `${n} ${n === 1 ? "hour" : "hours"}`, minutes: (n) => `${n} min` };
+const TICK: Record<Unit, (n: number) => string> = { usd: (n) => usd(n), hours: (n) => `${n}h`, minutes: (n) => `${n}m` };
 
 export const newGolfer = (): FormGolfer => ({ id: crypto.randomUUID(), name: "", homeAirport: null, handicap: null, canMake: {} });
-export const newWindow = (): DateWindow => ({ id: crypto.randomUUID(), start: "", end: "" });
+const fullWindows = (f: Form) => f.windows.filter((w) => w.start && w.end);
+const named = (f: Form) => f.golfers.filter((g) => g.name.trim());
+
+/** Questions that make sense right now. */
+const shown = (q: Question, f: Form) =>
+  q.kind === "availability" ? fullWindows(f).length > 0 && named(f).length > 0 : q.kind === "chips" && q.options === "crew" ? named(f).length > 1 : true;
 
 function answered(q: Question, f: Form) {
   if (q.kind === "crew") return f.golfers.some((g) => g.name.trim() && g.homeAirport);
-  if (q.kind === "windows") return f.windows.some((w) => w.start && w.end);
+  if (q.kind === "windows") return fullWindows(f).length > 0;
+  if (q.kind === "availability") return true;
   if (q.kind === "deadline") return !!f.voteDeadline;
   const v = f.answers[q.key];
   return Array.isArray(v) ? v.length > 0 : v != null && v !== "";
@@ -26,96 +38,144 @@ function answered(q: Question, f: Form) {
 export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, busy, status }: {
   form: Form; change: (f: Form) => void; onSeeTrips: () => void; onRemoveGolfer: (id: string) => void; busy: boolean; status: "NEW" | "SETUP" | "VOTING" | "LOCKED";
 }) {
-  const [step, setStep] = useState(0);
-  const at = STEPS[step];
-  const setAnswer = (key: string, v: Answers[string]) => {
+  const [at, setAt] = useState<[number, number]>([0, 0]);
+  const [dir, setDir] = useState(1);
+  const moved = useRef(new Set<string>());
+  const timer = useRef(0);
+  const [step, sub] = at;
+  const s = STEPS[step], screen = s.screens[sub];
+  const total = STEPS.reduce((n, x) => n + x.screens.length, 0);
+  const index = STEPS.slice(0, step).reduce((n, x) => n + x.screens.length, 0) + sub;
+  const last = index === total - 1;
+  const visible = screen.filter((q) => shown(q, form));
+  const started = visible.some((q) => q.kind !== "availability" && answered(q, form));
+
+  const go = (n: [number, number], d: number) => { clearTimeout(timer.current); setDir(d); setAt(n); window.scrollTo({ top: 0 }); };
+  const next = () => (last ? onSeeTrips() : go(sub < s.screens.length - 1 ? [step, sub + 1] : [step + 1, 0], 1));
+  const back = () => go(sub > 0 ? [step, sub - 1] : [step - 1, STEPS[step - 1].screens.length - 1], -1);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const set: Set = (key, v, single) => {
     const answers = { ...form.answers };
     if (v == null || v === "" || (Array.isArray(v) && !v.length)) delete answers[key]; else answers[key] = v;
-    change({ ...form, answers });
+    const f = { ...form, answers };
+    change(f);
+    clearTimeout(timer.current);
+    // Everything here is answered and that tap can't have a second part, so
+    // move along. Only once per screen, so going back to edit never jumps.
+    if (single && v != null && !last && !moved.current.has(`${at}`) && visible.every((q) => answered(q, f))) {
+      moved.current.add(`${at}`);
+      timer.current = window.setTimeout(next, 550);
+    }
   };
-  const go = (i: number) => { setStep(i); window.scrollTo({ top: 0 }); };
 
   return (
-    <>
-      <h1>{status === "NEW" ? "Tell us about the trip" : form.name || "Your trip"}</h1>
-      <p className={css.lead}>Only your name is needed to start. The more you answer, the better the matches.</p>
-      {(status === "VOTING" || status === "LOCKED") && <p className={css.warn}>Your group already has trips in front of them. Changes here won&apos;t change those three. To rebuild them, start over from the Trips tab.</p>}
-      <div className={css.set}>
-        <div className={css.steps} role="group" aria-label="Setup steps">
-          {STEPS.map((s, i) => (
-            <button key={s.title} type="button" aria-current={i === step ? "step" : undefined} onClick={() => setStep(i)}>
-              <span>{s.title}</span><i>{s.questions.filter((q) => answered(q, form)).length}/{s.questions.length}</i>
-            </button>
-          ))}
+    <div className={css.wizard}>
+      <aside className={css.photo}>
+        <Pic key={s.photo.path} path={s.photo.path} alt={`${s.photo.name}, ${s.photo.where}`} sizes="(max-width: 860px) 100vw, 42vw" priority />
+        <div className={css.photoText}><h1 key={s.headline}>{s.headline}</h1><p>{s.photo.name}, {s.photo.where}</p></div>
+      </aside>
+      <section className={css.ask}>
+        <nav className={css.progress} aria-label="Setup steps">
+          {STEPS.map((x, i) => {
+            const I = STEP_ICON[x.title], n = x.screens.flat().filter((q) => shown(q, form) && q.kind !== "availability");
+            const ok = n.filter((q) => answered(q, form)).length;
+            return (
+              <button key={x.title} type="button" aria-current={i === step ? "step" : undefined} data-done={ok === n.length} aria-label={`${x.title}, ${ok} of ${n.length} answered`} onClick={() => go([i, 0], i < step ? -1 : 1)}>
+                <span className={css.dot}>{ok === n.length ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : <I size={18} strokeWidth={2.3} aria-hidden="true" />}</span>
+                <span>{x.title}</span>
+              </button>
+            );
+          })}
+        </nav>
+        {(status === "VOTING" || status === "LOCKED") && <p className={css.warn}>Your group already has trips in front of them. Changes here won&apos;t change those three. To rebuild them, start over from the Trips tab.</p>}
+        <div key={`${at}`} className={css.screen} data-dir={dir} onKeyDown={(e) => {
+          if (e.key === "Enter" && e.target instanceof HTMLInputElement && e.target.type === "text" && !e.defaultPrevented) { e.preventDefault(); next(); }
+        }}>
+          {step === 0 && sub === 0 && status === "NEW" && <p className={css.lead}>Only your name is needed to start. Skip anything else. The more you tell us, the better the trips.</p>}
+          {visible.map((q, i) => <Field key={"key" in q ? q.key : q.kind + i} q={q} form={form} change={change} set={set} onRemoveGolfer={onRemoveGolfer} />)}
         </div>
-        <section>
-          <h2>{at.title}</h2>
-          {at.questions.map((q, i) => <Field key={"key" in q ? q.key : q.kind + i} q={q} form={form} change={change} setAnswer={setAnswer} onRemoveGolfer={onRemoveGolfer} />)}
-          <div className={css.foot}>
-            <span className={`${css.mut} ${css.sm}`}>Skip anything you don&apos;t know yet.</span>
-            <div className={css.row}>
-              {step < STEPS.length - 1 && <button type="button" className={css.ghost} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "See trips now"}</button>}
-              {step < STEPS.length - 1
-                ? <button type="button" className={css.btn} onClick={() => go(step + 1)}>Next: {STEPS[step + 1].title}</button>
-                : <button type="button" className={css.btn} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "Find our trips"}</button>}
-            </div>
-          </div>
-        </section>
+      </section>
+      <div className={css.dock}>
+        <div className={css.dockIn}>
+          <button type="button" className={css.ghost} disabled={index === 0} onClick={back}><ArrowLeft size={20} aria-hidden="true" /><span className={css.wideOnly}>Back</span></button>
+          <div className={css.meter} role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={total} aria-valuenow={index + 1}><i style={{ width: `${((index + 1) / total) * 100}%` }} /></div>
+          {!last && <button type="button" className={css.link} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "Skip to my trips"}</button>}
+          <button type="button" className={css.hero} data-ready={started || last} disabled={busy} onClick={next}>{last ? (busy ? "Finding trips" : "Find our trips") : started ? "Next" : "Skip"}<ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" /></button>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 
-function Field({ q, form, change, setAnswer, onRemoveGolfer }: {
-  q: Question; form: Form; change: (f: Form) => void; setAnswer: (k: string, v: Answers[string]) => void; onRemoveGolfer: (id: string) => void;
-}) {
+function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Form; change: (f: Form) => void; set: Set; onRemoveGolfer: (id: string) => void }) {
   if (q.kind === "crew") return <Crew form={form} change={change} onRemoveGolfer={onRemoveGolfer} />;
-  if (q.kind === "windows") return <Windows form={form} change={change} />;
-  if (q.kind === "deadline") return (
+  if (q.kind === "windows") return (
     <div className={css.q}>
-      <label className={css.lb} htmlFor="deadline">{q.label}</label>
-      <p className={css.hint}>{q.hint}</p>
-      <input id="deadline" type="date" className={css.in} style={{ maxWidth: 260, marginTop: 10 }} value={form.voteDeadline ?? ""} onChange={(e) => change({ ...form, voteDeadline: e.target.value || null })} />
+      <h2 className={css.lb}>Tap the days on the calendar</h2>
+      <p className={css.hint}>Add a few options if you can. We price every one and show who can make it.</p>
+      <RangeCalendar windows={form.windows} onChange={(windows) => change({ ...form, windows })} />
     </div>
   );
-  const later = q.booking && <span className={css.later}>For booking later</span>;
+  if (q.kind === "availability") return <Availability form={form} change={change} />;
+  if (q.kind === "deadline") return (
+    <div className={css.q}>
+      <h2 className={css.lb}>{q.label}</h2><p className={css.hint}>{q.hint}</p>
+      <DayCalendar value={form.voteDeadline} onChange={(voteDeadline) => change({ ...form, voteDeadline })} />
+    </div>
+  );
   if (q.kind === "chips") {
-    const opts = q.options === "crew" ? [...new Set(form.golfers.map((g) => g.name.trim()).filter(Boolean))] : q.options;
-    if (!opts.length) return null;
+    const opts = q.options === "crew" ? [...new Set(named(form).map((g) => g.name.trim()))] : q.options;
     const on = Array.isArray(form.answers[q.key]) ? (form.answers[q.key] as string[]) : [];
     return (
       <div className={css.q} role="group" aria-label={q.label}>
-        <span className={css.lb}>{q.label}{later}</span>
+        <h2 className={css.lb}>{q.label}{q.booking && <span className={css.later}>For booking later</span>}</h2>
         {q.hint && <p className={css.hint}>{q.hint}</p>}
         <div className={css.chips}>
           {opts.map((o) => (
             <button key={o} type="button" aria-pressed={on.includes(o)}
-              onClick={() => setAnswer(q.key, on.includes(o) ? on.filter((x) => x !== o) : q.multi ? [...on, o] : [o])}>{o}</button>
+              onClick={() => (q.multi ? set(q.key, on.includes(o) ? on.filter((x) => x !== o) : [...on, o]) : set(q.key, on.includes(o) ? undefined : [o], true))}><AnswerIcon name={o} />{o}</button>
           ))}
         </div>
       </div>
     );
   }
-  if (q.kind === "range") {
+  if (q.kind === "count") {
     const v = form.answers[q.key];
-    const set = typeof v === "number";
     return (
-      <div className={css.q}>
-        <label className={css.lb} htmlFor={q.key}>{q.label}: {set ? UNIT[q.unit](v) : q.key === "rounds" ? "3 rounds unless you say so" : "no limit set"}</label>
-        {q.hint && <p className={css.hint}>{q.hint}</p>}
-        <input id={q.key} type="range" className={`${css.range} ${set ? "" : css.unset}`} min={q.min} max={q.max} step={q.step} value={set ? v : q.start}
-          aria-valuetext={set ? UNIT[q.unit](v) : "Not set"}
-          onChange={(e) => setAnswer(q.key, +e.target.value)} onClick={(e) => { if (!set) setAnswer(q.key, +e.currentTarget.value); }} />
-        {set && <button type="button" className={`${css.link} ${css.sm}`} onClick={() => setAnswer(q.key, undefined)}>Clear</button>}
+      <div className={css.q} role="group" aria-label={q.label}>
+        <h2 className={css.lb}>{q.label}</h2>{q.hint && <p className={css.hint}>{q.hint}</p>}
+        <div className={css.counts}>{Array.from({ length: q.max - q.min + 1 }, (_, i) => q.min + i).map((n) => <button key={n} type="button" aria-pressed={v === n} onClick={() => set(q.key, v === n ? undefined : n)}>{n}</button>)}</div>
       </div>
     );
   }
+  if (q.kind === "range") return <Slider q={q} value={form.answers[q.key]} onChange={(v) => set(q.key, v)} />;
   return (
     <div className={css.q}>
-      <label className={css.lb} htmlFor={q.key}>{q.label}{later}</label>
+      <label className={css.lb} htmlFor={q.key}>{q.label}</label>
       {q.hint && <p className={css.hint}>{q.hint}</p>}
-      <input id={q.key} className={css.in} style={{ marginTop: 10 }} maxLength={q.max ?? 300} placeholder={q.placeholder} value={typeof form.answers[q.key] === "string" ? (form.answers[q.key] as string) : ""}
-        onChange={(e) => setAnswer(q.key, e.target.value)} />
+      <input id={q.key} type="text" className={css.in} maxLength={q.max ?? 300} placeholder={q.placeholder} value={typeof form.answers[q.key] === "string" ? (form.answers[q.key] as string) : ""} onChange={(e) => set(q.key, e.target.value)} />
+    </div>
+  );
+}
+
+/** The number rides on the handle, and the scale is labeled before you touch it. */
+function Slider({ q, value, onChange }: { q: Extract<Question, { kind: "range" }>; value: Answers[string]; onChange: (v: number | undefined) => void }) {
+  const v = typeof value === "number" ? value : q.max;
+  const pct = (n: number) => ((n - q.min) / (q.max - q.min)) * 100;
+  const say = v >= q.max ? "No limit" : SHOW[q.unit](v);
+  return (
+    <div className={css.q}>
+      <label className={css.lb} htmlFor={q.key}>{q.label}</label>
+      {q.hint && <p className={css.hint}>{q.hint}</p>}
+      <div className={css.slider} style={{ "--p": pct(v) } as React.CSSProperties}>
+        <output className={css.bubble} htmlFor={q.key}>{say}</output>
+        <input id={q.key} type="range" min={q.min} max={q.max} step={q.step} value={v} aria-valuetext={say} onChange={(e) => onChange(+e.target.value >= q.max ? undefined : +e.target.value)} />
+        <div className={css.ticks}>
+          {q.ticks.map((n) => <button key={n} type="button" style={{ "--t": pct(n) } as React.CSSProperties} data-edge={n === q.min ? "start" : undefined} aria-label={`Set to ${SHOW[q.unit](n)}`} onClick={() => onChange(n)}>{TICK[q.unit](n)}</button>)}
+          <button type="button" style={{ "--t": 100 } as React.CSSProperties} data-edge="end" onClick={() => onChange(undefined)}>No limit</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -124,64 +184,61 @@ function Crew({ form, change, onRemoveGolfer }: { form: Form; change: (f: Form) 
   const edit = (id: string, patch: Partial<FormGolfer>) => {
     const old = form.golfers.find((g) => g.id === id);
     const answers = { ...form.answers };
-    // Keep "can't happen without" pointing at the same guy when his name changes.
+    // Keep "can't happen without" pointing at the same person when the name changes.
     if (old && patch.name != null && Array.isArray(answers.must)) answers.must = answers.must.map((n) => (n === old.name.trim() ? patch.name!.trim() : n)).filter(Boolean);
     change({ ...form, answers, golfers: form.golfers.map((g) => (g.id === id ? { ...g, ...patch } : g)) });
   };
-  const windows = form.windows.filter((w) => w.start && w.end);
   return (
-    <div className={css.q}>
-      <label className={css.lb} htmlFor="tripName">Trip name</label>
-      <input id="tripName" className={css.in} style={{ margin: "10px 0 24px" }} maxLength={60} placeholder="Spring trip" value={form.name} onChange={(e) => change({ ...form, name: e.target.value })} />
-      <span className={css.lb}>Who&apos;s in?</span>
-      <p className={css.hint}>Put yourself first. Everyone can fill in their own row from the group link, so blanks are fine.</p>
-      <div className={css.crew}>
-        <div className={`${css.golfer} ${css.golferHead}`} aria-hidden="true"><span>Name</span><span>Flying from</span><span>Handicap</span><span /></div>
-        {form.golfers.map((g, i) => {
-          const who = g.name.trim() || (i === 0 ? "You" : `Golfer ${i + 1}`);
-          return (
-            <div key={g.id} className={css.golfer}>
-              <input className={css.in} aria-label={`${who}, name`} placeholder={i === 0 ? "Your name" : "Name"} maxLength={40} value={g.name} onChange={(e) => edit(g.id, { name: e.target.value })} />
-              <AirportPick value={g.homeAirport} disabled={g.answered} ariaLabel={`${who}, flying from`} onChange={(homeAirport) => edit(g.id, { homeAirport })} />
-              <HandicapInput value={g.handicap} disabled={g.answered} ariaLabel={`${who}, handicap`} onChange={(handicap) => edit(g.id, { handicap })} />
-              {i === 0 ? <span /> : <button type="button" className={css.x} aria-label={`Remove ${who}`} onClick={() => onRemoveGolfer(g.id)}>&times;</button>}
-              {g.answered ? <div className={css.can}>{who} already filled this in.</div> : windows.length > 0 && (
-                <div className={css.can}><span>Can make</span>
-                  {windows.map((w) => (
-                    <button key={w.id} type="button" aria-pressed={g.canMake[w.id] !== false} aria-label={`${who} can make ${span(w.start, w.end)}`}
-                      onClick={() => { const c = { ...g.canMake }; if (c[w.id] === false) delete c[w.id]; else c[w.id] = false; edit(g.id, { canMake: c }); }}>{span(w.start, w.end)}</button>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
+    <>
+      <div className={css.q}>
+        <label className={css.lb} htmlFor="tripName">Name the trip</label>
+        <input id="tripName" type="text" className={css.in} maxLength={60} placeholder="Spring trip" value={form.name} onChange={(e) => change({ ...form, name: e.target.value })} />
       </div>
-      <div className={css.row} style={{ marginTop: 14 }}>
-        <button type="button" className={css.ghost} disabled={form.golfers.length >= 24} onClick={() => change({ ...form, golfers: [...form.golfers, newGolfer()] })}>Add a golfer</button>
-        <span className={`${css.mut} ${css.sm}`}>{form.golfers.length} in the group</span>
+      <div className={css.q}>
+        <h2 className={css.lb}>Who&apos;s coming?</h2>
+        <p className={css.hint}>Put yourself first. Everyone can fill in their own row from the group link, so blanks are fine.</p>
+        <div className={css.crew}>
+          <div className={`${css.golfer} ${css.golferHead}`} aria-hidden="true"><span>Name</span><span>Flying from</span><span>Handicap</span><span /></div>
+          {form.golfers.map((g, i) => {
+            const who = g.name.trim() || (i === 0 ? "You" : `Golfer ${i + 1}`);
+            return (
+              <div key={g.id} className={css.golfer}>
+                <input type="text" className={css.in} aria-label={`${who}, name`} placeholder={i === 0 ? "Your name" : "Name"} maxLength={40} value={g.name} onChange={(e) => edit(g.id, { name: e.target.value })} />
+                <AirportPick value={g.homeAirport} disabled={g.answered} ariaLabel={`${who}, flying from`} onChange={(homeAirport) => edit(g.id, { homeAirport })} />
+                <HandicapInput value={g.handicap} disabled={g.answered} ariaLabel={`${who}, handicap`} onChange={(handicap) => edit(g.id, { handicap })} />
+                {i === 0 ? <span /> : <button type="button" className={css.x} aria-label={`Remove ${who}`} onClick={() => onRemoveGolfer(g.id)}>&times;</button>}
+                {g.answered && <p className={css.rowNote}>{who} already filled this in.</p>}
+              </div>
+            );
+          })}
+        </div>
+        <div className={css.row} style={{ marginTop: 14 }}>
+          <button type="button" className={css.ghost} disabled={form.golfers.length >= 24} onClick={() => change({ ...form, golfers: [...form.golfers, newGolfer()] })}>Add a golfer</button>
+          <span className={css.mut}>{form.golfers.length} spots</span>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-function Windows({ form, change }: { form: Form; change: (f: Form) => void }) {
-  const edit = (id: string, patch: Partial<DateWindow>) => change({ ...form, windows: form.windows.map((w) => (w.id === id ? { ...w, ...patch } : w)) });
+function Availability({ form, change }: { form: Form; change: (f: Form) => void }) {
+  const windows = fullWindows(form);
+  const flip = (g: FormGolfer, w: string) => {
+    const c = { ...g.canMake };
+    if (c[w] === false) delete c[w]; else c[w] = false;
+    change({ ...form, golfers: form.golfers.map((x) => (x.id === g.id ? { ...x, canMake: c } : x)) });
+  };
   return (
     <div className={css.q}>
-      <span className={css.lb}>When could it happen?</span>
-      <p className={css.hint}>Give the group a few choices. We price every one and show who can make it. No dates yet? Skip it.</p>
-      {form.windows.map((w, i) => (
-        <div key={w.id}>
-          <div className={css.dates}>
-            <input type="date" className={css.in} aria-label={`Dates ${i + 1}, first day`} value={w.start} onChange={(e) => edit(w.id, { start: e.target.value })} />
-            <input type="date" className={css.in} aria-label={`Dates ${i + 1}, last day`} min={w.start || undefined} value={w.end} onChange={(e) => edit(w.id, { end: e.target.value })} />
-            <button type="button" className={css.x} aria-label={`Remove dates ${i + 1}`} onClick={() => change({ ...form, windows: form.windows.filter((x) => x.id !== w.id) })}>&times;</button>
+      <h2 className={css.lb}>Know anyone who&apos;s already out?</h2>
+      <p className={css.hint}>Tap the dates they can&apos;t make. They can also do this from the group link.</p>
+      <div className={css.avail}>
+        {named(form).map((g) => (
+          <div key={g.id}><b>{g.name}</b>
+            <div className={css.chips}>{windows.map((w) => <button key={w.id} type="button" disabled={g.answered} className={css.can} aria-pressed={g.canMake[w.id] !== false} aria-label={`${g.name} can make ${span(w.start, w.end)}`} onClick={() => flip(g, w.id)}>{span(w.start, w.end)}</button>)}</div>
           </div>
-          {w.start && w.end && w.end < w.start && <p className={`${css.err} ${css.sm}`}>The last day is before the first day.</p>}
-        </div>
-      ))}
-      {form.windows.length < 6 && <button type="button" className={css.ghost} style={{ marginTop: 12 }} onClick={() => change({ ...form, windows: [...form.windows, newWindow()] })}>Add dates</button>}
+        ))}
+      </div>
     </div>
   );
 }

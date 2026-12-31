@@ -37,7 +37,10 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
   overscroll-behavior-y: none;
-  overflow-x: hidden;
+  /* `clip`, not `hidden`. `hidden` turns body into its own scroll container,
+     and newer Chrome versions then apply overscroll-behavior: none to it, which
+     killed mouse wheel and trackpad scrolling across the whole site. */
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   /* iOS WebView polish — crisp text, no blue tap flash, no system long-press
      callout interfering with feed scroll/like gestures. */
