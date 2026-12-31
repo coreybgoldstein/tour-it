@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rateLimit";
 import { awardPoints } from "@/lib/awardPoints";
 import { PointAction } from "@/config/points-system";
@@ -138,7 +139,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .eq("id", id)
     .single();
 
-  const { error } = await supabase.from("Course").update(updates).eq("id", id);
+  // Course/Hole rows are only writable by admins and course managers from
+  // the browser, so this route (which already checked sign-in, rate limit,
+  // allowed fields and the claimed-course lock) writes with the server key.
+  const admin = createAdminClient();
+  const { error } = await admin.from("Course").update(updates).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   // If holeCount changed, sync the Hole rows to match. Adds new holes if
@@ -152,7 +157,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const existingNums = new Set((existingHoles ?? []).map((h: any) => h.holeNumber));
     if (hc === 9) {
       const idsToDrop = (existingHoles ?? []).filter((h: any) => h.holeNumber > 9).map((h: any) => h.id);
-      if (idsToDrop.length) await supabase.from("Hole").delete().in("id", idsToDrop);
+      if (idsToDrop.length) await admin.from("Hole").delete().in("id", idsToDrop).eq("courseId", id).eq("uploadCount", 0);
     } else if (hc === 18) {
       const now = new Date().toISOString();
       const toAdd: any[] = [];
@@ -161,7 +166,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           toAdd.push({ id: crypto.randomUUID(), courseId: id, holeNumber: n, par: 4, uploadCount: 0, createdAt: now, updatedAt: now });
         }
       }
-      if (toAdd.length) await supabase.from("Hole").insert(toAdd);
+      if (toAdd.length) await admin.from("Hole").insert(toAdd);
     }
   }
 
