@@ -300,3 +300,4 @@
 .latest{margin-top:26px;border:2px solid var(--flag);border-radius:12px;padding:18px 20px;background:#fff}.page .latest h2{font-size:26px}.latest .news li{box-shadow:none;padding:0}.latest .news{margin-top:10px}.getReach{background:#fff;border-radius:12px;padding:18px 20px;margin-top:26px;box-shadow:0 3px 12px rgba(13,43,26,.08)}.page .getReach h2{font-size:26px}.getReach .chips{margin:12px 0}
 @media(max-width:820px){.tellGo{grid-template-columns:1fr}}
 .page .panel>.roughNote{margin:12px 18px 0!important}
+.sendAll{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;background:#fff;border:2px solid var(--flag);border-radius:10px;padding:14px 18px;margin-top:14px}.sendAll p{flex:1 1 300px;max-width:75ch}.sendAll .btn{min-height:52px}

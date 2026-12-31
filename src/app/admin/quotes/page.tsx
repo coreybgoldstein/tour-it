@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { PassOn, Past, Paste, ReplyCheck, type DeskMessage } from "@/components/group-trip/ReplyDesk";
-import { Shell, api, copyText, message } from "@/components/group-trip/ui";
+import { ConfirmSheet, Shell, api, copyText, message } from "@/components/group-trip/ui";
 import { usd } from "@/lib/group-trip/format";
 import type { Offer } from "@/lib/group-trip/types";
 import { showToast } from "@/lib/toast";
@@ -16,9 +16,9 @@ import css from "@/components/group-trip/groupTrip.module.css";
 type Partner = { id: string; name: string; kind: string; areas: string[]; email: string | null; phone: string | null; contactUrl: string | null; status: string; notes: string | null; sourceUrl: string | null; checkedAt: string | null };
 type Quote = {
   id: string; messages: DeskMessage[]; tripId: string; status: string; closed: boolean; offer: Offer | null; sentAt: string | null; openedAt: string | null; createdAt: string;
-  brief: { where: string; dates: string; golfers: number; rounds: number }; partner: { id: string; name: string; email: string | null; phone: string | null; contactUrl: string | null }; mail: { subject: string; text: string };
+  brief: { where: string; dates: string; golfers: number; rounds: number }; partner: { id: string; name: string; email: string | null; phone: string | null; contactUrl: string | null; notes: string | null }; mail: { subject: string; text: string };
 };
-type Data = { quotes: Quote[]; partners: Partner[]; live: boolean; text?: string };
+type Data = { quotes: Quote[]; partners: Partner[]; live: boolean; text?: string; sent?: number; missed?: string[] };
 const SAY: Record<string, string> = { DRAFT: "Ready to send", SENT: "Waiting on them", QUOTED: "Quoted", PASSED: "Passed", CHOSEN: "Won it", SKIPPED: "Skipped" };
 
 export default function AdminQuotes() {
@@ -28,6 +28,8 @@ export default function AdminQuotes() {
   const [tab, setTab] = useState<"requests" | "companies">("requests");
   const [emails, setEmails] = useState<Record<string, string>>({});
 
+  const [ask, setAsk] = useState<{ id: string; where: string; names: string[] } | null>(null);
+
   const load = useCallback(() => api<Data>("/api/admin/quotes").then(setD).catch((e) => setFail(message(e))), []);
   useEffect(() => { load(); }, [load]);
   const act = async (id: string, action: string, extra: object = {}, done = "Saved.") => {
@@ -36,6 +38,7 @@ export default function AdminQuotes() {
       const r = await api<Data>("/api/admin/quotes", { method: "POST", body: { id, action, ...extra } });
       setD(r);
       if (action === "link" && r.text) showToast((await copyText(r.text)) ? "Copied the message with their link." : "Couldn't copy it.", "success");
+      else if (action === "sendAll") showToast(r.missed?.length ? `Sent ${r.sent}. Didn't go: ${r.missed.join(", ")}. Try those again.` : `Sent to ${r.sent} ${r.sent === 1 ? "company" : "companies"}.`, r.missed?.length ? "error" : "success");
       else showToast(done, "success");
     } catch (e) { showToast(message(e)); }
     setBusy("");
@@ -66,9 +69,14 @@ export default function AdminQuotes() {
       {tab === "requests" && trips.map((id) => {
         const need = (q: Quote) => Number(q.messages.some((m) => m.status === "NEW"));
         const list = d.quotes.filter((q) => q.tripId === id).sort((x, y) => need(y) - need(x)), b = list[0].brief;
+        const fresh = list.filter((q) => q.status === "DRAFT" && !q.closed), byMail = fresh.filter((q) => q.partner.email), byForm = fresh.filter((q) => !q.partner.email);
         return (
           <section key={id} className={css.adminTrip}>
             <h2>{b.where}</h2><p className={css.hint}>{b.golfers} golfers, {b.dates}, {b.rounds} rounds</p>
+            {fresh.length > 0 && <div className={css.sendAll}>
+              <p>{byMail.length > 0 ? <><b>{byMail.length} ready to email.</b> </> : ""}{byForm.length > 0 && `${new Intl.ListFormat("en-US").format(byForm.map((q) => q.partner.name))} ${byForm.length === 1 ? "only takes" : "only take"} requests on their own site. Open ${byForm.length === 1 ? "it" : "each one"} below to see how.`}</p>
+              {byMail.length > 0 && <button type="button" className={css.btn} disabled={!!busy} onClick={() => setAsk({ id, where: b.where, names: byMail.map((q) => q.partner.name) })}>{busy === id ? "Sending" : byMail.length === 1 ? `Send to ${byMail[0].partner.name}` : `Send to all ${byMail.length}`}</button>}
+            </div>}
             {list.map((q) => {
               const todo = q.messages.filter((m) => m.status === "NEW"), past = q.messages.filter((m) => m.status !== "NEW");
               return <details key={q.id} className={css.adminRow} open={todo.length > 0 || undefined}>
@@ -77,7 +85,8 @@ export default function AdminQuotes() {
                   ? <ReplyCheck key={m.id} m={m} company={q.partner.name} canQuote={!q.closed && q.status !== "CHOSEN"} busy={!!busy} onAct={(a, x, done) => act(m.id, a, x, done)} />
                   : <PassOn key={m.id} m={m} company={q.partner.name} email={q.partner.email} busy={!!busy} onAct={(a, x, done) => act(m.id, a, x, done)} />)}
                 {past.length > 0 && <Past list={past} />}
-                <p><b>To:</b> {q.partner.email ?? <>no email yet. <a href={q.partner.contactUrl ?? undefined} target="_blank" rel="noreferrer">Their contact page</a>{q.partner.phone ? `, ${q.partner.phone}` : ""}</>}</p>
+                <p><b>To:</b> {q.partner.email ?? <>no email. Copy the message, then <a href={q.partner.contactUrl ?? undefined} target="_blank" rel="noreferrer">open their form</a>{q.partner.phone ? ` or call ${q.partner.phone}` : ""}.</>}</p>
+                {q.partner.notes && (q.status === "DRAFT" || q.status === "SENT") && <p><b>Good to know:</b> {q.partner.notes}</p>}
                 {q.status === "DRAFT" ? <><p><b>Subject:</b> {q.mail.subject}</p><pre>{q.mail.text}</pre></> : <details className={css.sent}><summary>What we sent them</summary><p><b>Subject:</b> {q.mail.subject}</p><pre>{q.mail.text}</pre></details>}
                 {q.offer && <p><b>Their note:</b> {q.offer.note || "none"} <b>Contact:</b> {q.offer.contact}</p>}
                 <div className={css.duo} data-three="true">
@@ -97,9 +106,9 @@ export default function AdminQuotes() {
 
       {tab === "companies" && d.partners.map((p) => (
         <details key={p.id} className={css.adminRow}>
-          <summary><b>{p.name}</b><span>{p.areas.join(", ")}</span><span>{p.kind === "AFFILIATE" ? "Booking links" : p.status === "PAUSED" ? "Paused" : p.email ? "Has email" : "Needs email"}</span></summary>
+          <summary><b>{p.name}</b><span>{p.areas.join(", ")}</span><span>{p.kind === "AFFILIATE" ? "Booking links" : p.status === "PAUSED" ? "Paused" : p.email ? "By email" : "On their site"}</span></summary>
           {p.notes && <p>{p.notes}</p>}
-          <p>{p.phone && <>{p.phone}. </>}{p.contactUrl && <a href={p.contactUrl} target="_blank" rel="noreferrer">Contact page</a>}{p.sourceUrl && <> <a href={p.sourceUrl} target="_blank" rel="noreferrer">Where we found this</a></>}{p.checkedAt && `, checked ${p.checkedAt}`}</p>
+          <p>{p.phone && <>{p.phone}. </>}{p.contactUrl && <a href={p.contactUrl} target="_blank" rel="noreferrer">Ask for a quote</a>}{p.sourceUrl && <> <a href={p.sourceUrl} target="_blank" rel="noreferrer">Where we found this</a></>}{p.checkedAt && `, checked ${p.checkedAt}`}</p>
           {p.kind !== "AFFILIATE" && <div className={css.adminEdit}>
             <input className={css.in} type="email" aria-label={`${p.name} email`} placeholder="Email for quotes" value={emails[p.id] ?? p.email ?? ""} onChange={(e) => setEmails({ ...emails, [p.id]: e.target.value })} />
             <button type="button" className={css.btn} disabled={!!busy} onClick={() => act(p.id, "partner", { email: emails[p.id] ?? p.email ?? "", status: p.status })}>Save email</button>
@@ -107,6 +116,7 @@ export default function AdminQuotes() {
           </div>}
         </details>
       ))}
+      {ask && <ConfirmSheet title={`Email ${ask.names.length} ${ask.names.length === 1 ? "company" : "companies"} about ${ask.where}?`} text={`${d.live ? "This goes to" : `Test version, so ${ask.names.length === 1 ? "this comes" : "these all come"} to you instead of`} ${ask.names.join(", ")}.`} yes={ask.names.length === 1 ? "Send it" : "Send them"} onYes={() => { const { id } = ask; setAsk(null); act(id, "sendAll"); }} onClose={() => setAsk(null)} />}
     </Shell>
   );
 }

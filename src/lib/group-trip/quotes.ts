@@ -188,12 +188,12 @@ export async function companyLink(q: { id: string }) {
 /** 16 letters and numbers for the reply address. Email addresses don't keep capitals. */
 const newCode = () => Array.from(randomBytes(16), (x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join("");
 
-/** The email a company gets. `link` is filled in when it's sent. */
-export function draft(q: { brief: Brief; partner: { name: string } }, link = "[their private link]") {
+/** What a company gets. `link` is filled in when it's sent. `form` is the version pasted into a website form, where there's no email to reply to. */
+export function draft(q: { brief: Brief; partner: { name: string } }, link = "[their private link]", form = false) {
   const b = q.brief;
   return {
     subject: `${b.golfers} golfers, ${b.where}, ${b.dates}: can you quote it?`,
-    text: `Hi ${q.partner.name} team,\n\nI run Tour It, where golf groups plan and vote on trips. A group of ${b.golfers} just voted on ${b.where} and wants a real price, so I'd love for you to have a shot at it.\n\nDates: ${b.dates}, ${b.end.slice(0, 4)} (${b.nights} nights)\nGolf: ${b.rounds} rounds\nCourses they picked:${b.courses.map((c) => `\n  * ${c}`).join("")}${b.wants.map((w) => `\n${w.label}: ${w.value}`).join("")}${b.note ? `\nFrom the captain: ${b.note}` : ""}\n\nYou can send a price here in a couple of minutes, no account needed:\n${link}\n\nOr just reply to this email with your price per golfer and what it covers. If you have a question for the group, ask away and I'll get you an answer.\n\nThe captain sees every offer side by side, priced the same way. If you can do better with different courses or rooms, put that in the notes. If it's not a fit, there's a button to pass and I won't chase you.\n\nThanks for taking a look,\nCorey\nTour It, touritgolf.com`,
+    text: `Hi ${q.partner.name} team,\n\nI run Tour It, where golf groups plan and vote on trips. A group of ${b.golfers} just voted on ${b.where} and wants a real price, so I'd love for you to have a shot at it.\n\nDates: ${b.dates}, ${b.end.slice(0, 4)} (${b.nights} nights)\nGolf: ${b.rounds} rounds\nCourses they picked:${b.courses.map((c) => `\n  * ${c}`).join("")}${b.wants.map((w) => `\n${w.label}: ${w.value}`).join("")}${b.note ? `\nFrom the captain: ${b.note}` : ""}\n\nYou can send a price here in a couple of minutes, no account needed:\n${link}\n\n${form ? "Or email me at corey@touritgolf.com" : "Or just reply to this email"} with your price per golfer and what it covers. If you have a question for the group, ask away and I'll get you an answer.\n\nThe captain sees every offer side by side, priced the same way. If you can do better with different courses or rooms, put that in the notes. If it's not a fit, there's a button to pass and I won't chase you.\n\nThanks for taking a look,\nCorey\nTour It, touritgolf.com`,
   };
 }
 
@@ -207,14 +207,45 @@ export async function adminList() {
     quotes: (ok(quotes) as Full[]).map((q) => ({
       messages: said.get(q.id) ?? [],
       id: q.id, tripId: q.tripId, status: q.status, brief: q.brief, offer: q.offer, sentAt: q.sentAt, openedAt: q.openedAt, respondedAt: q.respondedAt, createdAt: q.createdAt,
-      closed: !isOpen(q), partner: { id: q.partner.id, name: q.partner.name, email: q.partner.email, phone: q.partner.phone, contactUrl: q.partner.contactUrl }, mail: draft(q),
+      closed: !isOpen(q), partner: { id: q.partner.id, name: q.partner.name, email: q.partner.email, phone: q.partner.phone, contactUrl: q.partner.contactUrl, notes: q.partner.notes }, mail: draft(q, undefined, !q.partner.email),
     })),
     partners: ok(partners) as Partner[],
   };
 }
 
+/** One request, by email. */
+async function mailIt(q: Full) {
+  notATest(q);
+  const url = await companyLink(q), replyCode = q.replyCode ?? newCode();
+  ok(await db().from("GroupTripQuote").update({ replyCode, status: "SENT", sentAt: now(), updatedAt: now() }).eq("id", q.id));
+  try { await send({ to: q.partner.email!, replyCode, ...draft(q, url) }); }
+  catch (e) {
+    ok(await db().from("GroupTripQuote").update({ status: q.status, sentAt: q.sentAt }).eq("id", q.id));
+    throw new ApiError(502, `That didn't send: ${e instanceof Error ? e.message : "try again"}`);
+  }
+}
+
 export async function adminAct(b: Record<string, unknown>) {
   const id = typeof b.id === "string" ? b.id : "";
+  if (b.action === "sendAll") { // Every company on one trip that hasn't been asked and has an email.
+    const list = (ok(await db().from("GroupTripQuote").select(FULL).eq("tripId", id).eq("status", "DRAFT")) as Full[]).filter((q) => isOpen(q) && q.partner.email && q.partner.status !== "PAUSED");
+    if (!list.length) throw new ApiError(409, "Nobody left to email on this trip.");
+    notATest(list[0]);
+    let sent = 0;
+    const missed: string[] = [];
+    for (const q of list) {
+      // Claim it first, so two taps can't write to a company twice.
+      const mine = ok(await db().from("GroupTripQuote").update({ status: "SENT", sentAt: now() }).eq("id", q.id).eq("status", "DRAFT").select("id")) as unknown[];
+      if (!mine.length) continue;
+      try { await mailIt(q); sent++; } catch (e) {
+        missed.push(q.partner.name);
+        await db().from("GroupTripQuote").update({ status: "DRAFT", sentAt: null }).eq("id", q.id); // back in the pile, so it can be tried again
+        console.error("[group-trips] send all", q.partner.name, e instanceof Error ? e.message : e);
+      }
+      if (live()) await new Promise((r) => setTimeout(r, 600)); // our email service only takes a couple a second
+    }
+    return { sent, missed };
+  }
   if (b.action === "partner") {
     const email = b.email === "" ? null : cleanEmail(b.email);
     if (b.email && !email) throw new ApiError(400, "Check that email address.");
@@ -239,13 +270,8 @@ export async function adminAct(b: Record<string, unknown>) {
   if (q.status !== "DRAFT" && q.status !== "SENT") throw new ApiError(409, "They already answered.");
   if (!isOpen(q)) throw new ApiError(409, "This group changed plans, so there's nothing to quote.");
   if (b.action === "send" && !q.partner.email) throw new ApiError(409, `Add an email for ${q.partner.name} first, or copy the link and use their contact form.`);
-  if (b.action === "send") notATest(q);
-  const url = await companyLink(q), replyCode = q.replyCode ?? newCode();
-  ok(await db().from("GroupTripQuote").update({ replyCode, status: "SENT", sentAt: now(), updatedAt: now() }).eq("id", id));
-  if (b.action === "link") return { text: draft(q, url).text };
-  try { await send({ to: q.partner.email!, replyCode, ...draft(q, url) }); }
-  catch (e) {
-    ok(await db().from("GroupTripQuote").update({ status: q.status, sentAt: q.sentAt }).eq("id", id));
-    throw new ApiError(502, `That didn't send: ${e instanceof Error ? e.message : "try again"}`);
-  }
+  if (b.action === "send") { await mailIt(q); return; }
+  const url = await companyLink(q);
+  ok(await db().from("GroupTripQuote").update({ replyCode: q.replyCode ?? newCode(), status: "SENT", sentAt: now(), updatedAt: now() }).eq("id", id));
+  return { text: draft(q, url, true).text };
 }
