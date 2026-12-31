@@ -4,6 +4,7 @@
 // their terms don't allow redirects through our site.
 import { AIRPORTS } from "./airports";
 import { place } from "./places";
+import { span } from "./format";
 import type { Destination, TripCourse } from "./types";
 
 // Tracking codes from Tour It's Expedia Group Travel Creator account
@@ -39,14 +40,16 @@ export function safeSite(raw: string | null | undefined) {
  */
 export function bookingPlan(o: {
   dest: Pick<Destination, "area" | "state" | "airport"> | null; start: string; end: string; courses: TripCourse[];
-  crew: number; home?: string | null; sites?: Record<string, string>;
+  crew: number; home?: string | null; sites?: Record<string, string>; town?: string | null;
 }): BookPlan {
-  const where = o.dest ? `${o.dest.area}, ${o.dest.state}` : "";
+  // Region names like "Central Florida" make poor searches, so the courses' own town comes first.
+  const where = o.town || (o.dest ? `${o.dest.area}, ${o.dest.state.slice(0, 2)}` : "");
+  const near = where.split(",")[0];
   const people = String(Math.max(1, Math.min(16, o.crew)));
-  const stay: BookLink[] = where ? [
-    { label: "Houses on Vrbo", note: `Whole houses near ${o.dest!.area} for ${people}`, paid: true,
+  const stay: BookLink[] = where && o.start && o.end ? [
+    { label: "Houses on Vrbo", note: `Whole houses near ${near} for ${people}`, paid: true,
       href: vrbo(`https://www.vrbo.com/search?${q({ destination: where, startDate: o.start, endDate: o.end, adults: people })}`) },
-    { label: "Hotels on Expedia", note: `Hotels and resorts near ${o.dest!.area}`, paid: true,
+    { label: "Hotels on Expedia", note: `Hotels and resorts near ${near}`, paid: true,
       href: expedia(`https://www.expedia.com/Hotel-Search?${q({ destination: where, startDate: o.start, endDate: o.end })}`) },
   ] : [];
 
@@ -60,7 +63,7 @@ export function bookingPlan(o: {
   const from = place(o.home ?? null);
   const to = o.dest?.airport && AIRPORTS[o.dest.airport] ? o.dest.airport : "";
   const fly = from && to && !from.airports.includes(to)
-    ? { label: `Flights from ${from.name}`, note: `Into ${to}, ${o.start} to ${o.end}`, paid: false,
+    ? { label: `Flights from ${from.name}`, note: `Into ${to}, ${span(o.start, o.end)}`, paid: false,
         href: `https://www.google.com/travel/flights?${q({ q: `Flights to ${to} from ${from.airports[0] ?? from.name} on ${o.start} through ${o.end}` })}` }
     : null;
   return { stay, golf, fly };

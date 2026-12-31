@@ -110,6 +110,8 @@ export type CaptainTrip = {
   email: string | null;
   /** Course websites for the locked-in trip, by course id. */
   sites: Record<string, string>;
+  /** The town most of the locked-in trip's courses are in, for lodging searches. */
+  town: string | null;
   /** null until the captain asks for quotes. */
   quotes: { askedAt: string; email: string; list: QuoteView[] } | null;
 };
@@ -122,6 +124,8 @@ export type GroupView = {
   voteClosed: boolean;
   /** Course websites for the locked-in trip, by course id. */
   sites: Record<string, string>;
+  /** The town most of the locked-in trip's courses are in, for lodging searches. */
+  town: string | null;
   golfers: {
     id: string; name: string; claimed: boolean; voted: boolean; mine: boolean;
     /** What the captain filled in, so a golfer can fix it. Gone once the name is claimed. */

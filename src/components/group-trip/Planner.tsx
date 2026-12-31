@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/toast";
-import { Clock, ListOrdered, Lock, Mail, Megaphone, Send } from "lucide-react";
+import { ListOrdered, Lock, Mail, Megaphone, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { about, day, nightsBetween, span } from "@/lib/group-trip/format";
 import { funFor, wantedFun } from "@/lib/group-trip/fun";
@@ -376,17 +376,17 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
   return (
     <>
       <h1>{picked ? `It's ${picked.destName}` : trip.options.length ? `${voted} of ${crew} have voted` : "Get the group in"}</h1>
-      <p className={css.lead}>{picked ? `${span(picked.start, picked.end)}, ${about(picked.avgCost)} a person.` : trip.options.length ? `One link for the group chat. Nobody downloads anything or makes an account.${trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Send the link now to collect cities, dates and private budgets. When you're ready, pick three trips and the same link becomes the vote."}</p>
+      <p className={css.lead}>{picked ? `${span(picked.start, picked.end)}, ${about(picked.avgCost)} a person.` : trip.options.length ? `One link for the group chat. Nobody downloads anything or makes an account.${trip.voteDeadline && !trip.voteClosed ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Send the link now to collect cities, dates and private budgets. When you're ready, pick three trips and the same link becomes the vote."}</p>
       {!picked && trip.voteClosed && (
         <div className={css.banner} role="status">
-          <p><Clock size={18} aria-hidden="true" style={{ verticalAlign: "-3px", marginRight: 6 }} /><b>Voting closed {trip.voteDeadline ? day(trip.voteDeadline, { month: "long", day: "numeric" }) : ""}.</b> {leader ? `${leader.destName} won with ${leader.points} ${leader.points === 1 ? "point" : "points"}. Lock it in below.` : best > 0 ? "It's a tie at the top, so it's your call." : "Nobody voted yet."}{voted < crew ? ` ${crew - voted} of ${crew} didn't vote.` : ""}</p>
+          <p><b>Voting closed {trip.voteDeadline ? day(trip.voteDeadline, { month: "long", day: "numeric" }) : ""}.</b> {leader ? `${leader.destName} won with ${leader.points} ${leader.points === 1 ? "point" : "points"}. Lock it in below.` : best > 0 ? "It's a tie at the top, so it's your call." : "Nobody voted, so it's your call."}{voted > 0 && voted < crew ? ` ${crew - voted} of ${crew} didn't vote.` : ""}</p>
           <button type="button" className={css.ghost} disabled={busy} onClick={onExtend}>Give them 2 more days</button>
         </div>
       )}
       {!picked && !trip.voteClosed && allIn && (
         <div className={css.banner} role="status"><p><b>Everyone&apos;s voted.</b> {leader ? `${leader.destName} is out in front. Lock it in below when you're ready.` : "It's a tie at the top, so it's your call."}</p></div>
       )}
-      {!picked && trip.options.length > 0 && (
+      {!picked && !trip.voteClosed && trip.options.length > 0 && (
         <ol className={css.how}>
           <li><h3>Send the link</h3><p>It opens right to the vote. No login, no app.</p><button type="button" className={css.btn} onClick={send}><Send size={18} strokeWidth={2.4} aria-hidden="true" />Share the link</button></li>
           <li><h3>Everyone ranks</h3><p>Favorite first. That includes you.</p><Link className={css.btn} href={`/t/${trip.slug}`}><ListOrdered size={18} strokeWidth={2.4} aria-hidden="true" />{trip.golfers.some((g) => g.isCaptain && g.voted) ? "Change my vote" : "Cast my vote"}</Link></li>
@@ -409,7 +409,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
           <button type="button" className={trip.email ? css.ghost : css.btn} disabled={busy || !email.trim()} onClick={() => onEmail(email.trim())}><Mail size={18} strokeWidth={2.4} aria-hidden="true" />{trip.email ? "Send it again" : "Email me my link"}</button>
         </div>
       </div>
-      {picked && <Book option={picked} crew={crew} home={trip.golfers.find((g) => g.isCaptain)?.homeAirport} sites={trip.sites} />}
+      {picked && <Book option={picked} crew={crew} home={trip.golfers.find((g) => g.isCaptain)?.homeAirport} sites={trip.sites} town={trip.town} />}
       {picked && <Quotes trip={trip} ballpark={picked.avgCost} busy={busy} onAsk={onAsk} onChoose={onChoose} />}
       <div className={css.split}>
         <section id="votes" className={css.anchor}>

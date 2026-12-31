@@ -15,11 +15,11 @@ function Item({ l }: { l: BookLink }) {
 }
 
 /** Once a trip is locked in: where to book the house, the tee times and flights. */
-export default function Book({ option, crew, home, sites, captain }: {
-  option: OptionView; crew: number; home?: string | null; sites: Record<string, string>; captain?: string;
+export default function Book({ option, crew, home, sites, town, captain }: {
+  option: OptionView; crew: number; home?: string | null; sites: Record<string, string>; town: string | null; captain?: string;
 }) {
   const dest = DESTINATIONS.find((d) => d.slug === option.destSlug) ?? null;
-  const plan = bookingPlan({ dest, start: option.start, end: option.end, courses: option.courses, crew, home, sites });
+  const plan = bookingPlan({ dest, start: option.start, end: option.end, courses: option.courses, crew, home, sites, town });
   if (!plan.stay.length && !plan.golf.length) return null;
   return (
     <section className={css.book} aria-labelledby="book-it">
