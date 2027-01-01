@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, ChevronDown, Flag as Plane } from "lucide-react";
+import { AlertTriangle, ChevronDown, Plane } from "lucide-react";
 import { about, likely, near25, nightsBetween, span, usd } from "@/lib/group-trip/format";
 import { sayOdds, type FunItem } from "@/lib/group-trip/fun";
 import { tripPhoto } from "@/lib/group-trip/photos";
