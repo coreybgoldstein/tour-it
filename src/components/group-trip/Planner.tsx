@@ -80,6 +80,8 @@ export default function Planner({ slug }: { slug?: string }) {
   const [matches, setMatches] = useState<Matches | null>(null);
   const [spot, setSpot] = useState(NONE);
   const [swap, setSwap] = useState(NONE);
+  /** The big course he traded out of each trip, and the swap that brings it back. */
+  const [traded, setTraded] = useState<Record<number, { name: string; swap: number } | undefined>>({});
   const [sel, setSel] = useState(0);
   const [round, setRound] = useState(0); // bump to have the trips picked again
   const picked = useRef(-1);
@@ -187,7 +189,7 @@ export default function Planner({ slug }: { slug?: string }) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", again); };
   }, [slug, tab, load]);
 
-  const again = () => { setSpot(NONE); setSwap(NONE); setMatches(null); setStuck(false); setSel(0); setDeal(false); setRound((r) => r + 1); };
+  const again = () => { setSpot(NONE); setSwap(NONE); setTraded({}); setMatches(null); setStuck(false); setSel(0); setDeal(false); setRound((r) => r + 1); };
   const open = async (t: Tab) => {
     try {
       await flush();
@@ -296,8 +298,9 @@ export default function Planner({ slug }: { slug?: string }) {
       </>}
       {tab === "trips" && trip && (trip.status === "SETUP"
         ? <Choose trip={trip} deal={deal} m={matches} stuck={stuck} onAgain={again} sel={sel} setSel={setSel} busy={busy} onSetup={() => open("setup")}
-            onSwap={(i) => { setSel(i); setSwap((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
-            onSpot={(i) => { setSel(i); setSwap((s) => s.map((x, j) => (j === i ? 0 : x))); setSpot((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
+            onSwap={(i) => { setSel(i); setTraded((t) => ({ ...t, [i]: undefined })); setSwap((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
+            traded={traded} onEasier={(i, to, name) => { setSel(i); setTraded((t) => ({ ...t, [i]: name ? { name, swap: swap[i] } : undefined })); setSwap((s) => s.map((x, j) => (j === i ? to : x))); }}
+            onSpot={(i) => { setSel(i); setTraded((t) => ({ ...t, [i]: undefined })); setSwap((s) => s.map((x, j) => (j === i ? 0 : x))); setSpot((s) => s.map((x, j) => (j === i ? x + 1 : x))); }}
             onSend={() => act("send", { spot, swap, seen: matches?.picks.map((p) => p.destSlug) }, "group")} />
         : <Sent trip={trip} sel={sel} setSel={setSel} onReopen={() => setConfirm({ title: "Start over with new trips?", text: "This clears every vote. Everyone's dates, cities and budgets stay.", yes: "Clear votes and start over", run: () => act("reopen", {}, "trips") })} />)}
       {tab === "group" && trip && <Group trip={trip} captainKey={key} busy={busy} onTrips={() => open("trips")}
@@ -334,8 +337,8 @@ export default function Planner({ slug }: { slug?: string }) {
   </>);
 }
 
-function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSpot, onSend, onSetup }: {
-  trip: CaptainTrip; deal: boolean; m: Matches | null; stuck: boolean; onAgain: () => void; sel: number; setSel: (i: number) => void; busy: boolean; onSwap: (i: number) => void; onSpot: (i: number) => void; onSend: () => void; onSetup: () => void;
+function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, traded, onSwap, onEasier, onSpot, onSend, onSetup }: {
+  trip: CaptainTrip; deal: boolean; m: Matches | null; stuck: boolean; onAgain: () => void; sel: number; setSel: (i: number) => void; busy: boolean; onSwap: (i: number) => void; traded: Record<number, { name: string; swap: number } | undefined>; onEasier: (i: number, swap: number, name?: string) => void; onSpot: (i: number) => void; onSend: () => void; onSetup: () => void;
 }) {
   if (!m) return stuck
     ? <><h1>That didn&apos;t load</h1><p className={css.lead}>Your answers are saved.</p><button type="button" className={css.btn} style={{ marginTop: 20 }} onClick={onAgain}>Try again</button></>
@@ -355,7 +358,7 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSp
       {said && <HeadsUp>{said}</HeadsUp>}
       <div className={css.opts} data-n={m.picks.length}>
         {m.picks.map((x, j) => (
-          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai ?? x.plain} writing={m.ai && !x.ai} said={said} dates={trip.windows} fun={x.fun} on={j === i} index={j} deal={deal} onPick={() => setSel(j)}
+          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai ?? x.plain} writing={m.ai && !x.ai} said={said} dates={trip.windows} fun={x.fun} on={j === i} index={j} deal={deal} onPick={() => setSel(j)} easier={{ at: x.easier, go: (to, from) => onEasier(j, to, from), undo: traded[j] && { name: traded[j]!.name, go: () => onEasier(j, traded[j]!.swap) } }}
             why={reasons(x, crew, { longest: x.longestHours, inSeason: x.inSeason, limit }, roundsOf(trip))}>
             <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
             <button type="button" className={css.link} disabled={x.variants < 2} onClick={() => onSwap(j)}>Swap courses</button>

@@ -13,6 +13,8 @@ export type TripCourse = {
   guest: boolean;
   /** 1-5, how far people fly for it. Used where there's no national rank. */
   stars?: number;
+  /** Worth the trip but plays tough, for a group with newer golfers. `easier` is one nearby to play instead. */
+  tough?: { easier: { id: string; name: string; fee: number; /** We have the numbers to say it's easier. */ sure: boolean } | null };
   /** The course's own website. Added on the way out, never saved with a trip. */ site?: string;
   /** The course's own site. Set for courses that aren't in our course pages yet. */
   url?: string;
@@ -78,6 +80,8 @@ export type TripPick = {
   fun: FunItem[];
   longestHours: number; needsResortStay: boolean; inSeason: boolean;
   variants: number;
+  /** Tough course id to the swap that puts the easier one in. */
+  easier: Record<string, number>;
 };
 
 // ── The day by day ──────────────────────────────────────────────────────────

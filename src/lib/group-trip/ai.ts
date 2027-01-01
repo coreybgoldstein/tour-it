@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "crypto";
 import Anthropic from "@anthropic-ai/sdk";
+import { isMarquee, playsTough, wantsEasier } from "./difficulty";
 import { candidateFit, knowBefore, milesBetween, noteKey, shortlist, type Candidate, type MatchInput } from "./engine";
 import { funFor, sayOdds } from "./fun";
 import { airportsOf, place } from "./places";
@@ -38,6 +39,7 @@ How to choose:
 - Read all of the captain's answers, especially anything typed in their own words. Weigh deal breakers and health or access needs first. If something they wrote points to a particular place or course, and it's in the data, it should almost always be one of the four.
 - Someone with a bad knee, or who needs a cart, should not be sent to a walking-only course. If you aren't sure whether a course is walking-only, say to check it in heads_up.
 - Always pick exactly four trip ids, from four different destinations, unless there are only three destinations. Then pick one from each. Give the group a real choice, not four versions of one trip.
+- A bucket list course is worth it however good the group is. Never skip or mark down a trip because its big-name course is hard. The card already says it plays tough and offers an easier course, so don't use heads_up for that. A course that "plays tough" and isn't a bucket list one is different: for newer golfers, pick a line-up without it when you can.
 - "close_to" lists destinations within about an hour. Only pick two that are close to each other when something they told us points to both.
 - If they name two places and one trip covers both, put that trip first.
 - If they asked for a game, a show or something to do, lean toward trips whose off_the_course has it, and say so in "why". A percent there is the chance of a home game while they're in town, so prefer the likelier one.
@@ -73,6 +75,7 @@ export type AiInput = Omit<MatchInput, "golfers"> & { golfers: (EngineGolfer & {
 function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
   const target = typeof input.answers.target === "number" ? input.answers.target : 0;
   const rounds = typeof input.answers.rounds === "number" ? input.answers.rounds : 3;
+  const newer = wantsEasier(input.answers);
   const answers = QUESTIONS.flatMap((q) => {
     if (!("key" in q)) return [];
     const v = input.answers[q.key];
@@ -100,7 +103,7 @@ function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
             off_the_course: funFor(d.slug, c.w?.start ?? "", c.w?.end ?? "").map((x) => x.text + (x.odds ? ` (${sayOdds(x.odds)} chance of a home game on these dates${x.shaky ? ", but MLB is in a lockout and the season isn't certain" : ""})` : x.checkDates ? " (usual season, schedule not checked)" : "")).join("; ") || undefined,
             replays: rounds > c.courses.length ? `${rounds} rounds on ${c.courses.length} courses, so some get played twice` : undefined,
             id: `t${list.indexOf(c) + 1}`, dates: c.w ? `${c.w.start} to ${c.w.end}` : "open", in_best_season: c.w ? c.inSeason : undefined,
-            courses: c.courses.map((x) => `${x.name}${x.rank ? ` (national rank ${x.rank})` : x.stars === 5 ? " (people fly in for this one)" : ""}, about ${x.fee}${x.rough ? " (rough guess at the price)" : ""}${x.guest ? ", must stay at resort" : ""}`),
+            courses: c.courses.map((x) => `${x.name}${x.rank ? ` (national rank ${x.rank})` : x.stars === 5 ? " (people fly in for this one)" : ""}, about ${x.fee}${x.rough ? " (rough guess at the price)" : ""}${x.guest ? ", must stay at resort" : ""}${newer && playsTough(x) ? (isMarquee(x) ? ", bucket list course that plays tough" : ", plays tough") : ""}`),
             // Golf, lodging, food and drinks, and travel.
             all_in_per_person: Math.round(c.avg / 25) * 25,
             over_target_by: target && c.avg > target * 1.03 ? Math.round((c.avg - target) / 25) * 25 : undefined,

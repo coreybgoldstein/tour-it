@@ -61,7 +61,7 @@ export const STEPS: Step[] = [
   { title: "Crew", headline: "Who's in?", photo: HERO.paynes, screens: [[
     { kind: "crew" },
     { kind: "chips", key: "type", label: "What's the occasion?", options: ["Buddies trip", "Annual trip", "Bachelor party", "Bachelorette party", "Birthday", "Couples", "Family", "Work group"], multi: true },
-    { kind: "chips", key: "level", label: "How good is the group?", options: ["Single digits", "Mid handicaps", "High handicaps", "New to golf"], multi: true, hint: "Tap everyone who's coming. It helps us skip courses that beat you up." },
+    { kind: "chips", key: "level", label: "How good is the group?", options: ["Single digits", "Mid handicaps", "High handicaps", "New to golf"], multi: true, hint: "Tap everyone who's coming. We'll point out the big courses that play tough and offer an easier one." },
     { kind: "chips", key: "non", label: "Anyone coming who doesn't golf?", options: ["One or two", "Half the group"], more: true },
   ]] },
   { title: "Dates", headline: "When are we going?", photo: HERO.rams, screens: [[

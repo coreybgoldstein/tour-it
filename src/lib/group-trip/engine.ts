@@ -1,5 +1,6 @@
 import { AIRPORTS } from "./airports";
 import { DESTINATIONS } from "./allDestinations";
+import { easierThan, isMarquee, playsTough, wantsEasier } from "./difficulty";
 import { near25, nightsBetween, usd } from "./format";
 import { funFor, wantedFun, type FunKind } from "./fun";
 import { place } from "./places";
@@ -346,15 +347,41 @@ export function plainNote(c: Candidate, input: MatchInput): AiNote {
 /** Same place, dates and courses. */
 export const noteKey = (c: Candidate) => [c.d.slug, c.w?.id ?? "", key(c.courses)].join("|");
 
-function toPick(c: Candidate, label: string, input: MatchInput, variants: number, ai: AiNote | null): TripPick {
-  const golfers = input.golfers;
+/**
+ * Big courses stay in, however good the group is. This marks the ones that play
+ * tough and finds the same trip with something easier in that one's place.
+ */
+export function toughOnes(c: Candidate, options: Candidate[], a: Answers) {
+  const out = new Map<string, { easier: TripCourse | null; sure: boolean; at: number }>();
+  if (!wantsEasier(a)) return out;
+  const mine = new Set(c.courses.map((x) => x.id));
+  for (const hard of c.courses.filter((x) => isMarquee(x) && playsTough(x))) {
+    const far = (x: TripCourse) => miles(hard.lat, hard.lng, x.lat, x.lng);
+    const subs = options.flatMap((o, at) => {
+      const fresh = o.courses.filter((x) => !mine.has(x.id));
+      return o.w?.id === c.w?.id && fresh.length === 1 && !o.courses.some((x) => x.id === hard.id) && far(fresh[0]) <= 30 ? [{ x: fresh[0], at }] : [];
+    });
+    // Easier shouldn't mean pricier, so those go last.
+    const near = (xs: typeof subs) => xs.sort((p, q) => +(p.x.fee > hard.fee) - +(q.x.fee > hard.fee) || far(p.x) - far(q.x) || p.x.fee - q.x.fee)[0];
+    const rated = near(subs.filter((s) => easierThan(s.x, hard)));
+    // No numbers to go on, mostly abroad. Offer one that isn't a big name or a known monster, and don't claim it's easy.
+    const other = rated ?? near(subs.filter((s) => !isMarquee(s.x) && !playsTough(s.x)));
+    out.set(hard.id, { easier: other?.x ?? null, sure: !!rated, at: other?.at ?? -1 });
+  }
+  return out;
+}
+
+function toPick(c: Candidate, label: string, input: MatchInput, options: Candidate[], ai: AiNote | null): TripPick {
+  const golfers = input.golfers, variants = options.length, tough = toughOnes(c, options, input.answers);
   return {
     label, ai: ai && { why: ai.why, headsUp: ai.headsUp }, plain: plainNote(c, input),
     destSlug: c.d.slug, destName: c.d.name, area: c.d.area, stay: c.d.stay,
     destAirport: c.d.airport, airportMin: c.d.airportMin,
     windowId: c.w?.id ?? null, start: c.w?.start ?? "", end: c.w?.end ?? "", nights: c.nights,
     // Save the best-ranked course for last.
-    courses: [...c.courses].sort((x, y) => (y.rank ?? 999) - (x.rank ?? 999) || (x.stars ?? 0) - (y.stars ?? 0)),
+    courses: [...c.courses].sort((x, y) => (y.rank ?? 999) - (x.rank ?? 999) || (x.stars ?? 0) - (y.stars ?? 0))
+      .map((x) => { const t = tough.get(x.id); return t ? { ...x, tough: { easier: t.easier && { id: t.easier.id, name: t.easier.name, fee: t.easier.fee, sure: t.sure } } } : x; }),
+    easier: Object.fromEntries([...tough].filter(([, t]) => t.at >= 0).map(([id, t]) => [id, t.at])),
     baseCost: Math.round(c.base), avgCost: Math.round(c.avg), costs: costLines(c, num(input.answers, "rounds") ?? 3, input.answers),
     legs: golfers.map((g, i) => ({ golferId: g.id, ...c.legs[i], total: Math.round(c.base + c.legs[i].cost) })),
     canMakeIt: c.canMake,
@@ -453,7 +480,7 @@ export function matchTrips(input: MatchInput, spot: number[] = [], swap: number[
     const c = uniq[(swap[i] ?? 0) % uniq.length];
     chosen[i] = c;
     // Once he swaps something, the first write-up no longer describes the trip.
-    return [toPick(c, name, input, uniq.length, lead && c === lead ? ai : notes[noteKey(c)] ?? null)];
+    return [toPick(c, name, input, uniq, lead && c === lead ? ai : notes[noteKey(c)] ?? null)];
   });
   return {
     picks, chosen: chosen.filter((c): c is Candidate => !!c), compared, destinations: byDest.length,

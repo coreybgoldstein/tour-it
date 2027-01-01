@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, ChevronDown, ExternalLink, Plane } from "lucide-react";
+import { AlertTriangle, ChevronDown, ExternalLink, Flag, Plane } from "lucide-react";
 import { about, likely, near25, nightsBetween, usd, whenText } from "@/lib/group-trip/format";
 import { sayOdds, type FunItem } from "@/lib/group-trip/fun";
 import { tripPhoto } from "@/lib/group-trip/photos";
@@ -15,6 +15,16 @@ import { Pic } from "./Reveal";
 import TripMap from "./TripMap";
 import { RouteMap } from "./ui";
 import css from "./groupTrip.module.css";
+
+/** Worth playing, hard to play. Says so, and names something easier. */
+function Tough({ c, onEasier }: { c: TripCourse; onEasier?: () => void }) {
+  if (!c.tough) return null;
+  const e = c.tough.easier;
+  return (
+    <p className={css.tough}><Flag size={16} strokeWidth={2.4} aria-hidden="true" /><span><b>Bucket list course, but it plays tough.</b>{e && <> {e.sure ? <>{e.name} is easier, in the same area, and {about(e.fee)}.</> : <>{e.name} is a lower-key option in the same area, {about(e.fee)}.</>}</>}
+      {e && onEasier && <button type="button" className={css.link} onClick={onEasier}>Play {e.name} instead</button>}</span></p>
+  );
+}
 
 /** A course, linked to its own website. Ours goes to the Tour It page first, with the site next to it. */
 export function CourseName({ c }: { c: TripCourse }) {
@@ -30,7 +40,7 @@ export function CourseName({ c }: { c: TripCourse }) {
 export function Rounds({ courses }: { courses: TripCourse[] }) {
   return (
     <><ul className={css.rounds}>
-      {courses.map((c) => <li key={c.id}><CourseName c={c} /><span>{c.rough && <small>Rough guess</small>}{about(c.fee)}</span></li>)}
+      {courses.map((c) => <li key={c.id}><CourseName c={c} /><span>{c.rough && <small>Rough guess</small>}{about(c.fee)}</span><Tough c={c} /></li>)}
     </ul>
     {courses.some((c) => c.rough) && <p className={css.roughNote}>Rough guess means we don&apos;t have a solid price yet, so we went by similar courses nearby.</p>}</>
   );
@@ -98,8 +108,8 @@ const without = (note: string, said: string | null) => { const up = lines(said ?
 export const HeadsUp = ({ children }: { children: ReactNode }) => <p className={css.heads}><AlertTriangle size={17} strokeWidth={2.4} aria-hidden="true" /><span>{children}</span></p>;
 
 /** Every card has the same rows in the same order, so four of them line up and read across. */
-export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, writing, said, dates = [], fun, on, index = 0, deal, onPick, children }: {
-  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; writing?: boolean; /** Already said above the cards. */ said?: string | null; /** Dates still on the table. */ dates?: { start: string; end: string }[]; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; children?: ReactNode;
+export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, writing, said, dates = [], fun, on, index = 0, deal, onPick, easier, children }: {
+  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; writing?: boolean; /** Already said above the cards. */ said?: string | null; /** Dates still on the table. */ dates?: { start: string; end: string }[]; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; /** Lets the captain trade a tough course for the easier one. */ easier?: { at: Record<string, number>; go: (swap: number, from: string) => void; /** Puts the big one back. */ undo?: { name: string; go: () => void } }; children?: ReactNode;
 }) {
   const many = rounds > courses.length;
   // The passport line is already above the cards, so only say what's extra here. The full version is under Getting there.
@@ -116,8 +126,9 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
       <TripTags slug={slug} max={3} />
       <div className={css.pitch} aria-live="polite">{writing ? <><p className={css.mut}>Checking this one against your answers</p><i className={css.wait} /><i className={css.wait} /></> : ai && <><p>{ai.why}</p>{watch && <HeadsUp>{watch}</HeadsUp>}</>}</div>
       <ul className={css.cardRounds}>
-        {courses.map((c) => <li key={c.id}><CourseName c={c} /><b>{about(c.fee)}{c.rough && <i title="Rough guess">*</i>}</b></li>)}
+        {courses.map((c) => <li key={c.id}><CourseName c={c} /><b>{about(c.fee)}{c.rough && <i title="Rough guess">*</i>}</b><Tough c={c} onEasier={easier && c.id in easier.at ? () => easier.go(easier.at[c.id], c.name) : undefined} /></li>)}
       </ul>
+      {easier?.undo && <div className={css.undo}><button type="button" className={css.link} onClick={easier.undo.go}>Put {easier.undo.name} back</button></div>}
       <details className={css.extra}><summary>More about this trip<ChevronDown size={18} className={css.chev} aria-hidden="true" /></summary>
         <FunList items={fun} />
         <ul className={css.why}>{why.map((t) => <li key={t}>{t}</li>)}</ul>
