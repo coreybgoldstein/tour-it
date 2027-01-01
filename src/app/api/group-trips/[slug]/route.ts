@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   ApiError, accountKey, asEngine, body, cleanWindows, isCaptain, MAX_DATES, signedIn, captainKey, captainTrip, captainView, cleanSetup, db, handle, keyMatches, limit,
-  loadBallot, loadGolfers, loadTrip, now, ok, setCaptain, type TripRow,
+  hash, loadBallot, loadGolfers, loadTrip, newId, newSecret, newSlug, now, ok, setCaptain, type TripRow,
 } from "@/lib/group-trip/server";
 import { matchTrips, onDates } from "@/lib/group-trip/engine";
 import { TRIPS } from "@/lib/group-trip/types";
@@ -10,6 +10,7 @@ import { welcomeCaptain, autoTell, captainUpdate, notCaptain } from "@/lib/group
 import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
 import { bookedAct, readBooking } from "@/lib/group-trip/bookedServer";
 import { inboxAct } from "@/lib/group-trip/inbox";
+import { nextYear } from "@/lib/group-trip/playServer";
 import { planAct } from "@/lib/group-trip/planServer";
 import { shiftDay, todayIn, voteClosed } from "@/lib/group-trip/deadline";
 import { day, span } from "@/lib/group-trip/format";
@@ -151,6 +152,14 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       const link = `${req.nextUrl.origin}/plan/${t.slug}#key=${key}`;
       await welcomeCaptain(email, t.slug, link);
       break;
+    }
+    case "again": { // Run it back: a fresh trip with the same people.
+      const key = newSecret(), id = newId(), { name, windows } = nextYear(t), slug = newSlug(name), at = now(), crew = await loadGolfers(t.id);
+      ok(await db().from("GroupTrip").insert({ id, slug, captainKeyHash: hash(key), name, answers: t.answers, windows, updatedAt: at, captainUserId: t.captainUserId, contactEmail: t.contactEmail }));
+      ok(await db().from("GroupTripGolfer").insert(crew.map((g, i) => ({ id: newId(), tripId: id, name: g.name, homeAirport: g.homeAirport, handicap: g.handicap, isCaptain: g.isCaptain, sortOrder: i, updatedAt: at }))));
+      const res = NextResponse.json({ slug });
+      setCaptain(res, slug, key);
+      return res;
     }
     case "extendVote": { // Deadline passed and someone's still out. Give them more days.
       if (t.status !== "VOTING") break;

@@ -4,6 +4,7 @@ import { shiftDay, todayIn } from "@/lib/group-trip/deadline";
 import { clock } from "@/lib/group-trip/booked";
 import { day } from "@/lib/group-trip/format";
 import { SITE } from "@/lib/group-trip/quotes";
+import { tellOwner } from "@/lib/group-trip/mail";
 import { retryInbox } from "@/lib/group-trip/inbox";
 import { autoTell, tellCaptain } from "@/lib/group-trip/updates";
 
@@ -103,6 +104,28 @@ export async function GET(req: NextRequest) {
     const week1 = `One week to go! ${o.destName} starts ${day(o.startDate, { weekday: "long" })}.${tee}`;
     sent += await autoTell(t, { key, subject, text: `${week1} Check the day by day before you pack.`, who: (g) => added.has(g.id) });
     sent += await autoTell(t, { key: `${key}:how`, subject, text: `${week1} Add when you get in, so nobody's left at the airport.`, who: (g) => !added.has(g.id) });
+  }
+  // Home yesterday: settle up, say how it went, and Corey chases the referral fee.
+  const back = ok(await db().from("GroupTripOption").select("id,tripId,destName").eq("endDate", yesterday)) as { id: string; tripId: string; destName: string }[];
+  for (const o of back) {
+    const t = ok(await db().from("GroupTrip").select("id,slug,name,contactEmail").eq("id", o.tripId).eq("status", "LOCKED").eq("pickedOptionId", o.id).maybeSingle()) as Omit<Trip, "voteDeadline"> | null;
+    if (!t) continue;
+    try {
+      const key = `home:${t.id}:${o.id}`;
+      // The key stops a second run on the same day from asking everyone twice.
+      if (ok(await db().from("GroupTripUpdate").select("id").eq("key", key).limit(1))?.length) continue;
+      sent += await autoTell(t, { key, subject: "How was it?", text: `Hope ${o.destName} was a good one. Add any last scores and see who owes who on your trip page.`, who: (g) => !g.isCaptain });
+      const page = `${SITE()}/plan/${t.slug}`;
+      if (await tellCaptain(t, {
+        short: `Welcome home! Settle up and close out ${t.name} here:`, subject: `How was ${o.destName}?`,
+        text: `Welcome home. Two quick things and this trip is in the books.\n\n1. Add any scores you're missing and see who owes who.\n2. Reply and tell me what worked and what didn't. I read every one.\n\n${page}\n\nAlready thinking about the next one? The same page has a button that starts next year's trip with the same crew.\n\nCorey\nTour It`,
+      })) sent++;
+      const q = ok(await db().from("GroupTripQuote").select("brief,offer,partner:TripPartner(name)").eq("tripId", t.id).eq("optionId", o.id).eq("status", "CHOSEN").maybeSingle()) as unknown as { brief: { golfers: number }; offer: { price: number; fee?: number | null } | null; partner: { name: string } } | null;
+      if (q?.offer) {
+        const total = q.offer.price * q.brief.golfers;
+        await tellOwner(`Collect from ${q.partner.name}: ${o.destName}`, `${t.name} got home yesterday. ${q.partner.name} quoted $${q.offer.price.toLocaleString("en-US")} a golfer for ${q.brief.golfers}, so about $${total.toLocaleString("en-US")}.\n\n${q.offer.fee ? `They said their referral fee is ${q.offer.fee}%, so that's about $${Math.round((total * q.offer.fee) / 100).toLocaleString("en-US")}. Time to send the invoice.` : "No referral fee was agreed on this one. Ask them what they pay."}\n\n${SITE()}/admin/quotes`);
+      }
+    } catch (e) { console.error("[group-trip-reminders] home", t.slug, e instanceof Error ? e.message : e); }
   }
   // Forwarded emails we couldn't read at the time.
   await retryInbox().catch((e) => console.error("[group-trip-reminders] retry", e instanceof Error ? e.message : e));

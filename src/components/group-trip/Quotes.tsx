@@ -22,7 +22,7 @@ export default function Quotes({ trip, ballpark, busy, onAsk, onChoose, onSay }:
   if (!q) return (
     <section className={css.quotes}>
       <h2>Want us to find the best price?</h2>
-      <p className={css.lead}>We&apos;ll ask golf travel companies that cover this area to quote your exact trip, then line up every offer next to our ballpark. It&apos;s free, and you don&apos;t have to take any of them.</p>
+      <p className={css.lead}>We&apos;ll ask golf travel companies that cover this area to quote your exact trip, then line up every offer next to our ballpark. It&apos;s free, and you don&apos;t have to take any of them. If you book with one, they may pay Tour It a referral fee. We ask them to keep your price the same either way.</p>
       <div className={css.askBox}>
         <div><label htmlFor="qemail">Your email</label><input id="qemail" type="email" autoComplete="email" className={css.in} placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} /><small>So we can tell you when a price comes in.</small></div>
         <div><label htmlFor="qnote">Anything they should know?</label><input id="qnote" type="text" className={css.in} maxLength={600} placeholder="Example: two of us land late Thursday" value={note} onChange={(e) => setNote(e.target.value)} /><small>Companies will see this.</small></div>

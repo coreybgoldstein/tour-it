@@ -1259,6 +1259,8 @@ model GroupTrip {
   booked  GroupTripBooked[]
   travel  GroupTripTravel[]
   inbox   GroupTripInbox[]
+  scores  GroupTripScore[]
+  money   GroupTripMoney[]
 }
 
 // Something the group was told. CAPTAIN ones show on the trip page.
@@ -1301,6 +1303,7 @@ model GroupTripGolfer {
   votes  GroupTripVote[]
   notes  GroupTripPlanNote[]
   travel GroupTripTravel[]
+  scores GroupTripScore[]
 
   @@index([tripId, sortOrder])
   @@index([phone])
@@ -1369,6 +1372,43 @@ model GroupTripTravel {
   golfer GroupTripGolfer @relation(fields: [golferId], references: [id], onDelete: Cascade)
 
   @@unique([golferId, optionId, way])
+  @@index([tripId, optionId])
+}
+
+/// One golfer's total for one round.
+model GroupTripScore {
+  id        String   @id @default(cuid())
+  tripId    String
+  optionId  String
+  golferId  String
+  round     String // "Course name#1", see roundsFrom in src/lib/group-trip/play.ts
+  gross     Int
+  updatedAt DateTime @default(now()) @updatedAt
+
+  trip   GroupTrip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  golfer GroupTripGolfer @relation(fields: [golferId], references: [id], onDelete: Cascade)
+
+  @@unique([golferId, optionId, round])
+  @@index([tripId, optionId])
+}
+
+/// Deposits, shared costs, bets and paybacks. Only a record: no money moves through Tour It.
+model GroupTripMoney {
+  id        String   @id @default(cuid())
+  tripId    String
+  optionId  String
+  kind      String // DUE | SPENT | GAME | PAID, see src/lib/group-trip/play.ts
+  title     String
+  amount    Int // whole dollars
+  fromIds   String[] // golfer ids
+  toIds     String[]
+  paid      String[] // who has paid a DUE one
+  due       String? // YYYY-MM-DD
+  addedBy   String
+  createdAt DateTime @default(now())
+
+  trip GroupTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
   @@index([tripId, optionId])
 }
 

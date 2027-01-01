@@ -19,6 +19,7 @@ import { GroupBooking } from "./Booking";
 import Travel from "./Travel";
 import { ReachForm, UpdateList, newReach, type ReachDraft } from "./Updates";
 import { RangeCalendar } from "./Calendar";
+import { Play, WrapUp } from "./Play";
 import PlanBoard, { type Weigh } from "./PlanBoard";
 import { CostList, FunList, Rounds, TripHero } from "./Trips";
 import { AirportPick, HandicapInput, PlacePick, Shell, api, message } from "./ui";
@@ -85,10 +86,11 @@ export default function GroupVote({ slug }: { slug: string }) {
       catch (e) { showToast(message(e)); }
       setBusy(false);
     };
-    const days = trip.plan?.days ?? [];
+    const days = trip.plan?.days ?? [], crew = trip.golfers.map((g) => ({ id: g.id, name: g.name, handicap: g.handicap, free: !g.claimed && (trip.isCaptainDevice || g.name !== captain) }));
     return (
       <Shell>
         <TripHero slug={picked.destSlug} courses={picked.courses} title={`${trip.name} is on`} sub={`${picked.destName}, ${span(picked.start, picked.end)}`} />
+        {trip.play && <WrapUp play={trip.play} crew={crew} />}
         <div className={css.lockedGrid}>
           <div>
             {trip.updates.length > 0 && <div className={css.latest}><h2>Latest from {captain}</h2><UpdateList list={trip.updates.slice(0, 3)} from={captain} /></div>}
@@ -108,6 +110,11 @@ export default function GroupVote({ slug }: { slug: string }) {
             {trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain={captain} onWeigh={weigh}>
               {!trip.me && open.length > 0 && <div id="who" className={css.whoAmI}><b>Which one are you?</b><div className={css.chips}>{open.map((g) => <button key={g.id} type="button" aria-pressed={who === g.id} onClick={() => setWho(g.id)}>{g.name}</button>)}</div></div>}
             </PlanBoard>}
+            {trip.play && <Play play={trip.play} crew={crew} me={trip.me?.id ?? null} captain={false} busy={busy} start={picked.start} onPlay={async (op, as) => {
+              setBusy(true);
+              try { accept((await api<{ trip: GroupView }>(`/api/group-trips/${slug}/play`, { method: "POST", body: { ...op, as: as ?? who } })).trip); setBusy(false); return true; }
+              catch (e) { showToast(message(e)); setBusy(false); return false; }
+            }} />}
           </div>
           <aside>
             <h2>What you&apos;d pay</h2>

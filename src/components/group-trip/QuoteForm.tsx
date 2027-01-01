@@ -14,7 +14,7 @@ type Brief = { where: string; area: string; dates: string; nights: number; golfe
 type View = { company: string; brief: Brief; offer: Offer | null; extras: string[]; state: "open" | "quoted" | "passed" | "closed" | "won"; talk: Talk[]; booking: CompanyBooking | null };
 type Kind = CostLine["kind"];
 const COVERS: [Kind, string][] = [["golf", "Golf"], ["stay", "Lodging"], ["food", "Food and drinks"], ["around", "Getting around"]];
-const BLANK = { price: "", includes: ["golf", "stay"] as Kind[], extras: [] as string[], note: "", goodUntil: "", deposit: "", link: "", contact: "" };
+const BLANK = { price: "", includes: ["golf", "stay"] as Kind[], extras: [] as string[], note: "", goodUntil: "", deposit: "", link: "", contact: "", fee: "" };
 const num = (s: string) => parseInt(s.replace(/\D/g, "").slice(0, 6), 10) || null;
 
 /** What a company sees from the link in Rickie's email. No account. */
@@ -30,7 +30,7 @@ export default function QuoteForm({ token }: { token: string }) {
   useEffect(() => {
     api<View>(url).then((r) => {
       setV(r);
-      if (r.offer) setF({ price: usd(r.offer.price), includes: r.offer.includes, extras: r.offer.extras, note: r.offer.note, goodUntil: r.offer.goodUntil ?? "", deposit: r.offer.deposit ? usd(r.offer.deposit) : "", link: r.offer.link ?? "", contact: r.offer.contact });
+      if (r.offer) setF({ price: usd(r.offer.price), includes: r.offer.includes, extras: r.offer.extras, note: r.offer.note, goodUntil: r.offer.goodUntil ?? "", deposit: r.offer.deposit ? usd(r.offer.deposit) : "", link: r.offer.link ?? "", fee: r.offer.fee != null ? String(r.offer.fee) : "", contact: r.offer.contact });
     }).catch((e) => setFail(message(e)));
   }, [url]);
 
@@ -41,7 +41,7 @@ export default function QuoteForm({ token }: { token: string }) {
   const save = async (pass: boolean) => {
     setBusy(true); setErr("");
     try {
-      setV(await api<View>(url, { method: "POST", body: pass ? { pass } : { ...f, price: num(f.price), deposit: num(f.deposit) } }));
+      setV(await api<View>(url, { method: "POST", body: pass ? { pass } : { ...f, price: num(f.price), deposit: num(f.deposit), fee: f.fee.trim() ? parseFloat(f.fee) : null } }));
       setEdit(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) { setErr(message(e)); }
@@ -109,6 +109,7 @@ export default function QuoteForm({ token }: { token: string }) {
             <div><label htmlFor="contact">Who should they ask for?</label><input id="contact" className={css.in} maxLength={120} placeholder="Name, and a phone or email" value={f.contact} onChange={(e) => set({ contact: e.target.value })} /></div>
             <div><label htmlFor="link">Link to the full offer</label><input id="link" type="url" className={css.in} placeholder="https://" value={f.link} onChange={(e) => set({ link: e.target.value })} /></div>
           </div>
+          <div className={css.q}><label className={css.lb} htmlFor="fee">Your referral fee</label><p className={css.hint}>What you pay a travel advisor, as a percent of the booking. Only Tour It sees this, never the group. Please keep their price the same either way.</p><input id="fee" className={css.in} style={{ maxWidth: 140 }} inputMode="decimal" placeholder="10" maxLength={4} value={f.fee} onChange={(e) => set({ fee: e.target.value.replace(/[^\d.]/g, "") })} /></div>
           {err && <p className={css.err} role="alert" style={{ marginBottom: 14 }}>{err}</p>}
           <div className={css.duo}>
             <button type="button" className={css.btn} disabled={busy} onClick={() => save(false)}>{busy ? "Sending" : v.offer ? "Update our quote" : "Send our quote"}</button>

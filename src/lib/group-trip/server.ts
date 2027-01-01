@@ -11,6 +11,7 @@ import { cleanAnswers, upgrade } from "./questions";
 import { captainQuotes } from "./quotes";
 import { bookedView, travelView } from "./bookedServer";
 import { inboxView, tripAddress } from "./inbox";
+import { playView } from "./playServer";
 import { bookingView, planView } from "./planServer";
 import { travel } from "./travel";
 import { voteClosed } from "./deadline";
@@ -207,7 +208,7 @@ async function bookingInfo(o: OptionRow | null): Promise<{ sites: Record<string,
 export async function captainView(t: TripRow): Promise<CaptainTrip> {
   const [golfers, { options, votes }] = await Promise.all([loadGolfers(t.id), loadBallot(t.id)]);
   const o = options.find((x) => x.id === t.pickedOptionId) ?? null, [booked, legs] = await Promise.all([bookedView(t, o, true), travelView(t, o, golfers)]);
-  const voted = new Set(votes.map((v) => v.golferId));
+  const voted = new Set(votes.map((v) => v.golferId)), plan = await planView(t, o, golfers, golfers.find((g) => g.isCaptain)?.id ?? null, booked);
   return {
     slug: t.slug, name: t.name, status: t.status, answers: t.answers, windows: t.windows, onAccount: !!t.captainUserId,
     voteDeadline: t.voteDeadline, pickedOptionId: t.pickedOptionId,
@@ -232,7 +233,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
     quotes: await captainQuotes(t, o),
     bookBy: t.bookBy,
     reach: reachView(golfers.find((g) => g.isCaptain)), canText: textsReady(), updates: await recentUpdates(t.id),
-    plan: await planView(t, o, golfers, golfers.find((g) => g.isCaptain)?.id ?? null, booked), booked, travel: legs, address: tripAddress(t.slug), inbox: await inboxView(t, o?.id ?? null),
+    plan, play: await playView(t, o, plan, null, true), booked, travel: legs, address: tripAddress(t.slug), inbox: await inboxView(t, o?.id ?? null),
   };
 }
 
@@ -241,13 +242,14 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
   const me = meOverride ? golfers.find((g) => g.id === meOverride) ?? null : myGolfer(req, t.slug, golfers);
   const voted = new Set(votes.map((v) => v.golferId));
   const o = options.find((x) => x.id === t.pickedOptionId) ?? null, [booked, legs] = await Promise.all([bookedView(t, o, false), travelView(t, o, golfers)]);
+  const plan = await planView(t, o, golfers, me?.id ?? null, booked);
   return {
     slug: t.slug, name: t.name, status: t.status, voteDeadline: t.voteDeadline,
     windows: dateVotes(t, golfers).map((w) => ({ id: w.id, start: w.start, end: w.end, ...(w.by ? { by: w.by } : {}), yes: w.yes.length })), pickedOptionId: t.pickedOptionId,
     voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
     ...(t.status === "LOCKED" ? await bookingInfo(o) : { sites: {}, town: null }),
     captainName: golfers.find((g) => g.isCaptain)?.name ?? "Your captain",
-    golfers: golfers.map((g) => ({ id: g.id, name: g.name, claimed: !!g.claimHash, voted: voted.has(g.id), mine: g.id === me?.id,
+    golfers: golfers.map((g) => ({ id: g.id, name: g.name, claimed: !!g.claimHash, voted: voted.has(g.id), mine: g.id === me?.id, handicap: t.status === "LOCKED" ? g.handicap : null,
       prefill: g.claimHash ? null : { homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake ?? {} },
     })),
     options: options.map((o) => optionView(o, votes)),
@@ -259,7 +261,7 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
     canText: textsReady(), updates: await recentUpdates(t.id),
     isCaptainDevice: isCaptain(req, t),
     booking: await bookingView(t),
-    plan: await planView(t, o, golfers, me?.id ?? null, booked), booked, travel: legs, address: tripAddress(t.slug),
+    plan, play: await playView(t, o, plan, me?.id ?? null, false), booked, travel: legs, address: tripAddress(t.slug),
   };
 }
 

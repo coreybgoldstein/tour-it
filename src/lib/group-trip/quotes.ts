@@ -99,7 +99,7 @@ export async function captainQuotes(t: TripRow, o: OptionRow | null) {
   const list = rows.map((q): QuoteView => {
     const c = q.offer ? compare(q.offer, o.costs, there) : null;
     return { id: q.id, company: q.partner.name, status: q.status === "DRAFT" || q.status === "SKIPPED" ? "ASKING" : q.status, talk: talk(said.get(q.id), "CAPTAIN", q.status === "CHOSEN"),
-      offer: q.offer && (q.status === "CHOSEN" ? q.offer : { ...q.offer, note: hideContacts(q.offer.note), contact: "" }), allIn: c?.allIn ?? null, missing: c?.missing ?? [] };
+      offer: q.offer && (q.status === "CHOSEN" ? { ...q.offer, fee: undefined } : { ...q.offer, fee: undefined, note: hideContacts(q.offer.note), contact: "" }), allIn: c?.allIn ?? null, missing: c?.missing ?? [] };
   }).sort((x, y) => (x.allIn ?? 1e9) - (y.allIn ?? 1e9));
   return { askedAt: t.quotesAskedAt, email: t.contactEmail ?? "", list };
 }
@@ -153,7 +153,7 @@ export function cleanOffer(b: Record<string, unknown>): Offer {
     try { const u = new URL(b.link.trim()); if (u.protocol === "https:" && u.href.length < 500) link = u.href; } catch {}
     if (!link) throw new ApiError(400, "The link needs to start with https://");
   }
-  return { price, includes, extras: EXTRAS.filter((x) => has(b.extras).includes(x)), note: typeof b.note === "string" ? b.note.trim().slice(0, 900) : "", goodUntil: cleanDate(b.goodUntil), deposit: money(b.deposit, 50_000), link, contact };
+  return { price, includes, extras: EXTRAS.filter((x) => has(b.extras).includes(x)), note: typeof b.note === "string" ? b.note.trim().slice(0, 900) : "", fee: typeof b.fee === "number" && Number.isFinite(b.fee) && b.fee >= 0 && b.fee <= 50 ? b.fee : null, goodUntil: cleanDate(b.goodUntil), deposit: money(b.deposit, 50_000), link, contact };
 }
 
 /** The same quote whether they used the form or Rickie read it from an email. */
@@ -195,7 +195,7 @@ export function draft(q: { brief: Brief; partner: { name: string } }, link = "[t
   const b = q.brief;
   return {
     subject: `${b.golfers} golfers, ${b.where}, ${b.dates}: can you quote it?`,
-    text: `Hi ${q.partner.name} team,\n\nI run Tour It, where golf groups plan and vote on trips. A group of ${b.golfers} just voted on ${b.where} and wants a real price, so I'd love for you to have a shot at it.\n\nDates: ${b.dates}, ${b.end.slice(0, 4)} (${b.nights} nights)\nGolf: ${b.rounds} rounds\nCourses they picked:${b.courses.map((c) => `\n  * ${c}`).join("")}${b.wants.map((w) => `\n${w.label}: ${w.value}`).join("")}${b.note ? `\nFrom the captain: ${b.note}` : ""}\n\nYou can send a price here in a couple of minutes, no account needed:\n${link}\n\n${form ? "Or email me at corey@touritgolf.com" : "Or just reply to this email"} with your price per golfer and what it covers. If you have a question for the group, ask away and I'll get you an answer.\n\nThe captain sees every offer side by side, priced the same way. If you can do better with different courses or rooms, put that in the notes. If it's not a fit, there's a button to pass and I won't chase you.\n\nThanks for taking a look,\nCorey\nTour It, touritgolf.com`,
+    text: `Hi ${q.partner.name} team,\n\nI run Tour It, where golf groups plan and vote on trips. A group of ${b.golfers} just voted on ${b.where} and wants a real price, so I'd love for you to have a shot at it.\n\nDates: ${b.dates}, ${b.end.slice(0, 4)} (${b.nights} nights)\nGolf: ${b.rounds} rounds\nCourses they picked:${b.courses.map((c) => `\n  * ${c}`).join("")}${b.wants.map((w) => `\n${w.label}: ${w.value}`).join("")}${b.note ? `\nFrom the captain: ${b.note}` : ""}\n\nYou can send a price here in a couple of minutes, no account needed:\n${link}\n\n${form ? "Or email me at corey@touritgolf.com" : "Or just reply to this email"} with your price per golfer and what it covers. If you have a question for the group, ask away and I'll get you an answer.\n\nThe captain sees every offer side by side, priced the same way. If you can do better with different courses or rooms, put that in the notes. If it's not a fit, there's a button to pass and I won't chase you.\n\nOne thing on our side: if they book with you, we ask for the referral fee you'd pay a travel advisor. Tell me what yours is, and please keep the group's price the same either way.\n\nThanks for taking a look,\nCorey\nTour It, touritgolf.com`,
   };
 }
 
@@ -265,7 +265,7 @@ export async function adminAct(b: Record<string, unknown>) {
   if (b.action === "tellWinner") {
     if (q.status !== "CHOSEN" || !q.partner.email) throw new ApiError(409, "Nothing to send on that one.");
     notATest(q);
-    await send({ to: q.partner.email, replyCode: q.replyCode, subject: `You got it: ${q.brief.golfers} golfers, ${q.brief.where}`, text: `Hi ${q.partner.name} team,\n\nGood news, the group picked your offer for ${q.brief.where}, ${q.brief.dates}. They're waiting to hear from you.\n\nYou can do two things on your page, no account needed:\n\n  1. Message the captain to set up the deposit. You can send booking links and swap phone numbers there now.\n  2. Add the tee times, hotel and rides as you book them. They go straight to everyone on the trip.\n\n${await companyLink(q)}\n\n${process.env.INBOUND_DOMAIN ? "Or just reply to this email with the confirmation and we'll add it for you. " : ""}I'm staying on this one until they're home, so reply to me if anything comes up.\n\nThanks for coming through for them,\nCorey\nTour It` });
+    await send({ to: q.partner.email, replyCode: q.replyCode, subject: `You got it: ${q.brief.golfers} golfers, ${q.brief.where}`, text: `Hi ${q.partner.name} team,\n\nGood news, the group picked your offer for ${q.brief.where}, ${q.brief.dates}. They're waiting to hear from you.\n\nYou can do two things on your page, no account needed:\n\n  1. Message the captain to set up the deposit. You can send booking links and swap phone numbers there now.\n  2. Add the tee times, hotel and rides as you book them. They go straight to everyone on the trip.\n\n${await companyLink(q)}\n\n${process.env.INBOUND_DOMAIN ? "Or just reply to this email with the confirmation and we'll add it for you. " : ""}I'm staying on this one until they're home, so reply to me if anything comes up.\n\n${q.offer?.fee ? `You told us your referral fee is ${q.offer.fee}%. I'll check in about that after their trip.` : "Before they pay a deposit, can you confirm the referral fee you pay and when it goes out?"}\n\nThanks for coming through for them,\nCorey\nTour It` });
     return;
   }
   if (b.action !== "send" && b.action !== "link") throw new ApiError(400, "Bad request.");

@@ -88,7 +88,7 @@ export default function AdminQuotes() {
                 <p><b>To:</b> {q.partner.email ?? <>no email. Copy the message, then <a href={q.partner.contactUrl ?? undefined} target="_blank" rel="noreferrer">open their form</a>{q.partner.phone ? ` or call ${q.partner.phone}` : ""}.</>}</p>
                 {q.partner.notes && (q.status === "DRAFT" || q.status === "SENT") && <p><b>Good to know:</b> {q.partner.notes}</p>}
                 {q.status === "DRAFT" ? <><p><b>Subject:</b> {q.mail.subject}</p><pre>{q.mail.text}</pre></> : <details className={css.sent}><summary>What we sent them</summary><p><b>Subject:</b> {q.mail.subject}</p><pre>{q.mail.text}</pre></details>}
-                {q.offer && <p><b>Their note:</b> {q.offer.note || "none"} <b>Contact:</b> {q.offer.contact}</p>}
+                {q.offer && <p><b>Their note:</b> {q.offer.note || "none"} <b>Contact:</b> {q.offer.contact} <b>Our fee:</b> {q.offer.fee != null ? `${q.offer.fee}%` : "not agreed yet"}</p>}
                 <div className={css.duo} data-three="true">
                   {(q.status === "DRAFT" || q.status === "SENT") && !q.closed && <>
                     <button type="button" className={css.btn} disabled={!!busy || !q.partner.email} onClick={() => act(q.id, "send", {}, d.live ? `Sent to ${q.partner.name}.` : "Test email sent to you.")}>{q.status === "SENT" ? "Send again" : "Send it"}</button>

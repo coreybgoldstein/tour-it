@@ -283,7 +283,7 @@
 .planSheet{display:grid;gap:14px}.planSheet label{display:grid;gap:6px;font:600 16px var(--t);color:#d3e3d5}.planSheet .in{font:400 17px var(--t);color:var(--ink)}.planSheet .sheetTitle{margin:8px 0 0}.planSheet .btn,.planSheet .ghost{margin-top:0}.three{display:grid;grid-template-columns:1.3fr 1.1fr 1fr;gap:10px}
 .lockedGrid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:46px;align-items:start}.lockedGrid aside{margin-top:44px}
 @media(max-width:900px){.lockedGrid{grid-template-columns:1fr;gap:0}.ways,.flights,.page .booking .bookGrid{grid-template-columns:1fr}}
-@media(max-width:640px){.days>li{grid-template-columns:1fr;gap:12px}.page .days h3{position:static;display:flex;align-items:baseline;gap:10px}.days h3 small{order:2}.three{grid-template-columns:1fr 1fr}.three label:first-child{grid-column:1/-1}.tripHero{margin:-34px -16px 0;border-radius:0}.planItem{padding:14px 12px;gap:12px}}
+@media(max-width:640px){.days>li{grid-template-columns:1fr;gap:12px}.page .days h3{position:static;display:flex;align-items:baseline;gap:10px}.days h3 small{order:2}.three{grid-template-columns:1fr 1fr}.three label:first-child{grid-column:1/-1}.tripHero{margin:-34px -16px 0;border-radius:0}.planItem{padding:14px 12px;gap:12px}}@media(max-width:640px){.page .onlyHere+.tripHero{margin-top:0}}
 .ballotTop .photoCredit{position:relative;z-index:1}.voteShot em{z-index:1}
 
 /* Messages between a captain and a company, and Rickie's desk */

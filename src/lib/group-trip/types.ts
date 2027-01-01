@@ -1,3 +1,4 @@
+import type { PlayView } from "./play";
 import type { FunItem } from "./fun";
 
 export type TripCourse = {
@@ -136,6 +137,7 @@ export type OptionView = {
 
 /** What a company fills in. Same questions for everyone, so offers can be compared. */
 export type Offer = {
+  /** Referral fee they pay Tour It, in percent. Only for Corey: take it out before a captain sees the offer. */ fee?: number | null;
   /** USD per golfer. */
   price: number; includes: CostLine["kind"][]; extras: string[]; note: string; goodUntil: string | null; deposit: number | null; link: string | null; contact: string;
 };
@@ -181,6 +183,7 @@ export type CaptainTrip = {
   plan: PlanView | null;
   /** Real tee times, rooms and rides, and how everyone gets there. Empty until it's locked in. */
   booked: BookedThing[]; travel: TravelLegView[];
+  /** Scores and who owes who. null until it's locked in. */ play: PlayView | null;
   /** Where to forward confirmations. null until email is set up. */ address: string | null; inbox: InboxItem[];
   /** The captain's own sign-up. */
   reach: Reach | null; canText: boolean; updates: TripUpdate[];
@@ -197,7 +200,7 @@ export type GroupView = {
   /** The town most of the locked-in trip's courses are in, for lodging searches. */
   town: string | null;
   golfers: {
-    id: string; name: string; claimed: boolean; voted: boolean; mine: boolean;
+    id: string; name: string; claimed: boolean; voted: boolean; mine: boolean; /** Once it's locked in, so everyone sees the same net scores. */ handicap: number | null;
     /** What the captain filled in, so a golfer can fix it. Gone once the name is claimed. */
     prefill: { homeAirport: string | null; handicap: number | null; canMake: Record<string, boolean> } | null;
   }[];
@@ -210,7 +213,7 @@ export type GroupView = {
   isCaptainDevice: boolean;
   /** Both only once a trip is locked in. */
   booking: BookingView | null; plan: PlanView | null;
-  booked: BookedThing[]; travel: TravelLegView[];
+  booked: BookedThing[]; travel: TravelLegView[]; play: PlayView | null;
   address: string | null;
 };
 
