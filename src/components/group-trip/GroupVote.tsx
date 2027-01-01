@@ -9,11 +9,14 @@ import { funFor } from "@/lib/group-trip/fun";
 import { HERO, tripPhoto } from "@/lib/group-trip/photos";
 import { place } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
+import { landsNextDay } from "@/lib/group-trip/booked";
 import type { GroupView } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
 import { PhotoCredit, Poster } from "./Place";
 import { Pic } from "./Reveal";
+import { BookedList } from "./Booked";
 import { GroupBooking } from "./Booking";
+import Travel from "./Travel";
 import { ReachForm, UpdateList, newReach, type ReachDraft } from "./Updates";
 import PlanBoard, { type Weigh } from "./PlanBoard";
 import { CostList, FunList, Rounds, TripHero } from "./Trips";
@@ -81,6 +84,7 @@ export default function GroupVote({ slug }: { slug: string }) {
       catch (e) { showToast(message(e)); }
       setBusy(false);
     };
+    const days = trip.plan?.days ?? [];
     return (
       <Shell>
         <TripHero slug={picked.destSlug} courses={picked.courses} title={`${trip.name} is on`} sub={`${picked.destName}, ${span(picked.start, picked.end)}`} />
@@ -92,7 +96,14 @@ export default function GroupVote({ slug }: { slug: string }) {
               {!trip.me && <div className={css.chips} role="group" aria-label="Which one are you?">{open.map((g) => <button key={g.id} type="button" aria-pressed={who === g.id} onClick={() => setWho(g.id)}>{g.name}</button>)}</div>}
               <ReachForm id="reach" reach={null} canText={trip.canText} draft={reach} busy={busy} note={`${!trip.me ? "Tap your name. " : ""}Tee time changes, news from ${captain} and a heads-up before you go.`} onDraft={setDraft} onSave={(b) => saveReach(b, who)} />
             </div>}
+            <BookedList booked={trip.booked} where={trip.town ?? picked.destName} />
             <GroupBooking trip={trip} picked={picked} home={f.homeAirport} />
+            <Travel golfers={trip.golfers.map((g) => ({ id: g.id, name: g.name, free: !g.claimed && (trip.isCaptainDevice || g.name !== captain) }))} legs={trip.travel} me={trip.me?.id ?? null} captain={false}
+              days={days} overnight={landsNextDay(trip.plan)} airport={picked.destAirport} busy={busy} onSave={async (b) => {
+                setBusy(true);
+                try { accept((await api<{ trip: GroupView }>(`/api/group-trips/${slug}/travel`, { method: "POST", body: b })).trip); showToast("Saved. Everyone on the trip can see it.", "success"); setBusy(false); return true; }
+                catch (e) { showToast(message(e)); setBusy(false); return false; }
+              }} />
             {trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain={captain} onWeigh={weigh}>
               {!trip.me && open.length > 0 && <div id="who" className={css.whoAmI}><b>Which one are you?</b><div className={css.chips}>{open.map((g) => <button key={g.id} type="button" aria-pressed={who === g.id} onClick={() => setWho(g.id)}>{g.name}</button>)}</div></div>}
             </PlanBoard>}

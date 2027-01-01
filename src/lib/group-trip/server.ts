@@ -8,6 +8,7 @@ import { DESTINATIONS } from "./allDestinations";
 import { budgetFit } from "./engine";
 import { cleanAnswers } from "./questions";
 import { captainQuotes } from "./quotes";
+import { bookedView, travelView } from "./bookedServer";
 import { bookingView, planView } from "./planServer";
 import { travel } from "./travel";
 import { voteClosed } from "./deadline";
@@ -115,6 +116,19 @@ export function myGolfer(req: NextRequest, slug: string, golfers: GolferRow[]) {
   return g && same(k, g.claimHash) ? g : null;
 }
 
+/** Whoever this phone is, or the name they just tapped. `secret` is set when they're new, so the caller can save the cookie. */
+export async function claimGolfer(req: NextRequest, t: TripRow, golfers: GolferRow[], golferId: unknown): Promise<{ id: string; secret: string | null }> {
+  const mine = myGolfer(req, t.slug, golfers);
+  if (mine) return { id: mine.id, secret: null };
+  const g = golfers.find((x) => x.id === golferId);
+  if (!g) throw new ApiError(400, "Tap your name first.");
+  if (g.isCaptain && !isCaptain(req, t)) throw new ApiError(403, `${g.name} is the captain. Captains answer from the device they made the trip on.`);
+  const secret = newSecret();
+  const won = ok(await db().from("GroupTripGolfer").update({ claimHash: hash(secret), updatedAt: now() }).eq("id", g.id).is("claimHash", null).select("id"));
+  if (!won?.length) throw new ApiError(409, `Someone already answered as ${g.name} on another phone. Use that one.`);
+  return { id: g.id, secret };
+}
+
 export async function loadGolfers(tripId: string) {
   return ok(await db().from("GroupTripGolfer").select("*").eq("tripId", tripId).order("sortOrder").order("createdAt")) as GolferRow[];
 }
@@ -166,6 +180,7 @@ async function bookingInfo(o: OptionRow | null): Promise<{ sites: Record<string,
 
 export async function captainView(t: TripRow): Promise<CaptainTrip> {
   const [golfers, { options, votes }] = await Promise.all([loadGolfers(t.id), loadBallot(t.id)]);
+  const o = options.find((x) => x.id === t.pickedOptionId) ?? null, [booked, legs] = await Promise.all([bookedView(t, o, true), travelView(t, o, golfers)]);
   const voted = new Set(votes.map((v) => v.golferId));
   return {
     slug: t.slug, name: t.name, status: t.status, answers: t.answers, windows: t.windows,
@@ -187,11 +202,11 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
     budgetsIn: golfers.filter((g) => g.maxBudget != null).length,
     voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
     email: t.contactEmail,
-    ...(await bookingInfo(options.find((o) => o.id === t.pickedOptionId) ?? null)),
-    quotes: await captainQuotes(t, options.find((o) => o.id === t.pickedOptionId) ?? null),
+    ...(await bookingInfo(o)),
+    quotes: await captainQuotes(t, o),
     bookBy: t.bookBy,
     reach: reachView(golfers.find((g) => g.isCaptain)), canText: textsReady(), updates: await recentUpdates(t.id),
-    plan: await planView(t, options.find((o) => o.id === t.pickedOptionId) ?? null, golfers, golfers.find((g) => g.isCaptain)?.id ?? null),
+    plan: await planView(t, o, golfers, golfers.find((g) => g.isCaptain)?.id ?? null, booked), booked, travel: legs,
   };
 }
 
@@ -199,11 +214,12 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
   const [golfers, { options, votes }] = await Promise.all([loadGolfers(t.id), loadBallot(t.id)]);
   const me = meOverride ? golfers.find((g) => g.id === meOverride) ?? null : myGolfer(req, t.slug, golfers);
   const voted = new Set(votes.map((v) => v.golferId));
+  const o = options.find((x) => x.id === t.pickedOptionId) ?? null, [booked, legs] = await Promise.all([bookedView(t, o, false), travelView(t, o, golfers)]);
   return {
     slug: t.slug, name: t.name, status: t.status, voteDeadline: t.voteDeadline,
     windows: t.windows.filter((w) => w.start && w.end), pickedOptionId: t.pickedOptionId,
     voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
-    ...(t.status === "LOCKED" ? await bookingInfo(options.find((o) => o.id === t.pickedOptionId) ?? null) : { sites: {}, town: null }),
+    ...(t.status === "LOCKED" ? await bookingInfo(o) : { sites: {}, town: null }),
     captainName: golfers.find((g) => g.isCaptain)?.name ?? "Your captain",
     golfers: golfers.map((g) => ({ id: g.id, name: g.name, claimed: !!g.claimHash, voted: voted.has(g.id), mine: g.id === me?.id,
       prefill: g.claimHash ? null : { homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake ?? {} },
@@ -217,7 +233,7 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
     canText: textsReady(), updates: await recentUpdates(t.id),
     isCaptainDevice: isCaptain(req, t),
     booking: await bookingView(t),
-    plan: await planView(t, options.find((o) => o.id === t.pickedOptionId) ?? null, golfers, me?.id ?? null),
+    plan: await planView(t, o, golfers, me?.id ?? null, booked), booked, travel: legs,
   };
 }
 

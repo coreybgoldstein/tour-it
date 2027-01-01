@@ -54,7 +54,7 @@ export function CaptainBooking({ trip, picked, busy, onWay, onAsk, onChoose, onS
   onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onSay: (id: string, text: string) => Promise<boolean>;
 }) {
   const plan = linksFor(picked, trip.golfers.length, trip.golfers.find((g) => g.isCaptain)?.homeAirport, trip.sites, trip.town);
-  const won = trip.quotes?.list.find((x) => x.status === "CHOSEN"), by = won ? "company" : trip.bookBy ?? (trip.quotes ? "company" : null);
+  const won = trip.quotes?.list.find((x) => x.status === "CHOSEN"), set = trip.booked.some((x) => x.kind === "tee"), by = won ? "company" : trip.bookBy ?? (trip.quotes ? "company" : null);
   return (
     <section className={css.booking} aria-labelledby="booking">
       <h2 id="booking">{by ? "Booking it" : "How do you want to book it?"}</h2>
@@ -69,7 +69,7 @@ export function CaptainBooking({ trip, picked, busy, onWay, onAsk, onChoose, onS
       </div>}
       {by === "company" && <Quotes trip={trip} ballpark={picked.avgCost} busy={busy} onAsk={onAsk} onChoose={onChoose} onSay={onSay} />}
       {by === "self" && <><p className={css.lead}>Start with the tee times, since those fill up first. Prices on these sites are live. Ours were ballparks.</p><SelfLinks plan={plan} /></>}
-      {by && <Flights plan={plan}>{by === "company" ? won ? "The quote doesn't cover getting there. Once the company confirms your dates, everyone can buy theirs." : "Quotes don't cover getting there. Hold off on buying until a company confirms your dates." : "Everyone's coming from somewhere different, so each golfer books their own."}</Flights>}
+      {by && <Flights plan={plan}>{by === "company" ? set ? "Your tee times are in, so everyone can go ahead and buy theirs. Add yours below." : won ? "The quote doesn't cover getting there. Once the company confirms your dates, everyone can buy theirs." : "Quotes don't cover getting there. Hold off on buying until a company confirms your dates." : "Everyone's coming from somewhere different, so each golfer books their own."}</Flights>}
     </section>
   );
 }
@@ -89,7 +89,7 @@ export function GroupBooking({ trip, picked, home }: { trip: GroupView; picked: 
           : b.by === "self" ? <p><b>{who} {is} booking the tee times and the place to stay.</b> Check before you reserve anything, so you don&apos;t end up with two.</p>
           : <p><b>{who} {is} deciding how to book the tee times and the place to stay.</b> Nothing for you to book yet.</p>}
       </div>
-      <Flights plan={plan}>{won || b.by === "self" ? `Check with ${trip.isCaptainDevice ? "your group" : trip.captainName} that the dates are set, then buy yours.` : "Take a look at fares now, but wait to buy until the rest is booked."}</Flights>
+      <Flights plan={plan}>{trip.booked.some((x) => x.kind === "tee") ? "The tee times are set, so go ahead and buy yours. Then add it to the trip, so everyone knows when you land." : won || b.by === "self" ? `Check with ${trip.isCaptainDevice ? "your group" : trip.captainName} that the dates are set, then buy yours.` : "Take a look at fares now, but wait to buy until the rest is booked."}</Flights>
       {b.by === "self" && <details className={css.more}><summary>See the places and courses</summary><SelfLinks plan={plan} /></details>}
     </section>
   );

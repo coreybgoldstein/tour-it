@@ -81,10 +81,26 @@ export const PARTS = ["morning", "midday", "afternoon", "evening"] as const;
 export type Part = (typeof PARTS)[number];
 export const PLAN_KINDS = ["golf", "food", "fun", "travel", "free"] as const;
 export type PlanKind = (typeof PLAN_KINDS)[number];
-export type PlanItem = { id: string; day: string; part: Part; kind: PlanKind; title: string; note: string };
+export type PlanItem = {
+  id: string; day: string; part: Part; kind: PlanKind; title: string; note: string;
+  /** Only when it's really booked. Added on the way out, never saved with the plan. */ booked?: { id: string; when: string }; time?: string;
+};
 export type PlanNote = { id: string; name: string; mine: boolean; itemId: string | null; day: string | null; vote: number; text: string | null };
 /** null when the trip has no dates yet. */
 export type PlanView = { days: string[]; items: PlanItem[]; notes: PlanNote[]; /** Still our draft, untouched. */ draft: boolean };
+
+// ── What's booked ──────────────────────────────────────────────────────────
+export const BOOKED_KINDS = ["tee", "stay", "ride"] as const;
+export type BookedKind = (typeof BOOKED_KINDS)[number];
+export type BookedThing = {
+  id: string; kind: BookedKind; day: string; /** HH:MM, local to the trip. */ times: string[]; endDay: string | null; endTime: string | null;
+  title: string; courseId: string | null; address: string | null; phone: string | null; note: string | null;
+  /** Confirmation number. Only ever sent to the captain. */ code: string | null;
+};
+/** How one golfer gets there or back. */
+export type TravelLegView = { golferId: string; name: string; way: "in" | "out"; how: "fly" | "drive"; day: string; time: string | null; flight: string | null; airport: string | null };
+/** What AI found in a confirmation, waiting for the captain to check it. */
+export type Found = { items: Omit<BookedThing, "id">[]; check: string[] };
 
 /** How the captain is booking the golf, the rooms and the rides. */
 export type BookBy = "company" | "self";
@@ -150,6 +166,8 @@ export type CaptainTrip = {
   quotes: { askedAt: string; email: string; list: QuoteView[] } | null;
   bookBy: BookBy | null;
   plan: PlanView | null;
+  /** Real tee times, rooms and rides, and how everyone gets there. Empty until it's locked in. */
+  booked: BookedThing[]; travel: TravelLegView[];
   /** The captain's own sign-up. */
   reach: Reach | null; canText: boolean; updates: TripUpdate[];
 };
@@ -178,4 +196,5 @@ export type GroupView = {
   isCaptainDevice: boolean;
   /** Both only once a trip is locked in. */
   booking: BookingView | null; plan: PlanView | null;
+  booked: BookedThing[]; travel: TravelLegView[];
 };

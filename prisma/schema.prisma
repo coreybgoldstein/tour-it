@@ -1246,6 +1246,7 @@ model GroupTrip {
   quotesAskedAt  DateTime?
   plan           Json? // the day by day, once the captain changes our draft. { optionId, items }
   bookBy         String? // "company" or "self", once the captain picks how to book it
+  bookReads      Int       @default(0) // confirmations AI has read for this trip
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @default(now()) @updatedAt
 
@@ -1255,6 +1256,8 @@ model GroupTrip {
   quotes  GroupTripQuote[]
   notes   GroupTripPlanNote[]
   updates GroupTripUpdate[]
+  booked  GroupTripBooked[]
+  travel  GroupTripTravel[]
 }
 
 // Something the group was told. CAPTAIN ones show on the trip page.
@@ -1293,12 +1296,59 @@ model GroupTripGolfer {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @default(now()) @updatedAt
 
-  trip  GroupTrip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  votes GroupTripVote[]
-  notes GroupTripPlanNote[]
+  trip   GroupTrip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  votes  GroupTripVote[]
+  notes  GroupTripPlanNote[]
+  travel GroupTripTravel[]
 
   @@index([tripId, sortOrder])
   @@index([phone])
+}
+
+/// Something the captain has actually booked. Tied to the option that was locked in, so a new vote starts clean.
+model GroupTripBooked {
+  id        String   @id @default(cuid())
+  tripId    String
+  optionId  String
+  kind      String // tee | stay | ride
+  day       String // YYYY-MM-DD: round, check in or pickup
+  times     String[] // HH:MM local. Every tee time for a round, otherwise one at most
+  endDay    String? // check out
+  endTime   String?
+  title     String
+  courseId  String? // one of the trip's courses
+  address   String?
+  phone     String?
+  note      String?
+  code      String? // CAPTAIN ONLY: confirmation number. The group link has no login.
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  trip GroupTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, optionId])
+}
+
+/// How one golfer gets there and back.
+model GroupTripTravel {
+  id        String   @id @default(cuid())
+  tripId    String
+  optionId  String
+  golferId  String
+  way       String // in | out
+  how       String // fly | drive
+  day       String // YYYY-MM-DD
+  time      String? // HH:MM local: landing or arriving on the way in, leaving on the way out
+  flight    String?
+  airport   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  trip   GroupTrip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  golfer GroupTripGolfer @relation(fields: [golferId], references: [id], onDelete: Cascade)
+
+  @@unique([golferId, optionId, way])
+  @@index([tripId, optionId])
 }
 
 model GroupTripOption {

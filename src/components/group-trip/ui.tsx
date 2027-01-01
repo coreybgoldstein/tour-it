@@ -162,6 +162,31 @@ export function ConfirmSheet({ title, text, yes, onYes, onClose }: { title: stri
   );
 }
 
+/** Bottom sheet around a form. Scrolls inside itself when it's long. */
+export function FormSheet({ title, onSubmit, onClose, children }: { title: string; onSubmit?: () => void; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLFormElement>(null), close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    box.current?.focus(); // not a text box, so the keyboard doesn't cover the sheet
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") close.current(); };
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("keydown", esc); back?.focus?.(); };
+  }, []);
+  return (
+    <>
+      <div className="tourit-sheet-backdrop" onClick={onClose} />
+      <div className="tourit-sheet tourit-sheet--auto" role="dialog" aria-modal="true" aria-label={title}>
+        <form ref={box} tabIndex={-1} className={`${css.sheet} ${css.planSheet} ${fontVars}`} style={{ width: "100%" }} onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }}>
+          <div className="tourit-sheet-grip" style={{ margin: "0 auto" }} />
+          <h2 className={css.sheetTitle}>{title}</h2>
+          {children}
+        </form>
+      </div>
+    </>
+  );
+}
+
 export async function copyText(s: string) {
   try { await navigator.clipboard.writeText(s); return true; } catch { return false; }
 }

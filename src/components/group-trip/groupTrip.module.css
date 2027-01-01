@@ -301,3 +301,20 @@
 @media(max-width:820px){.tellGo{grid-template-columns:1fr}}
 .page .panel>.roughNote{margin:12px 18px 0!important}
 .sendAll{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;background:#fff;border:2px solid var(--flag);border-radius:10px;padding:14px 18px;margin-top:14px}.sendAll p{flex:1 1 300px;max-width:75ch}.sendAll .btn{min-height:52px}
+
+/* What's booked, and who lands when */
+.booked{margin-top:44px}.bookedList{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;align-items:start}.planItem[data-kind=stay]{--c:#7a4a9e}
+.isBooked{display:inline-flex;align-items:center;gap:4px;margin-left:10px;background:var(--g);color:#fff;border-radius:6px;padding:1px 8px 1px 6px;font-weight:700;font-size:14px}
+.planItem[data-booked=true]{box-shadow:inset 0 0 0 2px var(--g),0 3px 12px rgba(13,43,26,.08)}.page .planItem[data-booked=true] small{color:var(--ink);font-weight:700}
+.cardLinks{display:flex;gap:4px 20px;flex-wrap:wrap}.cardLinks a{display:inline-flex;align-items:center;gap:6px;color:var(--g);font-weight:700;min-height:44px}.page .planItem .cardLinks{margin:2px 0 -8px}
+.bookedAdd svg{flex:none}.bookedAdd{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.addFor{flex:0 1 240px}.addFor .in{min-height:48px}.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.flightBox{background:#fff;border-radius:12px;padding:6px 20px 16px;margin-top:18px;box-shadow:0 3px 12px rgba(13,43,26,.08)}.flightDay{padding-top:12px}.flightDay ul{list-style:none;margin:0;padding:0}
+.flightDay li{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;border-top:1px solid var(--line)}.flightDay li>span{display:flex;gap:10px;align-items:center;overflow-wrap:anywhere}.flightDay li>span>svg{flex:none;color:#2f7fb8}
+.page .share{display:flex;gap:10px;background:#fff6d8;border-radius:8px;padding:10px 14px;margin-top:12px}.share svg{flex:none;margin-top:2px;color:var(--warm)}
+.leg{border:0;margin:0;padding:0;display:grid;gap:12px}.leg+.leg{margin-top:12px}.leg legend{font:800 24px/1 var(--d);color:#fff;padding:0 0 12px}
+.twoUp{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}.planSheet{outline:none!important}.planSheet .toggle{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;border-radius:8px;border:2px solid #5f8a69;background:none;color:#fff;font:700 17px var(--t);cursor:pointer}.planSheet .toggle[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--ink)}
+.times{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;font:600 16px var(--t);color:#d3e3d5}.times>span:first-child{width:100%}.times>span:not(:first-child){display:flex;align-items:center}.times .in{width:138px}.planSheet .times button{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:#fff;font:700 16px var(--t);min-height:44px;padding:0 10px;cursor:pointer}
+.sheetErr{display:flex;gap:10px;background:#fdecea;color:#8f1d16;border-radius:8px;padding:12px 14px;margin:0;font:600 16px/1.4 var(--t)}.sheetErr svg{flex:none}.sheet .replyCheck{color:var(--ink);font:400 16px/1.4 var(--t);margin:0}
+.onSheet{display:grid;gap:10px;color:var(--ink);font:400 17px/1.5 var(--t)}.onSheet .planItem p{margin:0}
+@media(max-width:900px){.bookedList{grid-template-columns:1fr}}
+@media(max-width:640px){.flightDay li{grid-template-columns:82px minmax(0,1fr) auto}.bookedAdd .btn,.bookedAdd .ghost,.addFor{flex:1 1 45%}.flightBox{padding:4px 14px 14px}}

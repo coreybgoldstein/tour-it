@@ -1,8 +1,9 @@
 import "server-only";
 import { randomUUID } from "crypto";
+import { withBooked } from "./booked";
 import { draftPlan, planDays, sortPlan } from "./plan";
 import { ApiError, cleanName, db, now, ok, type GolferRow, type OptionRow, type TripRow } from "./server";
-import { PARTS, PLAN_KINDS, type BookingView, type Offer, type PlanItem, type PlanView } from "./types";
+import { PARTS, PLAN_KINDS, type BookedThing, type BookingView, type Offer, type PlanItem, type PlanView } from "./types";
 
 type NoteRow = { id: string; golferId: string; itemId: string | null; day: string | null; vote: number; text: string | null; createdAt: string };
 const MAX_ITEMS = 80, MAX_IDEAS = 12;
@@ -17,12 +18,12 @@ export async function pickedOption(t: TripRow) {
 /** The captain's version, or our draft until they change something. */
 const current = (t: TripRow, o: OptionRow) => (t.plan?.optionId === o.id ? t.plan.items : draftPlan(o, t.answers));
 
-export async function planView(t: TripRow, o: OptionRow | null, golfers: GolferRow[], me: string | null): Promise<PlanView | null> {
+export async function planView(t: TripRow, o: OptionRow | null, golfers: GolferRow[], me: string | null, booked: BookedThing[] = []): Promise<PlanView | null> {
   if (!o || t.status !== "LOCKED") return null;
   const days = planDays(o.startDate, o.endDate);
   if (days.length < 2) return null;
   const rows = ok(await db().from("GroupTripPlanNote").select("id,golferId,itemId,day,vote,text,createdAt").eq("tripId", t.id).eq("optionId", o.id).order("createdAt")) as NoteRow[];
-  const items = sortPlan(current(t, o)), name = new Map(golfers.map((g) => [g.id, g.name]));
+  const items = withBooked(sortPlan(current(t, o)), booked, days), name = new Map(golfers.map((g) => [g.id, g.name]));
   return {
     days, items, draft: t.plan?.optionId !== o.id,
     notes: rows.filter((n) => name.has(n.golferId) && (n.itemId ? items.some((x) => x.id === n.itemId) : days.includes(n.day ?? "")))

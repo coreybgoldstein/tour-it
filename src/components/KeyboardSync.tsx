@@ -78,6 +78,11 @@ export default function KeyboardSync() {
       if (!t) return;
       const tag = t.tagName;
       if (tag !== "INPUT" && tag !== "TEXTAREA" && !t.isContentEditable) return;
+      // Only guess when a keyboard is really about to open. Computers don't
+      // have one, and time pickers, checkboxes and sliders don't raise it.
+      // Without this the sheet jumps up 290px and never comes back down.
+      if (!window.matchMedia("(pointer: coarse)").matches) return;
+      if (t instanceof HTMLInputElement && /^(time|date|datetime-local|month|week|checkbox|radio|range|file|color|button|submit)$/.test(t.type)) return;
       const current = root.style.getPropertyValue("--keyboard-height");
       if (!current || current === "0px") setHeight(290);
     };

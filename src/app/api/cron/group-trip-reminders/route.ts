@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db, ok } from "@/lib/group-trip/server";
 import { shiftDay, todayIn } from "@/lib/group-trip/deadline";
+import { clock } from "@/lib/group-trip/booked";
 import { day } from "@/lib/group-trip/format";
 import { SITE } from "@/lib/group-trip/quotes";
 import { autoTell, tellCaptain } from "@/lib/group-trip/updates";
@@ -90,10 +91,17 @@ export async function GET(req: NextRequest) {
   for (const t of soon) {
     const o = ok(await db().from("GroupTripOption").select("destName,startDate").eq("id", t.pickedOptionId).single()) as { destName: string; startDate: string };
     const last = o.startDate === tomorrow;
-    sent += await autoTell(t, {
-      key: `${last ? "day" : "week"}:${t.id}:${o.startDate}`, subject: last ? `${o.destName} tomorrow` : `One week to ${o.destName}`,
-      text: last ? `${o.destName} tomorrow! The day by day is on your trip page.` : `One week to go! ${o.destName} starts ${day(o.startDate, { weekday: "long" })}. Check the day by day before you pack.`,
-    });
+    const [tees, legs] = await Promise.all([
+      db().from("GroupTripBooked").select("title,day,times").eq("tripId", t.id).eq("optionId", t.pickedOptionId).eq("kind", "tee").order("day").limit(1),
+      db().from("GroupTripTravel").select("golferId").eq("tripId", t.id).eq("optionId", t.pickedOptionId).eq("way", "in"),
+    ]);
+    const first = (ok(tees) as { title: string; day: string; times: string[] }[])[0], added = new Set((ok(legs) as { golferId: string }[]).map((x) => x.golferId));
+    const tee = first?.times?.length ? ` First tee time is ${clock([...first.times].sort()[0])} ${first.day === o.startDate ? "" : `${day(first.day, { weekday: "long" })} `}at ${first.title}.` : "";
+    const key = `${last ? "day" : "week"}:${t.id}:${o.startDate}`, subject = last ? `${o.destName} tomorrow` : `One week to ${o.destName}`;
+    if (last) { sent += await autoTell(t, { key, subject, text: `${o.destName} tomorrow!${tee} Everything's on your trip page.` }); continue; }
+    const week1 = `One week to go! ${o.destName} starts ${day(o.startDate, { weekday: "long" })}.${tee}`;
+    sent += await autoTell(t, { key, subject, text: `${week1} Check the day by day before you pack.`, who: (g) => added.has(g.id) });
+    sent += await autoTell(t, { key: `${key}:how`, subject, text: `${week1} Add when you get in, so nobody's left at the airport.`, who: (g) => !added.has(g.id) });
   }
   return NextResponse.json({ ok: true, today, matched: trips.length + soon.length, sent });
 }

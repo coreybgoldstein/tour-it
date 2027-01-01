@@ -26,6 +26,7 @@ export default function PrivacyPage() {
         <Section title="What we collect">
           <Item label="Account info" value="Your email address and the username and profile details you choose to provide (display name, handicap, home course)." />
           <Item label="Phone number and email for trip updates" value="If you sign up for updates on a group trip, we keep the phone number or email you give us, and when you agreed. Your captain can see that you signed up. Nobody in the group sees your number or email." />
+          <Item label="Bookings and travel plans" value="Tee times, where you're staying, rides and flights added to a group trip show to anyone with the group link. Confirmation numbers only show to your captain. If your captain pastes in a confirmation email, an outside AI service reads it to pull out the details. We take out card numbers first and don't save the email." />
           <Item label="Uploaded content" value="Videos and photos you upload to the platform, including any metadata embedded in those files." />
           <Item label="GPS coordinates" value="When you upload a clip, we may extract GPS coordinates from the video or photo metadata to suggest the correct course and hole. These coordinates are stored with your clip to improve hole suggestions over time." />
           <Item label="Usage data" value="Basic interaction data (likes, comments, saves) to power the feed and course rankings." />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Flag, Lightbulb, MessageCircle, Moon, PartyPopper, Pencil, Plane, Plus, ThumbsDown, ThumbsUp, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { Check, Flag, Lightbulb, MessageCircle, Moon, PartyPopper, Pencil, Plane, Plus, ThumbsDown, ThumbsUp, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { day } from "@/lib/group-trip/format";
 import { PARTS, PLAN_KINDS, type Part, type PlanItem, type PlanKind, type PlanNote, type PlanView } from "@/lib/group-trip/types";
 import { fontVars } from "./fonts";
@@ -64,20 +64,21 @@ function Say({ label, start = "", placeholder, onSend, onClose }: { label: strin
  * The day by day. The captain changes it (`onPlan`). Everyone else gives a
  * thumbs up or down, comments and adds ideas (`onWeigh`).
  */
-export default function PlanBoard({ plan, busy, captain, onPlan, onWeigh, children }: {
-  plan: PlanView; busy: boolean; captain: string; onPlan?: (op: PlanOp) => Promise<boolean>; onWeigh?: (w: Weigh) => void; children?: React.ReactNode;
+export default function PlanBoard({ plan, busy, captain, onPlan, onBooked, onWeigh, children }: {
+  plan: PlanView; busy: boolean; captain: string; onPlan?: (op: PlanOp) => Promise<boolean>; /** Opens a booking, which is changed in its own place. */ onBooked?: (id: string) => void; onWeigh?: (w: Weigh) => void; children?: React.ReactNode;
 }) {
   const [edit, setEdit] = useState<Draft | null>(null);
   const [say, setSay] = useState<string | null>(null);
-  const ideas = plan.notes.filter((n) => !n.itemId);
+  const ideas = plan.notes.filter((n) => !n.itemId), set = plan.items.some((x) => x.booked);
+  const some = set ? "Anything marked booked is set." : "Nothing here is booked yet.";
   return (
     <section className={css.plan} aria-labelledby="plan">
       <div className={`${css.row} ${css.between}`}>
         <h2 id="plan">Day by day</h2>
         {onPlan && !plan.draft && <button type="button" className={css.link} disabled={busy} onClick={() => onPlan({ op: "reset" })}>Go back to our draft</button>}
       </div>
-      <p className={css.hint}>{onPlan ? `${plan.draft ? "Here's a first draft to get you going." : "This is your version."} Change anything you like. The group sees it on the group link, where they can vote on each piece and add ideas. Nothing here is booked.`
-        : `${plan.draft ? "A first draft." : `${captain}'s plan so far.`} Nothing here is booked. Give each piece a thumbs up or down, and add your own ideas. ${captain} makes the final call.`}</p>
+      <p className={css.hint}>{onPlan ? `${plan.draft ? "Here's a first draft to get you going." : "This is your version."} Change anything you like. The group sees it on the group link, where they can vote on each piece and add ideas. ${some}`
+        : `${plan.draft ? "A first draft." : `${captain}'s plan so far.`} ${some} Give ${set ? "the rest" : "each piece"} a thumbs up or down, and add your own ideas. ${captain} makes the final call.`}</p>
       {children}
       <ol className={css.days}>
         {plan.days.map((iso, i) => {
@@ -89,12 +90,12 @@ export default function PlanBoard({ plan, busy, captain, onPlan, onWeigh, childr
                 {items.map((x) => {
                   const [I] = KIND[x.kind], on = plan.notes.filter((n) => n.itemId === x.id), up = on.filter((n) => n.vote > 0), down = on.filter((n) => n.vote < 0), me = on.find((n) => n.mine);
                   return (
-                    <article key={x.id} className={css.planItem} data-kind={x.kind}>
+                    <article key={x.id} className={css.planItem} data-kind={x.kind} data-booked={!!x.booked}>
                       <I size={22} aria-hidden="true" />
                       <div>
-                        <small>{PART[x.part]}</small><b>{x.title}</b>{x.note && <p>{x.note}</p>}
+                        <small>{x.booked?.when || PART[x.part]}{x.booked && <span className={css.isBooked}><Check size={15} strokeWidth={3} aria-hidden="true" />Booked</span>}</small><b>{x.title}</b>{x.note && <p>{x.note}</p>}
                         {on.filter((n) => n.text).map((n) => <p key={n.id} className={css.comment}><b>{n.name}:</b> {n.text}</p>)}
-                        {onWeigh ? (
+                        {onWeigh && !x.booked ? (
                           <div className={css.thumbs}>
                             <button type="button" aria-pressed={me?.vote === 1} aria-label={`Thumbs up for ${x.title}`} disabled={busy} onClick={() => onWeigh({ itemId: x.id, vote: me?.vote === 1 ? 0 : 1 })}><ThumbsUp size={18} aria-hidden="true" />{up.length || ""}</button>
                             <button type="button" aria-pressed={me?.vote === -1} aria-label={`Thumbs down for ${x.title}`} disabled={busy} onClick={() => onWeigh({ itemId: x.id, vote: me?.vote === -1 ? 0 : -1 })}><ThumbsDown size={18} aria-hidden="true" />{down.length || ""}</button>
@@ -103,7 +104,7 @@ export default function PlanBoard({ plan, busy, captain, onPlan, onWeigh, childr
                         ) : (up.length > 0 || down.length > 0) && <p className={css.tally}>{up.length > 0 && <span><ThumbsUp size={17} aria-label="Thumbs up" />{names(up)}</span>}{down.length > 0 && <span data-no="true"><ThumbsDown size={17} aria-label="Thumbs down" />{names(down)}</span>}</p>}
                         {onWeigh && say === x.id && <Say key={x.id} label={`Comment on ${x.title}`} start={me?.text ?? ""} placeholder="What do you think?" onSend={(text) => onWeigh({ itemId: x.id, text })} onClose={() => setSay(null)} />}
                       </div>
-                      {onPlan && <button type="button" className={css.pen} aria-label={`Change ${x.title}`} disabled={busy} onClick={() => setEdit(x)}><Pencil size={18} aria-hidden="true" /></button>}
+                      {onPlan && <button type="button" className={css.pen} aria-label={`Change ${x.title}`} disabled={busy} onClick={() => (x.booked && onBooked ? onBooked(x.booked.id) : setEdit(x))}><Pencil size={18} aria-hidden="true" /></button>}
                     </article>
                   );
                 })}
