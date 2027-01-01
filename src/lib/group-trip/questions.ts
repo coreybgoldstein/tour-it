@@ -91,10 +91,11 @@ export const STEPS: Step[] = [
     [
       { kind: "chips", key: "fun", label: "What else do you want to do?", multi: true, hint: "We look for places that have it, put it on your day by day, and ask golf companies to work it into their quotes.",
         options: ["Great restaurants", "Group dinner", "Nights out", "Breweries and distilleries", "Casino", "Beach", "Spa", "Boat day", "Fishing charter", "Short course", "Hikes and outdoors", "Quiet nights", "Private chef"], only: { "Private chef": { key: "stay", any: ["Split a house"] } } },
+      { kind: "text", key: "food", label: "Any food allergies or diets?", hint: "We pass this to the golf company if you ask for quotes, and remind you when it's time to book dinners. The group doesn't see it. Skip the names.", placeholder: "Example: one dairy allergy, one vegetarian", max: 200 },
       { kind: "chips", key: "event", label: "Catch a game or a show?", options: ["NFL", "College football", "NBA", "College hoops", "MLB", "NHL", "Concert", "Comedy or a show", "PGA Tour event", "Horse racing", "UFC or boxing", "Racing"], multi: true, hint: "We'll favor places that have it during your dates.", more: true },
       { kind: "text", key: "eventWho", label: "Any team or artist in mind?", placeholder: "Example: Eagles game, Zach Bryan", when: { key: "event", any: ["NFL", "College football", "NBA", "College hoops", "MLB", "NHL", "Concert", "Comedy or a show"] }, more: true },
       { kind: "chips", key: "no", label: "Deal breakers", options: ["No red-eyes", "No connecting flights", "No sharing beds", "No walking-only courses", "No splitting the group"], multi: true, more: true },
-      { kind: "text", key: "notes", label: "Anything else we should know?", hint: "Bad knees, allergies, someone who needs a cart, a 60th birthday. Only you see this, and we use it to pick your trips.", placeholder: "Write it like you'd text it", max: 900 },
+      { kind: "text", key: "notes", label: "Anything else we should know?", hint: "Bad knees, someone who needs a cart, a 60th birthday. Only you see this, and we use it to pick your trips.", placeholder: "Write it like you'd text it", max: 900 },
       { kind: "deadline", label: "Vote by", hint: "The group sees this date. You decide when to close the vote.", more: true },
     ],
   ] },
@@ -168,4 +169,11 @@ export function cleanAnswers(raw: unknown): Record<string, string | number | str
     }
   }
   return out;
+}
+
+const FOOD = /allerg|intoleran|celiac|coeliac|gluten|dairy|lactose|vegan|vegetarian|pescatarian|kosher|halal|shellfish|peanut|nut[- ]free/i;
+/** What to tell whoever's cooking. Older trips only have it in the captain's private notes, so check those too. Captain's eyes only until he okays sending it. */
+export function foodNeeds(a: Record<string, unknown>): string {
+  if (typeof a.food === "string" && a.food.trim()) return a.food.trim();
+  return typeof a.notes === "string" ? a.notes.split(/[.;\n]+/).map((s) => s.trim()).filter((s) => FOOD.test(s)).join(". ").slice(0, 200) : "";
 }

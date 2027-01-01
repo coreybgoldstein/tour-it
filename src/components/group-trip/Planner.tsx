@@ -25,7 +25,7 @@ import { ReachForm, TellGroup, newReach, type ReachDraft } from "./Updates";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
 import SetupForm, { newGolfer, type Form, zoneHere } from "./SetupForm";
-import { PLACES } from "@/lib/group-trip/questions";
+import { foodNeeds, PLACES } from "@/lib/group-trip/questions";
 import { FunList, FunNotes, HeadsUp, RoughNote, Rounds, sharedHeadsUp, TripCard, TripDetail, TripHero } from "./Trips";
 import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
@@ -410,7 +410,7 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
 const listNames = (n: string[]) => (n.length < 3 ? n.join(" and ") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
 
 function Group({ trip, captainKey, busy, onLock, onDates, onUnlock, onReset, onTrips, onAsk, onChoose, onEmail, onExtend, onWay, onPlan, onBook, onInbox, onRead, onTravel, onPlay, onBack, onSay, onTell, onReach }: {
-  trip: CaptainTrip; captainKey: string; busy: boolean; onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onLock: (id: string, name: string, w: DateVotes | null) => void; onDates: (w: DateWindow) => void; onUnlock: () => void; onReset: (id: string, name: string) => void; onTrips: () => void;
+  trip: CaptainTrip; captainKey: string; busy: boolean; onAsk: (b: { email: string; note: string; food: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onLock: (id: string, name: string, w: DateVotes | null) => void; onDates: (w: DateWindow) => void; onUnlock: () => void; onReset: (id: string, name: string) => void; onTrips: () => void;
   onEmail: (email: string) => void; onExtend: () => void; onWay: (by: BookBy) => void; onPlan: (op: PlanOp) => Promise<boolean>; onSay: (id: string, text: string) => Promise<boolean>;
   onBook: (op: BookedOp) => Promise<boolean>; onInbox: (op: InboxOp) => Promise<boolean>; onRead: (text: string) => Promise<Found>; onTravel: (b: TravelSave) => Promise<boolean>; onPlay: (op: PlayOp) => Promise<boolean>; /** Same crew, next year. */ onBack: () => void;
   onTell: (text: string) => Promise<boolean>; onReach: (b: ReachDraft | { by: "off" }) => Promise<boolean>;
@@ -505,7 +505,7 @@ function Group({ trip, captainKey, busy, onLock, onDates, onUnlock, onReset, onT
       {picked && !trip.booked.length && !trip.inbox.length && booked}
       {picked && <Travel golfers={trip.golfers.map((g) => ({ id: g.id, name: g.name, free: true }))} legs={trip.travel} me={trip.golfers.find((g) => g.isCaptain)?.id ?? null} captain address={trip.address} days={days} overnight={landsNextDay(trip.plan)} airport={picked.destAirport} busy={busy}
         onSave={onTravel} onAsk={(w) => share(`${trip.name}: when do you get in, ${listNames(w)}? Add it here so we know who can share a ride. No login: ${link}`)} />}
-      {picked && trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain="You" onPlan={onPlan} onBooked={setBooking} />}
+      {picked && trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain="You" food={foodNeeds(trip.answers)} onPlan={onPlan} onBooked={setBooking} />}
       {picked && trip.play && <Play play={trip.play} crew={mates} me={trip.golfers.find((g) => g.isCaptain)?.id ?? null} captain busy={busy} start={picked.start} deposit={won?.offer?.deposit ? { title: `Deposit to ${won.company}`, amount: won.offer.deposit } : null} onPlay={onPlay} />}
       {!picked && trip.options.length > 0 && <TellGroup golfers={trip.golfers} updates={trip.updates} busy={busy} onTell={onTell} onShare={(t) => share(`${trip.name}: ${t} ${link}`)} />}
       <div className={css.split}>

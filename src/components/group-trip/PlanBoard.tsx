@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Flag, Lightbulb, MessageCircle, Moon, PartyPopper, Pencil, Plane, Plus, ThumbsDown, ThumbsUp, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, Flag, Lightbulb, MessageCircle, Moon, PartyPopper, Pencil, Plane, Plus, ThumbsDown, ThumbsUp, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { day } from "@/lib/group-trip/format";
 import { PARTS, PLAN_KINDS, type Part, type PlanItem, type PlanKind, type PlanNote, type PlanView } from "@/lib/group-trip/types";
 import { fontVars } from "./fonts";
@@ -64,8 +64,8 @@ function Say({ label, start = "", placeholder, onSend, onClose }: { label: strin
  * The day by day. The captain changes it (`onPlan`). Everyone else gives a
  * thumbs up or down, comments and adds ideas (`onWeigh`).
  */
-export default function PlanBoard({ plan, busy, captain, onPlan, onBooked, onWeigh, children }: {
-  plan: PlanView; busy: boolean; captain: string; onPlan?: (op: PlanOp) => Promise<boolean>; /** Opens a booking, which is changed in its own place. */ onBooked?: (id: string) => void; onWeigh?: (w: Weigh) => void; children?: React.ReactNode;
+export default function PlanBoard({ plan, busy, captain, food, onPlan, onBooked, onWeigh, children }: {
+  plan: PlanView; busy: boolean; captain: string; /** Allergies and diets. Only ever passed on the captain's own page. */ food?: string; onPlan?: (op: PlanOp) => Promise<boolean>; /** Opens a booking, which is changed in its own place. */ onBooked?: (id: string) => void; onWeigh?: (w: Weigh) => void; children?: React.ReactNode;
 }) {
   const [edit, setEdit] = useState<Draft | null>(null);
   const [say, setSay] = useState<string | null>(null);
@@ -93,7 +93,7 @@ export default function PlanBoard({ plan, busy, captain, onPlan, onBooked, onWei
                     <article key={x.id} className={css.planItem} data-kind={x.kind} data-booked={!!x.booked}>
                       <I size={22} aria-hidden="true" />
                       <div>
-                        <small>{x.booked?.when || PART[x.part]}{x.booked && <span className={css.isBooked}><Check size={15} strokeWidth={3} aria-hidden="true" />Booked</span>}</small><b>{x.title}</b>{x.note && <p>{x.note}</p>}
+                        <small>{x.booked?.when || PART[x.part]}{x.booked && <span className={css.isBooked}><Check size={15} strokeWidth={3} aria-hidden="true" />Booked</span>}</small><b>{x.title}</b>{x.note && <p>{x.note}</p>}{food && x.kind === "food" && <p className={css.foodNeed}><AlertTriangle size={16} strokeWidth={2.4} aria-hidden="true" /><span>When you book, tell them: {food}</span></p>}
                         {on.filter((n) => n.text).map((n) => <p key={n.id} className={css.comment}><b>{n.name}:</b> {n.text}</p>)}
                         {onWeigh && !x.booked ? (
                           <div className={css.thumbs}>

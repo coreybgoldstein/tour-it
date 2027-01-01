@@ -29,6 +29,7 @@ const WRITE = `How to write "why" (one or two sentences, 30 words at most):
 - Don't write any dollar amounts or repeat the course list. Both are already on the card.
 - Don't guess at anyone's budget. You only have a count of how many people a trip works for.
 - Write like a friend who has done this trip and is telling the group about it. Plain, confident, warm. Short words, and round numbers the way people say them ("about 9 hours", never "8.9 hours"). No hype like "world-class", "stunning" or "unforgettable". No em dashes. No exclamation points.
+- Never mention anyone's allergies, diet or health. The whole group reads this.
 - Never name an opponent, a game date or an act that isn't in the data. If you mention a game, say how likely it is in plain words that match the percent, like "likely", "about even" or "a long shot".
 
 "heads_up" is one short sentence about a real drawback or something to check, or null if there isn't one worth saying. Where a schedule isn't checked, say to check it.`;

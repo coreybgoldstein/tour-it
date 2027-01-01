@@ -51,7 +51,7 @@ const WAYS: { by: BookBy; icon: typeof Flag; title: string; text: string; points
 /** The captain picks one way to book, and only sees what goes with it. */
 export function CaptainBooking({ trip, picked, busy, onWay, onAsk, onChoose, onSay }: {
   trip: CaptainTrip; picked: OptionView; busy: boolean; onWay: (by: BookBy) => void;
-  onAsk: (b: { email: string; note: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onSay: (id: string, text: string) => Promise<boolean>;
+  onAsk: (b: { email: string; note: string; food: string; agree: boolean }) => void; onChoose: (q: QuoteView) => void; onSay: (id: string, text: string) => Promise<boolean>;
 }) {
   const plan = linksFor(picked, trip.golfers.length, trip.golfers.find((g) => g.isCaptain)?.homeAirport, trip.sites, trip.town);
   const won = trip.quotes?.list.find((x) => x.status === "CHOSEN"), set = trip.booked.some((x) => x.kind === "tee"), by = won ? "company" : trip.bookBy ?? (trip.quotes ? "company" : null);

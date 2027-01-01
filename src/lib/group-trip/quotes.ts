@@ -46,18 +46,24 @@ export async function partnersFor(state: string, abroad: boolean) {
   return all.filter((p) => p.areas.includes(s) || (!abroad && p.areas.includes("US"))).sort((a, b) => +b.areas.includes(s) - +a.areas.includes(s));
 }
 
+const FOOD_LABEL = "Food allergies and diets";
 /** Everything a company needs to price it, and nothing about who's going. */
 function briefFor(t: TripRow, o: OptionRow, golfers: number): Brief {
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
   const list = (k: string) => (Array.isArray(t.answers[k]) ? (t.answers[k] as string[]).join(", ") : "");
   const wants = [["Lodging", "stay"], ["Rooms", "share"], ["Getting around", "car"], ["Walk or ride", "walk"], ["Tee times", "tee"], ["36 in a day", "double"], ["Skill level", "level"], ["Group type", "type"], ["Would love to work in", "fun"], ["Might want tickets to", "event"], ["Deal breakers", "no"]]
     .map(([label, k]) => ({ label, value: list(k) })).filter((x) => x.value);
+  // Only what the captain typed or okayed for companies, never pulled from his private notes.
+  if (typeof t.answers.food === "string" && t.answers.food) wants.push({ label: FOOD_LABEL, value: t.answers.food });
   return {
     where: o.destName, area: d ? `${d.area}, ${d.abroad?.country ?? d.state.slice(0, 2)}` : o.destName, dates: span(o.startDate, o.endDate), start: o.startDate, end: o.endDate,
     nights: nightsBetween(o.startDate, o.endDate), golfers, rounds: typeof t.answers.rounds === "number" ? t.answers.rounds : 3,
     courses: o.courses.map((c: TripCourse) => c.name), wants, note: t.quoteNote,
   };
 }
+
+/** For the company that won. They may be the ones booking dinners. */
+const foodLine = (b: Brief) => { const f = b.wants.find((w) => w.label === FOOD_LABEL)?.value; return f ? `Food allergies and diets in the group: ${f}. Please tell any restaurant or hotel you book for them.\n\n` : ""; };
 
 /** False once they've locked in again after asking. */
 const stillAsked = (t: TripRow) => !!t.quotesAskedAt && (!t.lockedAt || t.quotesAskedAt >= t.lockedAt);
@@ -69,6 +75,8 @@ export async function askForQuotes(t: TripRow, b: Record<string, unknown>) {
   if (!email) throw new ApiError(400, "Check that email address.");
   if (b.agree !== true) throw new ApiError(400, "Tick the box so we can share the trip details.");
   const note = typeof b.note === "string" ? b.note.replace(/\s+/g, " ").trim().slice(0, 600) || null : null;
+  const answers = { ...t.answers };
+  if (typeof b.food === "string") { const food = b.food.replace(/\s+/g, " ").trim().slice(0, 200); if (food) answers.food = food; else delete answers.food; }
   const o = ok(await db().from("GroupTripOption").select("*").eq("id", t.pickedOptionId).maybeSingle()) as OptionRow | null;
   if (!o) throw new ApiError(404, "We can't find that trip. Refresh and try again.");
   if (!o.startDate) throw new ApiError(409, "Companies need dates to give you a price. Reopen the vote and add some.");
@@ -77,8 +85,8 @@ export async function askForQuotes(t: TripRow, b: Record<string, unknown>) {
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
   const fits = (await partnersFor(d?.state ?? "", !!d?.abroad)).filter((p) => !have.some((h) => h.partnerId === p.id));
 
-  ok(await db().from("GroupTrip").update({ contactEmail: email, quoteNote: note, bookBy: "company", quotesAskedAt: stillAsked(t) ? t.quotesAskedAt : now(), updatedAt: now() }).eq("id", t.id));
-  const brief = briefFor({ ...t, quoteNote: note }, o, count.length);
+  ok(await db().from("GroupTrip").update({ answers, contactEmail: email, quoteNote: note, bookBy: "company", quotesAskedAt: stillAsked(t) ? t.quotesAskedAt : now(), updatedAt: now() }).eq("id", t.id));
+  const brief = briefFor({ ...t, answers, quoteNote: note }, o, count.length);
   if (fits.length) ok(await db().from("GroupTripQuote").insert(fits.map((p) => ({ id: randomUUID(), tripId: t.id, optionId: o.id, partnerId: p.id, brief }))));
   if (!stillAsked(t)) await tellOwner(`Quote request: ${brief.golfers} golfers, ${brief.where}`, `${brief.golfers} golfers want quotes on ${brief.where}, ${brief.dates}.\n\nRickie lined up ${fits.length} ${fits.length === 1 ? "company" : "companies"}. Nothing goes out until you send it:\n${SITE()}/admin/quotes`);
 }
@@ -265,7 +273,7 @@ export async function adminAct(b: Record<string, unknown>) {
   if (b.action === "tellWinner") {
     if (q.status !== "CHOSEN" || !q.partner.email) throw new ApiError(409, "Nothing to send on that one.");
     notATest(q);
-    await send({ to: q.partner.email, replyCode: q.replyCode, subject: `You got it: ${q.brief.golfers} golfers, ${q.brief.where}`, text: `Hi ${q.partner.name} team,\n\nGood news, the group picked your offer for ${q.brief.where}, ${q.brief.dates}. They're waiting to hear from you.\n\nYou can do two things on your page, no account needed:\n\n  1. Message the captain to set up the deposit. You can send booking links and swap phone numbers there now.\n  2. Add the tee times, hotel and rides as you book them. They go straight to everyone on the trip.\n\n${await companyLink(q)}\n\n${process.env.INBOUND_DOMAIN ? "Or just reply to this email with the confirmation and we'll add it for you. " : ""}I'm staying on this one until they're home, so reply to me if anything comes up.\n\n${q.offer?.fee ? `You told us your referral fee is ${q.offer.fee}%. I'll check in about that after their trip.` : "Before they pay a deposit, can you confirm the referral fee you pay and when it goes out?"}\n\nThanks for coming through for them,\nCorey\nTour It` });
+    await send({ to: q.partner.email, replyCode: q.replyCode, subject: `You got it: ${q.brief.golfers} golfers, ${q.brief.where}`, text: `Hi ${q.partner.name} team,\n\nGood news, the group picked your offer for ${q.brief.where}, ${q.brief.dates}. They're waiting to hear from you.\n\nYou can do two things on your page, no account needed:\n\n  1. Message the captain to set up the deposit. You can send booking links and swap phone numbers there now.\n  2. Add the tee times, hotel and rides as you book them. They go straight to everyone on the trip.\n\n${foodLine(q.brief)}${await companyLink(q)}\n\n${process.env.INBOUND_DOMAIN ? "Or just reply to this email with the confirmation and we'll add it for you. " : ""}I'm staying on this one until they're home, so reply to me if anything comes up.\n\n${q.offer?.fee ? `You told us your referral fee is ${q.offer.fee}%. I'll check in about that after their trip.` : "Before they pay a deposit, can you confirm the referral fee you pay and when it goes out?"}\n\nThanks for coming through for them,\nCorey\nTour It` });
     return;
   }
   if (b.action !== "send" && b.action !== "link") throw new ApiError(400, "Bad request.");

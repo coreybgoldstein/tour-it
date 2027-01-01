@@ -363,3 +363,4 @@
 .cardRounds li:has(.tough),.rounds li:has(.tough){flex-wrap:wrap}.cardRounds li:has(.tough) .course,.rounds li:has(.tough) .course{flex:1}
 .page .tough{flex:0 0 100%;display:flex;gap:8px;margin:0 0 2px;font-size:15px;line-height:1.4;color:var(--warm)}.tough svg{flex:none;margin-top:2px}.tough .link{display:block;padding:6px 0;font-size:15px;text-align:left;line-height:1.3}
 .card>.undo{padding:0 16px}
+.page .foodNeed{display:flex;gap:8px;font-size:15px;line-height:1.4;color:var(--warm);margin:4px 0 0}.foodNeed svg{flex:none;margin-top:2px}
