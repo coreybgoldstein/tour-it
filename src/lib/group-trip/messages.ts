@@ -3,7 +3,8 @@ import { randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { send, tellOwner } from "./mail";
 import { SITE, companyLink, fullQuote, isOpen, notATest, saveOffer, savePass, type Full } from "./quotes";
-import { readReply } from "./rickie";
+import { companyMailed } from "./companyBooks";
+import { newest, readReply } from "./rickie";
 import { ApiError, type TripRow } from "./server";
 import type { ReplyRead, Talk } from "./types";
 import { tellCaptain as reachCaptain } from "./updates";
@@ -78,9 +79,11 @@ export async function takeReply(q: Full, raw: string, emailId: string | null) {
   if (emailId && (ok(await db().from("GroupTripMessage").select("id").eq("emailId", emailId)) as unknown[]).length) return; // delivered twice
   const id = await add(q.id, "EMAIL", text, "NEW", { emailId });
   if (!id) return;
+  // After they've won, a reply is often the confirmation itself.
+  const added = await companyMailed(q, newest(text)).catch((e) => { console.error("[group-trips] couldn't add bookings from a reply", e instanceof Error ? e.message : e); return 0; });
   const read = await readReply(text, q.brief);
   ok(await db().from("GroupTripMessage").update({ read }).eq("id", id));
-  if (emailId) await tellOwner(`${q.partner.name} replied about ${q.brief.where}`, `${read.kind === "quote" ? `Rickie read it as a quote${read.said ? `: ${read.said}` : ""}.` : read.kind === "question" ? "Rickie read it as a question for the group." : read.kind === "pass" ? "Rickie read it as a no thanks." : "Rickie isn't sure what this one is."} It's waiting for you to check:\n${SITE()}/admin/quotes\n\nWhat they wrote:\n\n${text.slice(0, 3000)}`);
+  if (emailId) await tellOwner(`${q.partner.name} replied about ${q.brief.where}`, `${added ? `We found ${added} ${added === 1 ? "booking" : "bookings"} in it and put ${added === 1 ? "it" : "them"} on the trip page. ` : ""}${read.kind === "quote" ? `Rickie read it as a quote${read.said ? `: ${read.said}` : ""}.` : read.kind === "question" ? "Rickie read it as a question for the group." : read.kind === "pass" ? "Rickie read it as a no thanks." : "Rickie isn't sure what this one is."} It's waiting for you to check:\n${SITE()}/admin/quotes\n\nWhat they wrote:\n\n${text.slice(0, 3000)}`);
 }
 
 export async function replyByCode(to: string[], from: string, text: string, emailId: string) {

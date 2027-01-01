@@ -9,6 +9,7 @@ import { autoTell, captainUpdate, notCaptain } from "@/lib/group-trip/updates";
 import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
 import { send } from "@/lib/group-trip/mail";
 import { bookedAct, readBooking } from "@/lib/group-trip/bookedServer";
+import { inboxAct } from "@/lib/group-trip/inbox";
 import { planAct } from "@/lib/group-trip/planServer";
 import { shiftDay, todayIn, voteClosed } from "@/lib/group-trip/deadline";
 import { day, span } from "@/lib/group-trip/format";
@@ -143,9 +144,12 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
     case "booked":
       await bookedAct(t, b);
       break;
+    case "inbox":
+      await inboxAct(t, b);
+      break;
     case "readBooking": // Comes back for the captain to check. Nothing is saved yet.
       limit(req, "gt-read", 6);
-      return NextResponse.json({ found: await readBooking(t, b.text) });
+      return NextResponse.json({ found: await readBooking(t, b.text, await loadGolfers(t.id)) });
     case "bookBy":
       if (b.by !== "company" && b.by !== "self") throw new ApiError(400, "Pick one of the two.");
       ok(await db().from("GroupTrip").update({ bookBy: b.by, updatedAt: now() }).eq("id", t.id));

@@ -9,6 +9,7 @@ import { budgetFit } from "./engine";
 import { cleanAnswers } from "./questions";
 import { captainQuotes } from "./quotes";
 import { bookedView, travelView } from "./bookedServer";
+import { inboxView, tripAddress } from "./inbox";
 import { bookingView, planView } from "./planServer";
 import { travel } from "./travel";
 import { voteClosed } from "./deadline";
@@ -206,7 +207,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
     quotes: await captainQuotes(t, o),
     bookBy: t.bookBy,
     reach: reachView(golfers.find((g) => g.isCaptain)), canText: textsReady(), updates: await recentUpdates(t.id),
-    plan: await planView(t, o, golfers, golfers.find((g) => g.isCaptain)?.id ?? null, booked), booked, travel: legs,
+    plan: await planView(t, o, golfers, golfers.find((g) => g.isCaptain)?.id ?? null, booked), booked, travel: legs, address: tripAddress(t.slug), inbox: await inboxView(t, o?.id ?? null),
   };
 }
 
@@ -233,7 +234,7 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
     canText: textsReady(), updates: await recentUpdates(t.id),
     isCaptainDevice: isCaptain(req, t),
     booking: await bookingView(t),
-    plan: await planView(t, o, golfers, me?.id ?? null, booked), booked, travel: legs,
+    plan: await planView(t, o, golfers, me?.id ?? null, booked), booked, travel: legs, address: tripAddress(t.slug),
   };
 }
 

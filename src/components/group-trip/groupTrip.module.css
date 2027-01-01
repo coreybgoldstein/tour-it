@@ -318,3 +318,7 @@
 .onSheet{display:grid;gap:10px;color:var(--ink);font:400 17px/1.5 var(--t)}.onSheet .planItem p{margin:0}
 @media(max-width:900px){.bookedList{grid-template-columns:1fr}}
 @media(max-width:640px){.flightDay li{grid-template-columns:82px minmax(0,1fr) auto}.bookedAdd .btn,.bookedAdd .ghost,.addFor{flex:1 1 45%}.flightBox{padding:4px 14px 14px}}
+.address,.inbox{display:flex;gap:14px;align-items:flex-start;border-radius:12px;padding:16px 18px;margin-top:18px}.address{background:#e4f0f7}.address>svg{flex:none;color:#2f7fb8;margin-top:2px}.address>div{flex:1}
+.address button{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin-top:10px;min-height:48px;background:#fff;border:2px solid #b4c9b6;border-radius:8px;padding:8px 14px;font-weight:700;text-align:left}.address button span{overflow-wrap:anywhere}.address button svg{flex:none;color:var(--g)}.address button:hover{border-color:var(--g)}
+.inbox{background:#fff6d8;border:2px solid var(--flag);align-items:center;flex-wrap:wrap}.inbox>svg{flex:none;color:var(--warm)}.inbox>p{flex:1 1 260px}.inbox>span{display:flex;gap:12px;align-items:center}
+.onSheet .in{margin-bottom:8px;font-size:16px}

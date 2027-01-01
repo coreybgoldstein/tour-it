@@ -44,6 +44,13 @@ async function reach(g: Pick<GolferRow, "id" | "reachBy" | "phone" | "email">, t
   }
 }
 
+/** True the first time only. For heads-ups that shouldn't repeat. */
+export async function once(tripId: string, key: string) {
+  const { error } = await db().from("GroupTripUpdate").insert({ id: randomUUID(), tripId, kind: "AUTO", text: "", key });
+  if (error && error.code !== "23505") throw new Error(error.message);
+  return !error;
+}
+
 /** To everyone who signed up. The same `key` never goes out twice. */
 export async function tellGroup(t: TripBits, u: { kind: "CAPTAIN" | "AUTO"; text: string; key?: string; subject: string; who?: (g: GolferRow) => boolean }) {
   const id = randomUUID();

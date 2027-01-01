@@ -95,12 +95,20 @@ export type BookedKind = (typeof BOOKED_KINDS)[number];
 export type BookedThing = {
   id: string; kind: BookedKind; day: string; /** HH:MM, local to the trip. */ times: string[]; endDay: string | null; endTime: string | null;
   title: string; courseId: string | null; address: string | null; phone: string | null; note: string | null;
-  /** Confirmation number. Only ever sent to the captain. */ code: string | null;
+  /** Confirmation number. Only ever sent to the captain, or the company that added it. */ code: string | null;
+  /** The company that added it, for the captain's page. */ from?: string | null;
 };
 /** How one golfer gets there or back. */
 export type TravelLegView = { golferId: string; name: string; way: "in" | "out"; how: "fly" | "drive"; day: string; time: string | null; flight: string | null; airport: string | null };
 /** What AI found in a confirmation, waiting for the captain to check it. */
-export type Found = { items: Omit<BookedThing, "id">[]; check: string[] };
+export type FoundLeg = { day: string; time: string | null; flight: string | null; airport: string | null };
+/** One person's flights from an email. `golferId` is null when we can't tell who it's for. */
+export type FoundTrip = { golferId: string | null; who: string; in: FoundLeg | null; out: FoundLeg | null };
+export type Found = { items: Omit<BookedThing, "id">[]; people: FoundTrip[]; check: string[] };
+/** A forwarded email the captain needs to look at. `found` is null while we still can't read it. */
+export type InboxItem = { id: string; from: string; found: Found | null };
+/** What the winning company works with on its private page. */
+export type CompanyBooking = { days: string[]; courses: TripCourse[]; rounds: number; where: string; booked: BookedThing[] };
 
 /** How the captain is booking the golf, the rooms and the rides. */
 export type BookBy = "company" | "self";
@@ -168,6 +176,7 @@ export type CaptainTrip = {
   plan: PlanView | null;
   /** Real tee times, rooms and rides, and how everyone gets there. Empty until it's locked in. */
   booked: BookedThing[]; travel: TravelLegView[];
+  /** Where to forward confirmations. null until email is set up. */ address: string | null; inbox: InboxItem[];
   /** The captain's own sign-up. */
   reach: Reach | null; canText: boolean; updates: TripUpdate[];
 };
@@ -197,4 +206,5 @@ export type GroupView = {
   /** Both only once a trip is locked in. */
   booking: BookingView | null; plan: PlanView | null;
   booked: BookedThing[]; travel: TravelLegView[];
+  address: string | null;
 };

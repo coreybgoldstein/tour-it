@@ -5,6 +5,7 @@ import { Car, CarFront, Megaphone, Pencil, Plane, Plus } from "lucide-react";
 import { clock, mins, rides } from "@/lib/group-trip/booked";
 import { addDays, day } from "@/lib/group-trip/format";
 import type { TravelLegView } from "@/lib/group-trip/types";
+import { TripAddress } from "./Booked";
 import { FormSheet } from "./ui";
 import css from "./groupTrip.module.css";
 
@@ -38,8 +39,8 @@ function LegFields({ way, leg, days, onChange }: { way: Way; leg: Leg; days: str
  * Who lands when, and who could share a ride. Everyone adds their own, and the
  * captain can fill one in for anybody.
  */
-export default function Travel({ golfers, legs, me, captain, days, overnight, airport, busy, onSave, onAsk }: {
-  golfers: { id: string; name: string; /** Names this phone could still be. */ free: boolean }[]; legs: TravelLegView[]; me: string | null; captain: boolean;
+export default function Travel({ golfers, legs, me, captain, address, days, overnight, airport, busy, onSave, onAsk }: {
+  golfers: { id: string; name: string; /** Names this phone could still be. */ free: boolean }[]; legs: TravelLegView[]; me: string | null; captain: boolean; /** Where to forward airline emails. */ address: string | null;
   days: string[]; /** Most people land the morning after the trip starts. */ overnight: boolean; airport: string; busy: boolean;
   onSave: (b: TravelSave) => Promise<boolean>; onAsk?: (waiting: string[]) => void;
 }) {
@@ -81,8 +82,9 @@ export default function Travel({ golfers, legs, me, captain, days, overnight, ai
       <p className={css.lead}>{!inn.length ? "Everyone adds their own, so you know who to wait for and who can share a ride." : waiting.length ? `Still waiting on ${names(waiting.map((g) => g.name))}.` : "That's everyone."}</p>
       {inn.length > 0 && <div className={css.flightBox}>{list(inn, "in")}</div>}
       {out.length > 0 && <details className={css.more}><summary>Who leaves when</summary><div className={css.flightBox} style={{ marginTop: 4 }}>{list(out, "out")}</div></details>}
+      {address && waiting.length > 0 && <TripAddress address={address}><b>Booked a flight? Forward the airline&apos;s email here</b> and we&apos;ll put your times on.</TripAddress>}
       <div className={css.bookedAdd}>
-        {!mine && <button type="button" className={css.btn} disabled={busy} onClick={() => start(me ?? "")}><Plus size={18} strokeWidth={2.4} aria-hidden="true" />Add yours</button>}
+        {!mine && <button type="button" className={css.btn} disabled={busy} onClick={() => start(me ?? "")}><Plus size={18} strokeWidth={2.4} aria-hidden="true" />{address ? "Type it in" : "Add yours"}</button>}
         {mine && !captain && <button type="button" className={css.ghost} disabled={busy} onClick={() => start(me)}><Pencil size={17} aria-hidden="true" />Change yours</button>}
         {captain && waiting.filter((g) => g.id !== me).length > 0 && <>
           {onAsk && <button type="button" className={mine ? css.btn : css.ghost} onClick={() => onAsk(waiting.filter((g) => g.id !== me).map((g) => g.name))}><Megaphone size={18} strokeWidth={2.4} aria-hidden="true" />Ask the group</button>}

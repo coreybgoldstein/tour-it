@@ -5,6 +5,7 @@ import { DESTINATIONS } from "./allDestinations";
 import { near25, nightsBetween, span } from "./format";
 import { CANONICAL_HOST } from "@/lib/seo";
 import { live, send, tellOwner } from "./mail";
+import { companyBooking } from "./bookedServer";
 import { hideContacts, talk, threads } from "./messages";
 import { tellCaptain } from "./updates";
 import { ApiError, cleanDate, cleanName, type OptionRow, type TripRow } from "./server";
@@ -134,6 +135,7 @@ export async function companyView(q: Full) {
     company: q.partner.name, brief: q.brief, offer: q.offer, extras: EXTRAS,
     state: !isOpen(q) ? "closed" as const : q.status === "CHOSEN" ? "won" as const : q.status === "PASSED" ? "passed" as const : q.offer ? "quoted" as const : "open" as const,
     talk: talk((await threads([q.id])).get(q.id), "COMPANY", q.status === "CHOSEN"),
+    booking: q.status === "CHOSEN" && isOpen(q) ? await companyBooking(q.tripId, q.optionId, q.id, q.brief.rounds) : null,
   };
 }
 
@@ -263,7 +265,7 @@ export async function adminAct(b: Record<string, unknown>) {
   if (b.action === "tellWinner") {
     if (q.status !== "CHOSEN" || !q.partner.email) throw new ApiError(409, "Nothing to send on that one.");
     notATest(q);
-    await send({ to: q.partner.email, replyCode: q.replyCode, subject: `You got it: ${q.brief.golfers} golfers, ${q.brief.where}`, text: `Hi ${q.partner.name} team,\n\nGood news, the group picked your offer for ${q.brief.where}, ${q.brief.dates}. They're waiting to hear from you.\n\nMessage the captain here to set up the deposit and tee times. You can send booking links and swap phone numbers there now:\n${await companyLink(q)}\n\nI'm staying on this one until they're home, so reply to me if anything comes up.\n\nThanks for coming through for them,\nCorey\nTour It` });
+    await send({ to: q.partner.email, replyCode: q.replyCode, subject: `You got it: ${q.brief.golfers} golfers, ${q.brief.where}`, text: `Hi ${q.partner.name} team,\n\nGood news, the group picked your offer for ${q.brief.where}, ${q.brief.dates}. They're waiting to hear from you.\n\nYou can do two things on your page, no account needed:\n\n  1. Message the captain to set up the deposit. You can send booking links and swap phone numbers there now.\n  2. Add the tee times, hotel and rides as you book them. They go straight to everyone on the trip.\n\n${await companyLink(q)}\n\n${process.env.INBOUND_DOMAIN ? "Or just reply to this email with the confirmation and we'll add it for you. " : ""}I'm staying on this one until they're home, so reply to me if anything comes up.\n\nThanks for coming through for them,\nCorey\nTour It` });
     return;
   }
   if (b.action !== "send" && b.action !== "link") throw new ApiError(400, "Bad request.");

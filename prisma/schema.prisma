@@ -1258,6 +1258,7 @@ model GroupTrip {
   updates GroupTripUpdate[]
   booked  GroupTripBooked[]
   travel  GroupTripTravel[]
+  inbox   GroupTripInbox[]
 }
 
 // Something the group was told. CAPTAIN ones show on the trip page.
@@ -1321,12 +1322,32 @@ model GroupTripBooked {
   phone     String?
   note      String?
   code      String? // CAPTAIN ONLY: confirmation number. The group link has no login.
+  addedBy   String   @default("captain") // captain | company | email
+  quoteId   String? // the company's quote, when they added it. They can only change their own.
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
   trip GroupTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@index([tripId, optionId])
+}
+
+/// A confirmation someone forwarded to the trip's email address. We keep what was read from it, never the email.
+model GroupTripInbox {
+  id        String   @id @default(cuid())
+  tripId    String
+  optionId  String
+  emailId   String   @unique // Resend's id, so nothing is filed twice and a failed read can be tried again
+  fromName  String
+  trusted   Boolean  @default(false) // from the captain
+  fromGolfer String? // who sent it, when we know
+  found     Json?
+  status    String // WAITING (couldn't read it yet) | NEW (captain needs to look) | ADDED | DROPPED
+  createdAt DateTime @default(now())
+
+  trip GroupTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, status])
 }
 
 /// How one golfer gets there and back.

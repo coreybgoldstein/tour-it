@@ -4,6 +4,7 @@ import { shiftDay, todayIn } from "@/lib/group-trip/deadline";
 import { clock } from "@/lib/group-trip/booked";
 import { day } from "@/lib/group-trip/format";
 import { SITE } from "@/lib/group-trip/quotes";
+import { retryInbox } from "@/lib/group-trip/inbox";
 import { autoTell, tellCaptain } from "@/lib/group-trip/updates";
 
 // Daily at 17:00 UTC: around noon Eastern and 9 AM Pacific, so no phone buzzes
@@ -102,6 +103,16 @@ export async function GET(req: NextRequest) {
     const week1 = `One week to go! ${o.destName} starts ${day(o.startDate, { weekday: "long" })}.${tee}`;
     sent += await autoTell(t, { key, subject, text: `${week1} Check the day by day before you pack.`, who: (g) => added.has(g.id) });
     sent += await autoTell(t, { key: `${key}:how`, subject, text: `${week1} Add when you get in, so nobody's left at the airport.`, who: (g) => !added.has(g.id) });
+  }
+  // Forwarded emails we couldn't read at the time.
+  await retryInbox().catch((e) => console.error("[group-trip-reminders] retry", e instanceof Error ? e.message : e));
+
+  // The group hears once a day about what companies and forwarded emails added. The captain tells them about their own.
+  const fresh = ok(await db().from("GroupTripBooked").select("tripId,optionId,kind,trip:GroupTrip(id,slug,name,status,pickedOptionId)").neq("addedBy", "captain").gte("createdAt", new Date(Date.now() - 864e5).toISOString())) as unknown as { tripId: string; optionId: string; kind: string; trip: { id: string; slug: string; name: string; status: string; pickedOptionId: string | null } }[];
+  for (const id of new Set(fresh.filter((x) => x.trip.status === "LOCKED" && x.trip.pickedOptionId === x.optionId).map((x) => x.tripId))) {
+    const mine = fresh.filter((x) => x.tripId === id), has = (k: string) => mine.some((x) => x.kind === k);
+    const what = names([has("tee") && "tee times", has("stay") && "where you're staying", has("ride") && "rides"].filter((x): x is string => !!x));
+    sent += await autoTell(mine[0].trip, { key: `new:${id}:${today}`, subject: "Your trip just got more real", text: `New on your trip page: ${what}.`, who: (g) => !g.isCaptain });
   }
   return NextResponse.json({ ok: true, today, matched: trips.length + soon.length, sent });
 }

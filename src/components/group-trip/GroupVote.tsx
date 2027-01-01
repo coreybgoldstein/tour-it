@@ -98,7 +98,7 @@ export default function GroupVote({ slug }: { slug: string }) {
             </div>}
             <BookedList booked={trip.booked} where={trip.town ?? picked.destName} />
             <GroupBooking trip={trip} picked={picked} home={f.homeAirport} />
-            <Travel golfers={trip.golfers.map((g) => ({ id: g.id, name: g.name, free: !g.claimed && (trip.isCaptainDevice || g.name !== captain) }))} legs={trip.travel} me={trip.me?.id ?? null} captain={false}
+            <Travel golfers={trip.golfers.map((g) => ({ id: g.id, name: g.name, free: !g.claimed && (trip.isCaptainDevice || g.name !== captain) }))} legs={trip.travel} me={trip.me?.id ?? null} captain={false} address={trip.address}
               days={days} overnight={landsNextDay(trip.plan)} airport={picked.destAirport} busy={busy} onSave={async (b) => {
                 setBusy(true);
                 try { accept((await api<{ trip: GroupView }>(`/api/group-trips/${slug}/travel`, { method: "POST", body: b })).trip); showToast("Saved. Everyone on the trip can see it.", "success"); setBusy(false); return true; }
