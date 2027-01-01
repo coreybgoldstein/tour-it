@@ -115,6 +115,11 @@ export async function signedIn(req: NextRequest): Promise<string | null> {
   if (!req.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return null;
   try { return (await (await createClient()).auth.getUser()).data.user?.id ?? null; } catch { return null; }
 }
+/** The email on a captain's Tour It account, for a trip that's tied to one. */
+export async function accountEmail(userId: string | null | undefined): Promise<string | null> {
+  if (!userId) return null;
+  try { return (await db().auth.admin.getUserById(userId)).data.user?.email ?? null; } catch { return null; }
+}
 export async function captainTrip(req: NextRequest, slug: string) {
   const t = await loadTrip(slug);
   if (!isCaptain(req, t)) throw new ApiError(403, "Only the captain can open this page.");
@@ -262,7 +267,7 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
 
 export const cleanName = (v: unknown, max = 40) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 /** A city ("Hoboken, NJ") or one airport ("JFK"). */
-export const cleanHome = (v: unknown) => (typeof v === "string" && v.length < 60 && place(v) ? v : null);
+export const cleanHome = (v: unknown) => (typeof v === "string" && v.length < 100 && place(v) ? v : null);
 export const cleanHandicap = (v: unknown) =>
   typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(54, Math.max(-10, v)) * 10) / 10 : null;
 export const cleanBudget = (v: unknown) =>

@@ -1,5 +1,5 @@
 import {
-  Backpack, BadgeDollarSign, Ban, Baseball, Basketball, Bed, BedSingle, Beef, Beer, Binoculars, BoxingGlove, Bus, Cake, Landmark, Globe, Star, Briefcase, Building2, CalendarClock, CalendarDays, Car, CarFront, ChefHat,
+  Backpack, BadgeDollarSign, Ban, Baseball, Basketball, Bed, BedSingle, Beef, Beer, Binoculars, BoxingGlove, Bus, Cake, Landmark, Globe, Briefcase, Building2, CalendarClock, CalendarDays, Car, CarFront, ChefHat,
   Dices, Drama, Fish, Flag, Flame, Flower2, FootballHelmet, Footprints, Gem, GolfBall, Guitar, Heart, Hotel, House, IceHockey,
   LandPlot, Leaf, Luggage, Martini, Moon, Mountain, PartyPopper, Plane, PlaneLanding, Repeat2, Route, Sailboat, Shuffle, Smartphone,   Sprout, Sun, Sunrise, Sunset, Target, Tent, ThumbsDown, ThumbsUp, Ticket, TreePalm, Trees, TrendingUp, Trophy, User, Users, UtensilsCrossed, Van, Waves, Wheat,
   createLucideIcon, type LucideIcon,
@@ -23,6 +23,11 @@ const HorseHead = createLucideIcon("gt-horse", [
 const CheckeredFlag = createLucideIcon("gt-checkered", [
   ["path", { d: "M4 22V3", key: "a" }], ["path", { d: "M4 3h17v12H4", key: "b" }],
   ["path", { d: "M4 3h5.7v4H4zM15.3 3H21v4h-5.7zM9.7 7h5.6v4H9.7zM4 11h5.7v4H4zM15.3 11H21v4h-5.7z", fill: "currentColor", stroke: "none", key: "c" }],
+]);
+
+const TexasStar = createLucideIcon("gt-texas", [
+  ["path", { d: "M12.00 2.00L14.67 9.22L22.37 9.53L16.33 14.31L18.41 21.72L12.00 17.45L5.59 21.72L7.67 14.31L1.63 9.53L9.33 9.22Z", strokeWidth: 1.5, key: "a" }],
+  ["path", { d: "M12 12.9L12.00 2.00L9.33 9.22ZM12 12.9L22.37 9.53L14.67 9.22ZM12 12.9L18.41 21.72L16.33 14.31ZM12 12.9L5.59 21.72L12.00 17.45ZM12 12.9L1.63 9.53L7.67 14.31Z", fill: "currentColor", strokeWidth: 0.4, key: "b" }],
 ]);
 
 /** What kind of trip it is, at a glance. */
@@ -59,7 +64,7 @@ const ANSWER: Record<string, LucideIcon> = {
   "Fine if it's worth it": ThumbsUp, "Skip them": ThumbsDown,
   Walk: Footprints, Ride: CarFront, Mix: Shuffle, "Caddies please": Backpack,
   "First off": Sunrise, "Mid morning": Sun, Afternoon: Sunset,
-  California: Waves, Arizona: Sun, Texas: Star, Florida: TreePalm, Hawaii: Flower2, Northwest: Trees, "Mountain West": Mountain, Southwest: Sunset, Midwest: Wheat, Southeast: Flag, Northeast: Leaf, Caribbean: TreePalm, "Italy, Greece and Turkey": Landmark, "Northern Europe": Building2,
+  California: Waves, Arizona: Sun, Texas: TexasStar, Florida: TreePalm, Hawaii: Flower2, Northwest: Trees, "Mountain West": Mountain, Southwest: Sunset, Midwest: Wheat, Southeast: Flag, Northeast: Leaf, Caribbean: Sailboat, "Italy, Greece and Turkey": Landmark, "Northern Europe": Building2,
   "Split a house": House, Hotel, "Resort on the course": Flag, "Cheapest that works": BadgeDollarSign,
   "Own room": BedSingle, "Two to a room": Bed, Whatever: Shuffle,
   "Resort shuttles": Bus, "Rental cars": Car, "One big van": Van, Rideshare: Smartphone,

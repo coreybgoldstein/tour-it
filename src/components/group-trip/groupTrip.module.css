@@ -355,3 +355,6 @@
 @media(max-width:860px){.dock .skipAll{display:none}.far p{font-size:15px}.more>button{flex-wrap:wrap;padding:10px 0}.more>button small{flex-basis:100%;padding-left:30px;margin-top:-6px}}
 .skipHere{display:none}@media(max-width:860px){.skipHere{display:block;margin:14px auto 0}}
 .region .chips small{display:block;font-weight:400;font-size:14px;line-height:1.25;color:var(--mut);margin-top:3px}.region .chips [aria-pressed=true] small{color:#e4f2e2}
+/* Which airports */
+.rowPorts{grid-column:1/-1}.rowPorts:empty{display:none}.ports2>p{font-size:15px;color:var(--mut);margin:0}.ports2>p b{color:var(--ink)}.ports2>p button{background:none;border:0;padding:6px 8px;text-decoration:underline;text-underline-offset:3px;color:var(--g)!important;font-weight:600!important}
+.ports2>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:6px 0 8px}.ports2>div button{display:grid;gap:1px;text-align:left;padding:8px 12px;border-radius:8px;border:2px solid #b4c9b6;background:#fff;min-height:52px;opacity:1!important}.ports2>div small{font-size:14px;line-height:1.2;color:var(--mut)}.ports2>div [aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff!important}.ports2>div [aria-pressed=true] small{color:#e4f2e2}

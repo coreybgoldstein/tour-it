@@ -6,9 +6,8 @@ import {
 import { matchTrips, onDates } from "@/lib/group-trip/engine";
 import { TRIPS } from "@/lib/group-trip/types";
 import { captainSays } from "@/lib/group-trip/messages";
-import { autoTell, captainUpdate, notCaptain } from "@/lib/group-trip/updates";
+import { welcomeCaptain, autoTell, captainUpdate, notCaptain } from "@/lib/group-trip/updates";
 import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
-import { send } from "@/lib/group-trip/mail";
 import { bookedAct, readBooking } from "@/lib/group-trip/bookedServer";
 import { inboxAct } from "@/lib/group-trip/inbox";
 import { planAct } from "@/lib/group-trip/planServer";
@@ -117,7 +116,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
         o.startDate = w.start; o.endDate = w.end;
       }
       ok(await db().from("GroupTrip").update({ status: "LOCKED", pickedOptionId: id, lockedAt: now(), updatedAt: now() }).eq("id", t.id));
-      await autoTell(t, { key: `lock:${t.id}:${id}`, subject: `It's on: ${o.destName}`, text: `It's on! ${o.destName}, ${span(o.startDate, o.endDate)}. See the plan and say what you'd change.`, who: notCaptain });
+      await autoTell(t, { key: `lock:${t.id}:${id}`, subject: `It's on: ${o.destName}`, more: `The courses:\n\n${o.courses.map((c, i) => `${i + 1}. ${c.name}`).join("\n")}`, text: `It's on! ${o.destName}, ${span(o.startDate, o.endDate)}. See the plan and say what you'd change.`, who: notCaptain });
       break;
     }
     case "addDates": { // The captain thinks of another week after the vote went out.
@@ -150,10 +149,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       if (!key) throw new ApiError(403, "Open this trip from your captain link first.");
       ok(await db().from("GroupTrip").update({ contactEmail: email, updatedAt: now() }).eq("id", t.id));
       const link = `${req.nextUrl.origin}/plan/${t.slug}#key=${key}`;
-      await send({
-        to: email, subject: "Your Tour It captain link", // no typed-in words, so nobody can use this to send their own message
-        text: `Here's your captain link for ${t.name}. It opens the trip on any phone or computer, so keep it to yourself.\n\n${link}\n\nThe group link is different. That's the one for the group chat:\n${req.nextUrl.origin}/t/${t.slug}\n\nCorey\nTour It`,
-      });
+      await welcomeCaptain(email, t.slug, link);
       break;
     }
     case "extendVote": { // Deadline passed and someone's still out. Give them more days.

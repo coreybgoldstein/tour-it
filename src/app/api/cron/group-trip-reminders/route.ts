@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
             out.length ? `Still waiting on ${names(out)}.` : "Everyone's in.",
             points[0]?.pts ? `${tie ? "It's tied at the top right now." : `${points[0].name} is in front.`}` : "",
             chat ? `Here's a message you can paste in the group chat:\n\n${chat}` : "",
-            `Open your trip on the phone or computer you planned it on:\n${page}`,
+            `Open your trip:\n${page}`,
             "Corey\nTour It",
           ].filter(Boolean).join("\n\n"),
         })) sent++;

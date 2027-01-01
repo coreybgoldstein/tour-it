@@ -166,7 +166,7 @@ async function record(q: Full, offer: Offer | null) {
   ok(await db().from("GroupTripQuote").update({ status: pass ? "PASSED" : "QUOTED", offer, respondedAt: now(), updatedAt: now() }).eq("id", q.id).neq("status", "CHOSEN"));
   if (!pass && !q.offer) await tellCaptain({ id: q.tripId, ...q.trip }, {
     short: `${q.partner.name} sent a price for ${q.brief.where}. See it next to the others:`, subject: `${q.partner.name} sent a quote for ${q.brief.where}`,
-    text: `Good news, ${q.partner.name} came back with a price for your ${q.brief.where} trip.\n\nOpen your trip on the phone or computer you planned it on to see it next to the others:\n${SITE()}/plan/${q.trip.slug}\n\nThey don't have your name or email. Got a question for them? Ask it on that same page.\n\nCorey\nTour It`,
+    text: `Good news, ${q.partner.name} came back with a price for your ${q.brief.where} trip.\n\nSee it next to the others:\n${SITE()}/plan/${q.trip.slug}\n\nThey don't have your name or email. Got a question for them? Ask it on that same page.\n\nCorey\nTour It`,
   });
 }
 export async function answer(token: string, b: Record<string, unknown>) {

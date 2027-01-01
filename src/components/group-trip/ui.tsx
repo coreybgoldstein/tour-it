@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Building2, Plane } from "lucide-react";
 import { AIRPORTS } from "@/lib/group-trip/airports";
 import { WORLD_AIRPORTS } from "@/lib/group-trip/worldAirports";
-import { exactPlace, mapSpot, place, placeLabel, searchPlaces, type Found } from "@/lib/group-trip/places";
+import { airportChoices, airportsOf, exactPlace, mapSpot, place, placeLabel, searchPlaces, withAirports, type Found } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import { fontVars } from "./fonts";
 import css from "./groupTrip.module.css";
@@ -76,6 +76,25 @@ export function PlacePick({ value, onChange, ariaLabel, disabled }: { value: str
         </div>
       )}
       {open && typed.trim().length > 2 && !found.length && <div className={css.list} style={{ padding: 12 }}>No match. Try the nearest bigger city.</div>}
+    </div>
+  );
+}
+
+/** Under a city: which airports we're pricing from, and a tap to change them. */
+export function AirportPick({ value, onChange, disabled }: { value: string | null; onChange: (c: string) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false), p = place(value);
+  if (!p || !value) return null;
+  const all = open ? airportChoices(value) : [], on = p.airports;
+  return (
+    <div className={css.ports2}>
+      <p>Flying from <b>{airportsOf(p)}</b>{!disabled && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Done" : "Change"}</button>}</p>
+      {open && <>
+        <div role="group" aria-label="Airports">{all.map((a) => (
+          <button key={a.code} type="button" aria-pressed={on.includes(a.code)} disabled={on.length === 1 && on[0] === a.code}
+            onClick={() => onChange(withAirports(value, on.includes(a.code) ? on.filter((c) => c !== a.code) : [...on, a.code]))}><b>{a.code}</b><small>{a.city}, {a.miles < 2 ? "right here" : `${a.miles} mi`}</small></button>
+        ))}</div>
+        <p>Pick every one that works. We price the cheapest.</p>
+      </>}
     </div>
   );
 }

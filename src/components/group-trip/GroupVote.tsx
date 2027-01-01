@@ -21,7 +21,7 @@ import { ReachForm, UpdateList, newReach, type ReachDraft } from "./Updates";
 import { RangeCalendar } from "./Calendar";
 import PlanBoard, { type Weigh } from "./PlanBoard";
 import { CostList, FunList, Rounds, TripHero } from "./Trips";
-import { HandicapInput, PlacePick, Shell, api, message } from "./ui";
+import { AirportPick, HandicapInput, PlacePick, Shell, api, message } from "./ui";
 import css from "./groupTrip.module.css";
 
 type Mine = { golferId: string; newName: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null; canMake: Record<string, boolean>; /** "Not sure yet", so we can move on without an answer. */ unsure: boolean; suggest: DateWindow[]; votes: string[] };
@@ -209,7 +209,7 @@ export default function GroupVote({ slug }: { slug: string }) {
             </div>
             {f.golferId === NEW && <input className={css.in} style={{ marginTop: 12 }} aria-label="Your name" placeholder="Your name" maxLength={40} value={f.newName} onChange={(e) => set({ newName: e.target.value })} />}
           </div>}
-          <div className={css.field}><h3>Where are you coming from?</h3><p className={css.hint}>{count ? "So you see your price, not the average." : `So ${captain} can price your trip in.`}</p><PlacePick value={f.homeAirport} ariaLabel="Coming from" onChange={(homeAirport) => set({ homeAirport })} /></div>
+          <div className={css.field}><h3>Where are you coming from?</h3><p className={css.hint}>{count ? "So you see your price, not the average." : `So ${captain} can price your trip in.`}</p><PlacePick value={f.homeAirport} ariaLabel="Coming from" onChange={(homeAirport) => set({ homeAirport })} /><AirportPick value={f.homeAirport} onChange={(homeAirport) => set({ homeAirport })} /></div>
         </section>
 
         <section id="when" className={css.step}>

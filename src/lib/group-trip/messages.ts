@@ -48,7 +48,7 @@ async function add(quoteId: string, kind: MessageRow["kind"], text: string, stat
 
 const tellCaptain = (q: Full, text: string) => reachCaptain({ id: q.tripId, ...q.trip }, {
   short: `${q.partner.name} has a question or update about ${q.brief.where}. Read it and answer here:`, subject: `${q.partner.name} has a message about ${q.brief.where}`,
-  text: `${q.partner.name} wrote to you about ${q.brief.where}:\n\n${q.status === "CHOSEN" ? text : hideContacts(text)}\n\nAnswer them on your trip page, not by replying to this email. Open it on the phone or computer you planned it on:\n${SITE()}/plan/${q.trip.slug}\n\nCorey\nTour It`,
+  text: `${q.partner.name} wrote to you about ${q.brief.where}:\n\n${q.status === "CHOSEN" ? text : hideContacts(text)}\n\nAnswer them on your trip page, not by replying to this email. Open your trip:\n${SITE()}/plan/${q.trip.slug}\n\nCorey\nTour It`,
 });
 
 /** From the company's private page. */

@@ -57,9 +57,41 @@ function airportsNear(lat: number, lng: number) {
   return (near.d < hubs[0].d - 20 ? [near, ...hubs] : hubs).map((a) => a.code);
 }
 
+/** Every airport we know outside or inside the US. */
+const airportAt = (code: string) => { const a = AIRPORTS[code]; return Object.hasOwn(AIRPORTS, code) ? { lat: a[0], lng: a[1], small: !!a[2], city: a[5], country: "US" } : homeAirport(code); };
+/** "New York City, NY [EWR,JFK]" is a city with the airports someone would really use. */
+const PICKED = /^(.+) \[([A-Z]{3}(?:,[A-Z]{3}){0,5})\]$/;
+const REACH = 130;
+
+export type NearAirport = { code: string; city: string; miles: number; on: boolean };
+/** The airports someone could fly from, with the ones we're using switched on. */
+export function airportChoices(value: string | null): NearAirport[] {
+  const p = place(value), base = value && place(PICKED.exec(value)?.[1] ?? value);
+  if (!p || !base) return [];
+  const codes = [...Object.keys(AIRPORTS), ...HOME_AIRPORTS.split("\n").map((r) => r.slice(0, 3))];
+  const all = codes.map((code) => ({ code, a: airportAt(code)! })).map(({ code, a }) => ({ code, city: a.city, small: a.small, miles: Math.round(miles(base.lat, base.lng, a.lat, a.lng)) })).filter((x) => x.miles <= REACH);
+  const must = new Set([...base.airports, ...p.airports]);
+  return [...all.filter((x) => must.has(x.code)), ...all.filter((x) => !must.has(x.code)).sort((a, b) => +a.small - +b.small || a.miles - b.miles)].slice(0, Math.max(6, must.size))
+    .sort((a, b) => a.miles - b.miles).map(({ code, city, miles: m }) => ({ code, city, miles: m, on: p.airports.includes(code) }));
+}
+/** The same place with a different set of airports. Back to plain when it's what we'd pick anyway. */
+export function withAirports(value: string, codes: string[]) {
+  const base = PICKED.exec(value)?.[1] ?? value, p = place(base);
+  if (!p || !codes.length) return value;
+  return codes.length === p.airports.length && codes.every((c) => p.airports.includes(c)) ? base : `${base} [${codes.slice(0, 6).join(",")}]`;
+}
+
 const known = new Map<string, Place>();
 export function place(value: string | null | undefined): Place | null {
   if (!value) return null;
+  const set = PICKED.exec(value);
+  if (set) {
+    const base = place(set[1]);
+    if (!base) return null;
+    // Only airports close enough to be real choices, in the order we'd suggest them.
+    const airports = [...new Set(set[2].split(","))].filter((c) => { const a = airportAt(c); return a && miles(base.lat, base.lng, a.lat, a.lng) <= REACH; });
+    return airports.length ? { ...base, airports } : base;
+  }
   const hit = known.get(value);
   if (hit) return hit;
   let p: Place | null = null;

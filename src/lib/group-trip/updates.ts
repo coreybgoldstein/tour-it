@@ -1,9 +1,11 @@
 import "server-only";
 import { randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Look } from "./emailLook";
 import { send, trySend } from "./mail";
 import { SITE, cleanEmail } from "./quotes";
-import { ApiError, type GolferRow, type TripRow } from "./server";
+import { tripPhoto } from "./photos";
+import { ApiError, accountEmail, type GolferRow, type TripRow } from "./server";
 import { OptedOut, cleanPhone, sendText, textsReady } from "./text";
 import type { Reach, TripUpdate } from "./types";
 
@@ -30,11 +32,18 @@ export async function recentUpdates(tripId: string): Promise<TripUpdate[]> {
 
 const forget = (id: string) => db().from("GroupTripGolfer").update({ phone: null, email: null, reachBy: null, reachOkAt: null }).eq("id", id);
 
-/** One message to one golfer, the way they asked for. */
-async function reach(g: Pick<GolferRow, "id" | "reachBy" | "phone" | "email">, text: string, link: string, subject: string) {
+/** The trip's own photo and name, so an email feels like their trip. Places we don't have a photo of get our green. */
+async function lookOf(t: { id: string }, title?: string) {
+  const trip = ok(await db().from("GroupTrip").select("name,pickedOptionId").eq("id", t.id).maybeSingle()) as { name: string; pickedOptionId: string | null } | null;
+  const o = trip?.pickedOptionId ? ok(await db().from("GroupTripOption").select("destSlug,courses").eq("id", trip.pickedOptionId).maybeSingle()) as { destSlug: string; courses: { id: string; name: string; rank: number | null }[] } | null : null;
+  return { title, over: trip ? nameOf({ ...trip, id: t.id, slug: "" }) : undefined, photo: o ? tripPhoto(o.destSlug, o.courses)?.path ?? null : null, why: "You're getting this because you're on this golf trip." };
+}
+
+/** One message to one golfer, the way they asked for. `more` only goes in emails, where there's room. */
+async function reach(g: Pick<GolferRow, "id" | "reachBy" | "phone" | "email">, text: string, link: string, subject: string, more?: string, look?: Look) {
   try {
     if (g.reachBy === "text" && g.phone) await sendText(g.phone, `Tour It: ${text} ${link} Reply STOP to end.`);
-    else if (g.reachBy === "email" && g.email) await send({ to: g.email, subject, text: `${text}\n\n${link}\n\nDon't want these? Turn them off on that same page.\n\nCorey\nTour It` });
+    else if (g.reachBy === "email" && g.email) await send({ to: g.email, subject, look, text: `${text}\n\n${more ? `${more}\n\n` : ""}${link}\n\nDon't want these? Turn them off on that same page.\n\nCorey\nTour It` });
     else return false;
     return true;
   } catch (e) {
@@ -52,18 +61,20 @@ export async function once(tripId: string, key: string) {
 }
 
 /** To everyone who signed up. The same `key` never goes out twice. */
-export async function tellGroup(t: TripBits, u: { kind: "CAPTAIN" | "AUTO"; text: string; key?: string; subject: string; who?: (g: GolferRow) => boolean }) {
+export async function tellGroup(t: TripBits, u: { kind: "CAPTAIN" | "AUTO"; text: string; more?: string; key?: string; subject: string; who?: (g: GolferRow) => boolean }) {
   const id = randomUUID();
   const { error } = await db().from("GroupTripUpdate").insert({ id, tripId: t.id, kind: u.kind, text: u.text, key: u.key ?? null });
   if (error) { if (error.code === "23505") return 0; throw new Error(error.message); }
   const golfers = (ok(await db().from("GroupTripGolfer").select("*").eq("tripId", t.id).not("reachBy", "is", null)) as GolferRow[]).filter(u.who ?? (() => true));
-  const went = await Promise.all(golfers.map((g) => reach(g, `${nameOf(t)}: ${u.text}`, `${SITE()}/t/${t.slug}`, u.subject)));
+  const look = golfers.some((g) => g.reachBy === "email") ? await lookOf(t, u.subject) : undefined;
+  // A text needs the trip's name to make sense. An email already has it at the top.
+  const went = await Promise.all(golfers.map((g) => reach(g, g.reachBy === "text" ? `${nameOf(t)}: ${u.text}` : u.text, `${SITE()}/t/${t.slug}`, u.subject, u.more, look)));
   const sent = went.filter(Boolean).length;
   if (golfers.length) ok(await db().from("GroupTripUpdate").update({ sent, failed: golfers.length - sent }).eq("id", id));
   return sent;
 }
 /** For updates that go out because of something else. They can't break the thing that set them off. */
-export const autoTell = (t: TripBits, u: { text: string; key: string; subject: string; who?: (g: GolferRow) => boolean }) =>
+export const autoTell = (t: TripBits, u: { text: string; more?: string; key: string; subject: string; who?: (g: GolferRow) => boolean }) =>
   tellGroup(t, { ...u, kind: "AUTO" }).catch((e) => { console.error("[group-trips] auto update failed", e instanceof Error ? e.message : e); return 0; });
 export const notCaptain = (g: GolferRow) => !g.isCaptain;
 
@@ -71,11 +82,22 @@ export const notCaptain = (g: GolferRow) => !g.isCaptain;
 export async function tellCaptain(t: { id: string; slug: string; contactEmail: string | null }, m: { short: string; subject: string; text: string }) {
   const g = ok(await db().from("GroupTripGolfer").select("*").eq("tripId", t.id).eq("isCaptain", true).limit(1).maybeSingle()) as GolferRow | null;
   if (g?.reachBy === "text" && g.phone && (await reach(g, m.short, `${SITE()}/plan/${t.slug}`, m.subject))) return true;
-  const to = t.contactEmail ?? (g?.reachBy === "email" ? g.email : null);
+  // Nobody gave us an email? If the trip is on their Tour It account, we still know where to find them.
+  const to = t.contactEmail ?? (g?.reachBy === "email" ? g.email : null) ?? await accountEmail(((await db().from("GroupTrip").select("captainUserId").eq("id", t.id).maybeSingle()).data as { captainUserId: string | null } | null)?.captainUserId);
   if (!to) return false;
-  await trySend({ to, subject: m.subject, text: m.text });
+  await trySend({ to, subject: m.subject, text: m.text, look: await lookOf(t, m.subject) });
   return true;
 }
+
+/** The first email a captain gets. `link` opens the trip. No typed-in words, so nobody can use it to send their own message. */
+export const welcomeCaptain = (to: string, slug: string, link: string) => send({
+  to, subject: "Your golf trip is saved", look: { title: "You're the captain", over: "Welcome to Tour It", why: "You started a golf trip on Tour It." },
+  text: [
+    `Your trip is saved. ${link.includes("#key=") ? "This link opens it on any phone or computer, so keep it to yourself." : "Open it from any phone or computer. Just sign in to Tour It."}`, link, "Here's how it goes:",
+    "1. Send the group link to your group chat. Nobody needs an account.\n2. Everyone says which dates work and ranks the trips.\n3. You lock in the winner, and we ask golf travel companies to compete on price.\n4. Flights, tee times and the day by day all land on one page.",
+    `This is your group link, the one for the group chat:\n${SITE()}/t/${slug}`, "Stuck on anything? Reply to this email. It comes straight to me.", "Corey\nTour It",
+  ].join("\n\n"),
+});
 
 /** What the captain typed, to everyone but the captain. */
 export async function captainUpdate(t: TripRow, raw: unknown) {
@@ -103,7 +125,7 @@ export async function setReach(t: TripBits, g: GolferRow, b: Record<string, unkn
   const link = `${SITE()}/t/${t.slug}`;
   try {
     if (phone) await sendText(phone, `Tour It: You're signed up for updates on your golf trip. A few texts per trip. Msg and data rates may apply. Reply STOP to end, HELP for help. ${link}`);
-    else await send({ to: email!, subject: "You'll get updates on your golf trip", text: `You're signed up for updates on your golf trip. Here's the trip:\n${link}\n\nIf this wasn't you, turn them off on that page or reply and tell us.\n\nCorey\nTour It` });
+    else await send({ to: email!, subject: "You're in. Here's your golf trip", look: { title: "You're on the trip", why: "You signed up for updates on a golf trip." }, text: `Welcome to Tour It. This is where your trip lives, from the first vote to the last putt.\n\n${link}\n\n1. Say which dates work and rank your favorites.\n2. Add your flights once it's booked, so rides are easy.\n3. Check the day by day, tee times and where you're staying.\n\nWe'll only email when there's something to know. A few per trip, that's it.\n\nIf this wasn't you, turn them off on that page or reply and tell us.\n\nCorey\nTour It` });
   } catch (e) {
     ok(await forget(g.id));
     if (e instanceof OptedOut) throw new ApiError(409, "That number opted out of our texts before. Text START to the number that texted you, then try again. Or use your email.");

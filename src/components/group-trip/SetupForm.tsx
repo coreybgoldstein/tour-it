@@ -8,7 +8,7 @@ import type { Answers, DateWindow } from "@/lib/group-trip/types";
 import { DayCalendar, RangeCalendar } from "./Calendar";
 import { AnswerIcon, STEP_ICON } from "./icons";
 import { Pic } from "./Reveal";
-import { PlacePick, api } from "./ui";
+import { AirportPick, PlacePick, api } from "./ui";
 import css from "./groupTrip.module.css";
 
 export type FormGolfer = { id: string; name: string; homeAirport: string | null; handicap: number | null; canMake: Record<string, boolean>; answered?: boolean };
@@ -305,6 +305,7 @@ function Crew({ form, change, onRemoveGolfer }: { form: Form; change: (f: Form) 
                 <input type="text" className={css.in} aria-label={`${who}, name`} placeholder={i === 0 ? "Your name" : "Name"} maxLength={40} value={g.name} onChange={(e) => edit(g.id, { name: e.target.value })} />
                 <PlacePick value={g.homeAirport} disabled={g.answered} ariaLabel={`${who}, coming from`} onChange={(homeAirport) => edit(g.id, { homeAirport })} />
                 {i === 0 ? <span /> : <button type="button" className={css.x} aria-label={`Remove ${who}`} onClick={() => onRemoveGolfer(g.id)}>&times;</button>}
+                <div className={css.rowPorts}><AirportPick value={g.homeAirport} disabled={g.answered} onChange={(homeAirport) => edit(g.id, { homeAirport })} /></div>
                 {g.answered && <p className={css.rowNote}>{who} already filled this in.</p>}
               </div>
             );

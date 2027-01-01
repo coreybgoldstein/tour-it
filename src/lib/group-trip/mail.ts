@@ -1,18 +1,21 @@
 import "server-only";
 import { appendFile } from "fs/promises";
 import { Resend } from "resend";
+import { dress, type Look } from "./emailLook";
 
 const OWNER = "corey@touritgolf.com";
 export const live = () => process.env.VERCEL_ENV === "production";
-export type Mail = { to: string; subject: string; text: string; /** Replies to this one go to Rickie, with a copy to Corey. */ replyCode?: string | null };
+export type Mail = { to: string; subject: string; text: string; /** Replies to this one go to Rickie, with a copy to Corey. */ replyCode?: string | null;
+  /** How it looks. Companies and Corey get plain text, like a normal email from a person. */ look?: Look; plain?: boolean };
 
 /**
- * Plain-text email from Tour It. Replies go to Corey. Anywhere but the live
+ * Email from Tour It. Replies go to Corey. Anywhere but the live
  * site, every email goes to Corey instead, marked with who it was meant for,
  * so testing can never reach a company or a captain.
  */
-export async function send({ replyCode, ...m }: Mail) {
-  const mail = live() ? m : { to: OWNER, subject: `[TEST, meant for ${m.to}] ${m.subject}`, text: m.text };
+export async function send({ replyCode, look, plain, ...m }: Mail) {
+  const html = plain || replyCode ? {} : { html: dress(m.subject, m.text, look) };
+  const mail = { ...(live() ? m : { to: OWNER, subject: `[TEST, meant for ${m.to}] ${m.subject}`, text: m.text }), ...html };
   // INBOUND_DOMAIN is where Resend catches replies. Until it's set, they just go to Corey.
   const replyTo = replyCode && process.env.INBOUND_DOMAIN ? [`quote-${replyCode}@${process.env.INBOUND_DOMAIN}`, OWNER] : OWNER;
   if (process.env.MAIL_OUTBOX) { await appendFile(process.env.MAIL_OUTBOX, JSON.stringify({ ...mail, replyTo }) + "\n"); return; }
@@ -22,4 +25,4 @@ export async function send({ replyCode, ...m }: Mail) {
 }
 /** For heads-ups that shouldn't break the thing that triggered them. */
 export const trySend = (m: Mail) => send(m).catch((e) => console.error("[group-trips] email failed", e instanceof Error ? e.message : e));
-export const tellOwner = (subject: string, text: string) => trySend({ to: OWNER, subject, text });
+export const tellOwner = (subject: string, text: string) => trySend({ to: OWNER, subject, text, plain: true });
