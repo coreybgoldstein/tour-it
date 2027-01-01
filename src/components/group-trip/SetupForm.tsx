@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import { STEPS, type Question, type Unit } from "@/lib/group-trip/questions";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Globe } from "lucide-react";
+import { ANYWHERE, PLACES, STEPS, meets, type Question, type Unit } from "@/lib/group-trip/questions";
 import { span, usd } from "@/lib/group-trip/format";
 import type { Answers, DateWindow } from "@/lib/group-trip/types";
 import { DayCalendar, RangeCalendar } from "./Calendar";
 import { AnswerIcon, STEP_ICON } from "./icons";
 import { Pic } from "./Reveal";
-import { PlacePick } from "./ui";
+import { PlacePick, api } from "./ui";
 import css from "./groupTrip.module.css";
 
 export type FormGolfer = { id: string; name: string; homeAirport: string | null; handicap: number | null; canMake: Record<string, boolean>; answered?: boolean };
@@ -18,13 +18,24 @@ type Set = (key: string, v: Answers[string], single?: boolean) => void;
 const SHOW: Record<Unit, (n: number) => string> = { usd: (n) => usd(n), hours: (n) => `${n} ${n === 1 ? "hour" : "hours"}`, minutes: (n) => `${n} min` };
 const TICK: Record<Unit, (n: number) => string> = { usd: (n) => (n >= 10000 ? `$${n / 1000}K` : usd(n)), hours: (n) => `${n}h`, minutes: (n) => `${n}m` };
 
+/** Which part of the world they're planning from, going by their clock. */
+export function zoneHere(): string {
+  let tz = "";
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}
+  if (/^(Europe\/(London|Dublin|Belfast|Isle_of_Man|Jersey|Guernsey)|GB|Eire)$/.test(tz)) return "UKI";
+  if (/^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores)|Africa\/(Casablanca|Ceuta))/.test(tz)) return "EU";
+  if (/^(Canada\/|America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Regina|Moncton|St_Johns|Montreal|Calgary))/.test(tz)) return "CAN";
+  if (/^America\/(Mexico_City|Monterrey|Cancun|Tijuana|Bogota|Lima|Santiago|Sao_Paulo|Argentina|Buenos|Caracas|Panama|Costa_Rica|Jamaica|Santo_Domingo|Barbados|Guatemala)/.test(tz)) return "LATAM";
+  return !tz || /^(America|US|Pacific\/Honolulu|UTC|Etc)/.test(tz) ? "US" : "ANY";
+}
+
 export const newGolfer = (): FormGolfer => ({ id: crypto.randomUUID(), name: "", homeAirport: null, handicap: null, canMake: {} });
 const fullWindows = (f: Form) => f.windows.filter((w) => w.start && w.end);
 const named = (f: Form) => f.golfers.filter((g) => g.name.trim());
 
 /** Questions that make sense right now. */
 const shown = (q: Question, f: Form) =>
-  q.kind === "availability" ? fullWindows(f).length > 0 && named(f).length > 0 : q.kind === "chips" && q.options === "crew" ? named(f).length > 1 : true;
+  !meets(q.when, f.answers) ? false : q.kind === "availability" ? fullWindows(f).length > 0 && named(f).length > 0 : q.kind === "chips" && q.options === "crew" ? named(f).length > 1 : true;
 
 function answered(q: Question, f: Form) {
   if (q.kind === "crew") return f.golfers.some((g) => g.name.trim() && g.homeAirport);
@@ -47,7 +58,11 @@ export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, bu
   const total = STEPS.reduce((n, x) => n + x.screens.length, 0);
   const index = STEPS.slice(0, step).reduce((n, x) => n + x.screens.length, 0) + sub;
   const last = index === total - 1;
-  const visible = screen.filter((q) => shown(q, form));
+  const all = screen.filter((q) => shown(q, form)), visible = all.filter((q) => !q.more), extra = all.filter((q) => q.more);
+  // Anything already answered under "More options" shouldn't be hiding.
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const open = opened[`${at}`] ?? extra.some((q) => q.kind !== "availability" && answered(q, form));
+  const fit = useFit(form);
   const started = visible.some((q) => q.kind !== "availability" && answered(q, form));
 
   const go = (n: [number, number], d: number) => { clearTimeout(timer.current); setDir(d); setAt(n); window.scrollTo({ top: 0 }); };
@@ -58,12 +73,19 @@ export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, bu
   const set: Set = (key, v, single) => {
     const answers = { ...form.answers };
     if (v == null || v === "" || (Array.isArray(v) && !v.length)) delete answers[key]; else answers[key] = v;
+    // A follow-up that no longer applies takes its answer with it.
+    for (const q of STEPS.flatMap((x) => x.screens.flat())) {
+      if (!("key" in q)) continue;
+      if (!meets(q.when, answers)) delete answers[q.key];
+      const had = answers[q.key];
+      if (q.kind === "chips" && q.only && Array.isArray(had)) { const keep = had.filter((o) => meets(q.only![o], answers)); if (keep.length) answers[q.key] = keep; else delete answers[q.key]; }
+    }
     const f = { ...form, answers };
     change(f);
     clearTimeout(timer.current);
     // Everything here is answered and that tap can't have a second part, so
     // move along. Only once per screen, so going back to edit never jumps.
-    if (single && v != null && !last && !moved.current.has(`${at}`) && visible.every((q) => answered(q, f))) {
+    if (single && v != null && !last && !moved.current.has(`${at}`) && !extra.length && visible.every((q) => answered(q, f))) {
       moved.current.add(`${at}`);
       timer.current = window.setTimeout(next, 550);
     }
@@ -79,10 +101,10 @@ export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, bu
         <nav className={css.progress} aria-label="Setup steps">
           {STEPS.map((x, i) => {
             const I = STEP_ICON[x.title], n = x.screens.flat().filter((q) => shown(q, form) && q.kind !== "availability");
-            const ok = n.filter((q) => answered(q, form)).length;
+            const must = n.filter((q) => !q.more), ok = must.filter((q) => answered(q, form)).length;
             return (
-              <button key={x.title} type="button" aria-current={i === step ? "step" : undefined} data-done={ok === n.length} aria-label={`${x.title}, ${ok} of ${n.length} answered`} onClick={() => go([i, 0], i < step ? -1 : 1)}>
-                <span className={css.dot}>{ok === n.length ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : <I size={18} strokeWidth={2.3} aria-hidden="true" />}</span>
+              <button key={x.title} type="button" aria-current={i === step ? "step" : undefined} data-done={ok === must.length} aria-label={`${x.title}, ${ok} of ${must.length} answered`} onClick={() => go([i, 0], i < step ? -1 : 1)}>
+                <span className={css.dot}>{ok === must.length ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : <I size={18} strokeWidth={2.3} aria-hidden="true" />}</span>
                 <span>{x.title}</span>
               </button>
             );
@@ -92,15 +114,23 @@ export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, bu
         <div key={`${at}`} className={css.screen} data-dir={dir} onKeyDown={(e) => {
           if (e.key === "Enter" && e.target instanceof HTMLInputElement && e.target.type === "text" && !e.defaultPrevented) { e.preventDefault(); next(); }
         }}>
-          {step === 0 && sub === 0 && status === "NEW" && <p className={css.lead}>Only your name is needed to start. Skip anything else. The more you tell us, the better the trips.</p>}
+          {step === 0 && status === "NEW" && <p className={css.lead}>About two minutes. Skip anything you don&apos;t know yet.</p>}
           {visible.map((q, i) => <Field key={"key" in q ? q.key : q.kind + i} q={q} form={form} change={change} set={set} onRemoveGolfer={onRemoveGolfer} />)}
+          {extra.length > 0 && <div className={css.more}>
+            <button type="button" aria-expanded={open} onClick={() => setOpened((o) => ({ ...o, [`${at}`]: !open }))}><ChevronDown size={22} strokeWidth={2.4} aria-hidden="true" />{open ? "Fewer options" : "More options"}<small>{open ? "" : extra.map((q) => MORE[("key" in q ? q.key : q.kind)] ?? "").filter(Boolean).join(", ")}</small></button>
+            {open && extra.map((q, i) => <Field key={"key" in q ? q.key : q.kind + i} q={q} form={form} change={change} set={set} onRemoveGolfer={onRemoveGolfer} />)}
+          </div>}
+          {!last && <button type="button" className={`${css.link} ${css.skipHere}`} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "Skip to my trips"}</button>}
         </div>
       </section>
       <div className={css.dock}>
         <div className={css.dockIn}>
           <button type="button" className={css.ghost} disabled={index === 0} onClick={back}><ArrowLeft size={20} aria-hidden="true" /><span className={css.wideOnly}>Back</span></button>
-          <div className={css.meter} role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={total} aria-valuenow={index + 1}><i style={{ width: `${((index + 1) / total) * 100}%` }} /></div>
-          {!last && <button type="button" className={css.link} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "Skip to my trips"}</button>}
+          <div className={css.far}>
+            <p aria-live="polite">{fit ? (fit.places ? <><b key={fit.places}>{fit.places}</b> golf {fit.places === 1 ? "area fits" : "areas fit"}<span className={css.wideOnly}> so far, with {fit.courses.toLocaleString("en-US")} courses</span></> : <>Nothing fits. Try adding a place.</>) : " "}</p>
+            <div className={css.meter} role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={total} aria-valuenow={index + 1}><i style={{ width: `${((index + 1) / total) * 100}%` }} /></div>
+          </div>
+          {!last && <button type="button" className={`${css.link} ${css.skipAll}`} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "Skip to my trips"}</button>}
           <button type="button" className={css.hero} data-ready={started || last} disabled={busy} onClick={next}>{last ? (busy ? "Finding trips" : "Find our trips") : started ? "Next" : "Skip"}<ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" /></button>
         </div>
       </div>
@@ -117,6 +147,7 @@ function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Fo
       <RangeCalendar windows={form.windows} onChange={(windows) => change({ ...form, windows })} />
     </div>
   );
+  if (q.kind === "places") return <Places q={q} on={Array.isArray(form.answers.where) ? form.answers.where as string[] : []} set={(v) => set("where", v)} />;
   if (q.kind === "availability") return <Availability form={form} change={change} />;
   if (q.kind === "deadline") return (
     <div className={css.q}>
@@ -125,16 +156,16 @@ function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Fo
     </div>
   );
   if (q.kind === "chips") {
-    const opts = q.options === "crew" ? [...new Set(named(form).map((g) => g.name.trim()))] : q.options;
+    const opts = (q.options === "crew" ? [...new Set(named(form).map((g) => g.name.trim()))] : q.options).filter((o) => meets(q.only?.[o], form.answers));
     const on = Array.isArray(form.answers[q.key]) ? (form.answers[q.key] as string[]) : [];
     return (
       <div className={css.q} role="group" aria-label={q.label}>
-        <h2 className={css.lb}>{q.label}{q.booking && <span className={css.later}>For booking later</span>}</h2>
+        <h2 className={css.lb}>{q.label}</h2>
         {q.hint && <p className={css.hint}>{q.hint}</p>}
         <div className={css.chips}>
           {opts.map((o) => (
             <button key={o} type="button" aria-pressed={on.includes(o)}
-              onClick={() => (q.multi ? set(q.key, on.includes(o) ? on.filter((x) => x !== o) : [...on, o]) : set(q.key, on.includes(o) ? undefined : [o], true))}><AnswerIcon name={o} />{o}</button>
+              onClick={() => (q.multi ? set(q.key, on.includes(o) ? on.filter((x) => x !== o) : q.solo?.includes(o) ? [o] : [...on.filter((x) => !q.solo?.includes(x)), o]) : set(q.key, on.includes(o) ? undefined : [o], true))}><AnswerIcon name={o} />{o}</button>
           ))}
         </div>
       </div>
@@ -154,7 +185,55 @@ function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Fo
     <div className={css.q}>
       <label className={css.lb} htmlFor={q.key}>{q.label}</label>
       {q.hint && <p className={css.hint}>{q.hint}</p>}
-      <input id={q.key} type="text" className={css.in} maxLength={q.max ?? 300} placeholder={q.placeholder} value={typeof form.answers[q.key] === "string" ? (form.answers[q.key] as string) : ""} onChange={(e) => set(q.key, e.target.value)} />
+      {q.max && q.max > 300
+        ? <textarea id={q.key} rows={3} className={css.in} maxLength={q.max} placeholder={q.placeholder} value={typeof form.answers[q.key] === "string" ? (form.answers[q.key] as string) : ""} onChange={(e) => set(q.key, e.target.value)} />
+        : <input id={q.key} type="text" className={css.in} maxLength={q.max ?? 300} placeholder={q.placeholder} value={typeof form.answers[q.key] === "string" ? (form.answers[q.key] as string) : ""} onChange={(e) => set(q.key, e.target.value)} />}
+    </div>
+  );
+}
+
+/** What's behind "More options", in a word or two. */
+const MORE: Record<string, string> = { played: "courses you've done", non: "non-golfers", availability: "who can't make it", must: "must-have people", between: "drive times", guest: "resort courses", event: "games and shows", no: "deal breakers", deadline: "a vote deadline" };
+
+/** Counts what's left as they tap, so every answer does something you can see. */
+function useFit(form: Form) {
+  const [fit, setFit] = useState<{ places: number; courses: number } | null>(null);
+  const ask = JSON.stringify({ answers: form.answers, homes: form.golfers.map((g) => g.homeAirport).filter(Boolean) });
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => api<{ places: number; courses: number }>("/api/group-trips/fit", { method: "POST", body: JSON.parse(ask) }).then((r) => { if (live) setFit(r); }).catch(() => {}), 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [ask]);
+  return fit;
+}
+
+/** The whole world in one list. Whoever is planning sees their own part of it first. */
+function Places({ q, on, set }: { q: Extract<Question, { kind: "places" }>; on: string[]; set: (v: string[] | undefined) => void }) {
+  const [groups] = useState(() => {
+    const z = zoneHere(), home = PLACES.findIndex((g) => g.zone === z || (z === "LATAM" && g.zone === "CAN"));
+    return home > 0 ? [PLACES[home], ...PLACES.filter((_, i) => i !== home)] : PLACES;
+  });
+  const put = (v: string[]) => set(v.length ? v : undefined), any = on.includes(ANYWHERE), picked = on.filter((x) => x !== ANYWHERE);
+  return (
+    <div className={css.q} role="group" aria-label={q.label}>
+      <h2 className={css.lb}>{q.label}</h2><p className={css.hint}>{q.hint}</p>
+      <button type="button" className={css.anywhere} aria-pressed={any} onClick={() => put(any ? [] : [ANYWHERE])}><Globe size={26} strokeWidth={2} aria-hidden="true" /><span><b>Anywhere in the world</b><small>Show us the best four, wherever they are</small></span></button>
+      {groups.map((g) => {
+        const names = g.options.map((o) => o.name), all = names.every((n) => picked.includes(n));
+        return (
+          <div key={g.name} className={css.region} role="group" aria-label={g.name}>
+            <div><h3>{g.name}</h3><button type="button" className={css.link} aria-pressed={all} onClick={() => put(all ? picked.filter((x) => !names.includes(x)) : [...new Set([...picked, ...names])])}>{all ? "Clear" : "All of it"}</button></div>
+            <div className={css.chips}>
+              {g.options.map((o) => (
+                <button key={o.name} type="button" aria-pressed={picked.includes(o.name)} onClick={() => put(picked.includes(o.name) ? picked.filter((x) => x !== o.name) : [...picked, o.name])}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {o.flag ? <img src={`/atlas/flags/${o.flag}.svg`} alt="" width={26} height={19} /> : <AnswerIcon name={o.name} />}{o.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -216,7 +295,7 @@ function Crew({ form, change, onRemoveGolfer }: { form: Form; change: (f: Form) 
       </div>
       <div className={css.q}>
         <h2 className={css.lb}>Who&apos;s coming?</h2>
-        <p className={css.hint}>Put yourself first. A city is all we need. Everyone can fill in their own from the group link, so blanks are fine.</p>
+        <p className={css.hint}>Put yourself first. Cities anywhere in the world work, and your group can fill in their own later.</p>
         <div className={css.crew}>
           <div className={`${css.golfer} ${css.golferHead}`} aria-hidden="true"><span>Name</span><span>Coming from</span><span /></div>
           {form.golfers.map((g, i) => {

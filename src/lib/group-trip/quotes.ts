@@ -50,7 +50,7 @@ export async function partnersFor(state: string, abroad: boolean) {
 function briefFor(t: TripRow, o: OptionRow, golfers: number): Brief {
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
   const list = (k: string) => (Array.isArray(t.answers[k]) ? (t.answers[k] as string[]).join(", ") : "");
-  const wants = [["Lodging", "stay"], ["Rooms", "share"], ["Getting around", "car"], ["Walk or ride", "walk"], ["Tee times", "tee"], ["Skill level", "level"], ["Dates", "flex"], ["Deal breakers", "no"]]
+  const wants = [["Lodging", "stay"], ["Rooms", "share"], ["Getting around", "car"], ["Walk or ride", "walk"], ["Tee times", "tee"], ["36 in a day", "double"], ["Skill level", "level"], ["Group type", "type"], ["Would love to work in", "fun"], ["Might want tickets to", "event"], ["Deal breakers", "no"]]
     .map(([label, k]) => ({ label, value: list(k) })).filter((x) => x.value);
   return {
     where: o.destName, area: d ? `${d.area}, ${d.abroad?.country ?? d.state.slice(0, 2)}` : o.destName, dates: span(o.startDate, o.endDate), start: o.startDate, end: o.endDate,

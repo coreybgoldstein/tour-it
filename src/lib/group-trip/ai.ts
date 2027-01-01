@@ -74,7 +74,7 @@ function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
   const target = typeof input.answers.target === "number" ? input.answers.target : 0;
   const rounds = typeof input.answers.rounds === "number" ? input.answers.rounds : 3;
   const answers = QUESTIONS.flatMap((q) => {
-    if (!("key" in q) || (q.kind === "chips" && q.booking)) return [];
+    if (!("key" in q)) return [];
     const v = input.answers[q.key];
     if (v == null) return [];
     const unit = q.kind === "range" ? { usd: " dollars per person", hours: " hours", minutes: " minutes" }[q.unit] : "";
@@ -90,7 +90,7 @@ function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
     destinations: groups.map((found) => {
       const { d, legs } = found[0];
       return {
-        name: d.name, area: d.area, ...(d.abroad ? { country: d.abroad.country, know_before_you_go: knowBefore(d, found[0].w?.start) } : { state: d.state.slice(0, 2) }), known_for: d.tags.join(", "), best_months: `${d.season[0]} to ${d.season[1]}`,
+        name: d.name, area: d.area, ...(d.abroad ? { country: d.abroad.country, know_before_you_go: knowBefore(d, found[0].w?.start, input.golfers) } : { state: d.state.slice(0, 2) }), known_for: d.tags.join(", "), best_months: `${d.season[0]} to ${d.season[1]}`,
         close_to: groups.filter(([x]) => x.d !== d && milesBetween(x.d, d) < CLOSE).map(([x]) => x.d.name).join("; ") || undefined,
         lodging_idea: d.stay, minutes_from_airport: d.airportMin,
         getting_there: input.golfers.map((g, j) => `${g.name}: ${legs[j].how === "unknown" ? "unknown" : `${legs[j].how} ${legs[j].hours.toFixed(1)}h`}`).join("; "),

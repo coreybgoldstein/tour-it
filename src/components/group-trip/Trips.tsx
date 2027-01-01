@@ -83,13 +83,18 @@ export function FunList({ items, notes }: { items: FunItem[]; notes?: boolean })
   );
 }
 
+const lines = (s: string) => s.split(/(?<=\.) /).filter(Boolean);
 /** Something every trip on the page needs, like a passport, so it's said once instead of on each card. */
 export function sharedHeadsUp(notes: (string | null | undefined)[]) {
+  if (notes.length < 2) return null;
+  const common = lines(notes[0] ?? "").filter((l) => notes.every((n) => lines(n ?? "").includes(l)));
+  if (common.length) return common.join(" ");
   const most = notes.map((n) => [n, notes.filter((x) => x === n).length] as const).sort((a, b) => b[1] - a[1])[0];
-  if (!most?.[0] || most[1] < 2) return null;
-  // True everywhere, or a passport line most of them share. The odd one out keeps its own.
-  return most[1] === notes.length || (most[0].startsWith("Everyone needs a passport") && notes.every((n) => n?.includes("passport"))) ? most[0] : null;
+  // A passport line most of them share. The odd one out keeps its own.
+  return most[0] && most[1] > 1 && most[0].startsWith("Everyone needs a passport") && notes.every((n) => n?.includes("passport")) ? most[0] : null;
 }
+/** What's left to say on one card. */
+const without = (note: string, said: string | null) => { const up = lines(said ?? ""); return lines(note).filter((l) => !up.includes(l)).join(" ") || null; };
 export const HeadsUp = ({ children }: { children: ReactNode }) => <p className={css.heads}><AlertTriangle size={17} strokeWidth={2.4} aria-hidden="true" /><span>{children}</span></p>;
 
 /** Every card has the same rows in the same order, so four of them line up and read across. */
@@ -98,7 +103,8 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
 }) {
   const many = rounds > courses.length;
   // The passport line is already above the cards, so only say what's extra here. The full version is under Getting there.
-  const watch = !ai?.headsUp || ai.headsUp === said ? null : said?.startsWith("Everyone needs a passport") && ai.headsUp.startsWith("Everyone needs a passport and ") ? `You'd also need ${ai.headsUp.slice(30).split(". ")[0].replace(/\.$/, "")}.` : ai.headsUp;
+  const note = ai?.headsUp ?? null;
+  const watch = !note ? null : said?.startsWith("Everyone needs a passport") && note.startsWith("Everyone needs a passport and ") ? `You'd also need ${note.slice(30).split(". ")[0].replace(/\.$/, "")}.` : without(note, said ?? null);
   return (
     <article className={css.card} data-on={on} data-deal={deal} data-pick={!!onPick}
       // Anywhere on the card picks it. Links and buttons still do their own thing.
@@ -133,7 +139,7 @@ function PortInfo({ p, g, best }: { p: Port; g: Ground; best: boolean }) {
     <div className={css.port}>
       <Plane size={20} aria-hidden="true" />
       <p><b>{p.city} ({p.code})</b>{best ? "" : ", the closest airport"}<br />
-        {p.small ? (g.abroad ? "You'd connect on the way from the US." : "It's a smaller airport, so you'll probably connect.") : g.abroad ? "You can fly direct from some US cities." : "It's a big airport, so you'll have plenty of flights to pick from."}<br />
+        {p.small ? "It's a smaller airport, so you'll probably connect." : g.abroad ? "It has direct flights from a lot of big cities." : "It's a big airport, so you'll have plenty of flights to pick from."}<br />
         About {minutes(p.toBase)} by car to the {g.base.name} area, where you&apos;d likely stay.</p>
     </div>
   );
@@ -196,7 +202,7 @@ export function TripDetail({ destName, destAirport, airportMin, base, costs, gol
         {costs && <CostList costs={costs} there={there} thereNote="Average for the group. Everyone's own number is below" totalNote="Average per person" trip={trip} showPort />}
         <div className={css.maps}>
           {g && <TripMap g={g} />}
-          {!g?.abroad && <RouteMap destAirport={destAirport} destName={destName} homes={golfers.map((x) => x.homeAirport)} />}
+          {!g?.abroad && golfers.some((x) => place(x.homeAirport)?.country === "US") && <RouteMap destAirport={destAirport} destName={destName} homes={golfers.map((x) => x.homeAirport)} />}
         </div>
         <div className={css.span}>
           <div className={css.tableWrap}>

@@ -1,11 +1,12 @@
 import { US_AIRPORTS, airportByCode } from "@/data/airports";
 import { US_CITIES } from "@/data/us-cities";
+import { COUNTRIES, HOME_AIRPORTS, WORLD_CITIES } from "@/data/world-cities";
 import { AIRPORTS } from "./airports";
 
 // Where a golfer is coming from. Saved in `homeAirport` as a city ("New York
-// City, NY") or, for anyone picky, one airport ("JFK"). A city covers every
-// main airport near it.
-export type Place = { value: string; name: string; lat: number; lng: number; x: number; y: number; /** Best first. */ airports: string[]; city: boolean };
+// City, NY" or "Dublin, Ireland") or, for anyone picky, one airport ("JFK"). A
+// city covers every main airport near it.
+export type Place = { value: string; name: string; lat: number; lng: number; x: number; y: number; /** Best first. */ airports: string[]; city: boolean; /** Two letters, like "US" or "IE". */ country: string };
 
 /** Big and mid-size airports, the ones worth an hour's drive. */
 const HUBS = new Set("ATL AUS BDL BNA BOS BUF BUR BWI CLE CLT CMH CVG DAL DCA DEN DFW DTW EWR FLL HNL HOU IAD IAH IND JAX JFK LAS LAX LGA MCI MCO MDW MEM MIA MKE MSP MSY OAK OKC OMA ONT ORD PBI PDX PHL PHX PIT RDU RIC RSW SAN SAT SEA SFO SJC SLC SMF SNA STL TPA".split(" "));
@@ -28,13 +29,21 @@ function onMap(lat: number, lng: number): [number, number] {
   return [Math.round(1040.187 * p * Math.sin(t) + 480.02), Math.round(1039.737 * p * Math.cos(t) - 1055.04)];
 }
 
-type City = { name: string; state: string; lat: number; lng: number; key: string };
-const plain = (s: string) => s.toLowerCase().replace(/[.']/g, "").replace(/^saint /, "st ").replace(/\s+/g, " ").trim();
-let list: City[] | null = null, byValue: Map<string, City> | null = null;
+/** `state` is the country for anywhere outside the US, like "UK". `airports` only comes filled in for those. */
+type City = { name: string; state: string; lat: number; lng: number; key: string; country: string; airports?: string[] };
+let ports: Map<string, { lat: number; lng: number; small: boolean; city: string; country: string }> | null = null;
+/** Airports outside the US that people fly out of. */
+export function homeAirport(code: string) {
+  ports ??= new Map(HOME_AIRPORTS.split("\n").map((r) => { const [c, country, lat, lng, small, city] = r.split("|"); return [c, { lat: +lat, lng: +lng, small: small === "1", city, country }]; }));
+  return ports.get(code) ?? null;
+}
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[.']/g, "").replace(/^saint /, "st ").replace(/\s+/g, " ").trim();
+let list: City[] | null = null, world: City[] = [], byValue: Map<string, City> | null = null;
 function cities() {
   if (!list) {
-    list = US_CITIES.split("\n").map((r) => { const [name, state, lat, lng] = r.split("|"); return { name, state, lat: +lat, lng: +lng, key: plain(`${name}, ${state}`) }; });
-    byValue = new Map(list.map((c) => [`${c.name}, ${c.state}`, c]));
+    list = US_CITIES.split("\n").map((r) => { const [name, state, lat, lng] = r.split("|"); return { name, state, lat: +lat, lng: +lng, key: plain(`${name}, ${state}`), country: "US" }; });
+    world = WORLD_CITIES.split("\n").map((r) => { const [name, country, lat, lng, codes] = r.split("|"), state = COUNTRIES[country]; return { name, state, lat: +lat, lng: +lng, key: plain(`${name}, ${state}`), country, airports: codes.split(",") }; });
+    byValue = new Map([...world, ...list].map((c) => [`${c.name}, ${c.state}`, c]));
   }
   return list;
 }
@@ -56,15 +65,21 @@ export function place(value: string | null | undefined): Place | null {
   let p: Place | null = null;
   if (Object.hasOwn(AIRPORTS, value)) {
     const a = AIRPORTS[value];
-    p = { value, name: value, lat: a[0], lng: a[1], x: a[3], y: a[4], airports: [value], city: false };
+    p = { value, name: value, lat: a[0], lng: a[1], x: a[3], y: a[4], airports: [value], city: false, country: "US" };
+  } else if (/^[A-Z]{3}$/.test(value) && homeAirport(value)) {
+    const a = homeAirport(value)!, [x, y] = mapSpot(a.lat, a.lng);
+    p = { value, name: value, lat: a.lat, lng: a.lng, x, y, airports: [value], city: false, country: a.country };
   } else {
     cities();
     const c = byValue!.get(value);
-    if (c) {
+    if (c?.airports) {
+      const [x, y] = mapSpot(c.lat, c.lng);
+      p = { value, name: c.name, lat: c.lat, lng: c.lng, x, y, airports: c.airports, city: true, country: c.country };
+    } else if (c) {
       const airports = airportsNear(c.lat, c.lng), a = AIRPORTS[airports[0]];
       // Alaska and Hawaii sit in their own corner of the map.
       const [x, y] = c.lng < -130 ? [a[3], a[4]] : onMap(c.lat, c.lng);
-      p = { value, name: c.name, lat: c.lat, lng: c.lng, x, y, airports, city: true };
+      p = { value, name: c.name, lat: c.lat, lng: c.lng, x, y, airports, city: true, country: "US" };
     }
   }
   if (p) known.set(value, p);
@@ -77,40 +92,51 @@ export const airportsOf = (p: Place) => or(p.airports);
 export function placeLabel(value: string | null) {
   const p = place(value);
   if (!p) return "";
-  return p.city ? p.value : `${p.value}, ${airportByCode(p.value)?.city ?? AIRPORTS[p.value][5]}`;
+  return p.city ? p.value : `${p.value}, ${airportByCode(p.value)?.city ?? AIRPORTS[p.value]?.[5] ?? homeAirport(p.value)?.city}`;
 }
 
 const NICK: Record<string, string> = {
   nyc: "New York City, NY", ny: "New York City, NY", "new york": "New York City, NY", la: "Los Angeles, CA", dc: "Washington, DC", sf: "San Francisco, CA", philly: "Philadelphia, PA",
   vegas: "Las Vegas, NV", nola: "New Orleans, LA", slc: "Salt Lake City, UT", okc: "Oklahoma City, OK", stl: "St. Louis, MO", kc: "Kansas City, MO", chi: "Chicago, IL", indy: "Indianapolis, IN",
   "long island": "Hempstead, NY", "twin cities": "Minneapolis, MN", jax: "Jacksonville, FL", "ft lauderdale": "Fort Lauderdale, FL",
+  munchen: "Munich, Germany", ldn: "London, UK", hk: "Hong Kong, Hong Kong",
 };
 
 export type Found = { value: string; title: string; note: string; city: boolean };
 const cityRow = (value: string): Found => ({ value, title: value, note: airportsOf(place(value)!), city: true });
 
+/** Someone typing in Europe wants "Cork, Ireland" before "Corktown". Someone in Ohio doesn't. */
+const inUS = () => { try { return /^(America|US|Pacific\/Honolulu)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { return true; } };
+/** The same name can be in two countries, so put the place most people mean first. About the 600 biggest cities. */
+const famous = (c: City) => c.country !== "US" && world.indexOf(c) < 600;
+
 /** Cities first, biggest first, then single airports. */
 export function searchPlaces(typed: string, limit = 8): Found[] {
   const q = plain(typed);
   if (!q) return [];
-  const all = cities();
+  const us = cities(), all = inUS() ? [...us, ...world] : [...world, ...us];
   const nick = NICK[q] && byValue!.has(NICK[q]) ? [NICK[q]] : [];
+  const exactName = all.filter((c) => plain(c.name) === q).sort((a, b) => +famous(b) - +famous(a)).slice(0, 4);
   const starts = q.length > 1 ? all.filter((c) => c.key.startsWith(q)) : [];
   const inside = q.length > 2 ? all.filter((c) => !c.key.startsWith(q) && c.key.includes(` ${q}`)) : [];
-  const towns = [...new Set([...nick, ...[...starts, ...inside].map((c) => `${c.name}, ${c.state}`)])].slice(0, 6).map(cityRow);
-  const ports = US_AIRPORTS.filter((a) => Object.hasOwn(AIRPORTS, a.code) && (a.code.toLowerCase() === q || (q.length > 2 && plain(`${a.name} ${a.city}`).includes(q))))
+  // Leave room for both when a few letters match a lot of places.
+  const away = starts.filter((c) => (c.country === "US") !== inUS()).slice(0, 2);
+  const towns = [...new Set([...nick, ...[...exactName, ...starts.slice(0, 4), ...away, ...starts.slice(4), ...inside].map((c) => `${c.name}, ${c.state}`)])].slice(0, 6).map(cityRow);
+  const usPorts = US_AIRPORTS.filter((a) => Object.hasOwn(AIRPORTS, a.code) && (a.code.toLowerCase() === q || (q.length > 2 && plain(`${a.name} ${a.city}`).includes(q))))
     .map((a): Found => ({ value: a.code, title: a.code, note: `${a.name} only`, city: false }));
-  const exact = ports.filter((p) => p.value.toLowerCase() === q);
-  return [...exact, ...towns, ...ports.filter((p) => !exact.includes(p))].slice(0, limit);
+  const other = /^[a-z]{3}$/.test(q) ? homeAirport(q.toUpperCase()) : null;
+  const all3 = other ? [{ value: q.toUpperCase(), title: q.toUpperCase(), note: `${other.city} only`, city: false }, ...usPorts] : usPorts;
+  const exact = all3.filter((p) => p.value.toLowerCase() === q);
+  return [...exact, ...towns, ...all3.filter((p) => !exact.includes(p))].slice(0, limit);
 }
 
 /** For someone who types it all and never taps the list. */
 export function exactPlace(typed: string): string | null {
-  const q = plain(typed);
+  const q = plain(typed), code = q.toUpperCase();
   if (!q) return null;
-  if (Object.hasOwn(AIRPORTS, q.toUpperCase())) return q.toUpperCase();
-  const all = cities();
+  if (Object.hasOwn(AIRPORTS, code) || (/^[A-Z]{3}$/.test(code) && homeAirport(code) && ![...cities(), ...world].some((c) => c.key.startsWith(q)))) return code;
+  const us = cities();
   if (NICK[q] && byValue!.has(NICK[q])) return NICK[q];
-  const c = all.find((x) => x.key === q || plain(x.name) === q);
-  return c ? `${c.name}, ${c.state}` : null;
+  const hits = (inUS() ? [...us, ...world] : [...world, ...us]).filter((x) => x.key === q || plain(x.name) === q).sort((a, b) => +famous(b) - +famous(a));
+  return hits[0] ? `${hits[0].name}, ${hits[0].state}` : null;
 }

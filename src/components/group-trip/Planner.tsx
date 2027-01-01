@@ -22,7 +22,7 @@ import PlanBoard, { type PlanOp } from "./PlanBoard";
 import { ReachForm, TellGroup, newReach, type ReachDraft } from "./Updates";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
-import SetupForm, { newGolfer, type Form } from "./SetupForm";
+import SetupForm, { newGolfer, type Form, zoneHere } from "./SetupForm";
 import { FunList, FunNotes, HeadsUp, RoughNote, Rounds, sharedHeadsUp, TripCard, TripDetail, TripHero } from "./Trips";
 import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
@@ -34,7 +34,7 @@ type Confirm = { title: string; text: string; yes: string; run: () => void };
 const DRAFT = "tourit-plan-draft", MINE = "tourit-plan-trips";
 const read = <T,>(k: string): T | null => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } };
 const write = (k: string, v: unknown) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-const blank = (): Form => ({ name: "", answers: {}, windows: [], voteDeadline: null, golfers: [newGolfer(), newGolfer(), newGolfer(), newGolfer()] });
+const blank = (): Form => ({ name: "", answers: { zone: zoneHere() }, windows: [], voteDeadline: null, golfers: [newGolfer(), newGolfer(), newGolfer(), newGolfer()] });
 
 const toForm = (t: CaptainTrip): Form => ({
   name: t.name, answers: t.answers, windows: t.windows, voteDeadline: t.voteDeadline,
@@ -118,7 +118,7 @@ export default function Planner({ slug }: { slug?: string }) {
         const at = START_AT.find((x) => x.key === new URLSearchParams(window.location.search).get("start"));
         if (at) {
           const rest = { ...f.answers };
-          delete rest.abroad;
+          delete rest.where;
           const ours = !f.name.trim() || START_AT.some((x) => x.trip === f.name);
           const g = { ...f, name: ours ? at.trip : f.name, answers: { ...rest, ...at.answers } };
           write(DRAFT, g); show(g);

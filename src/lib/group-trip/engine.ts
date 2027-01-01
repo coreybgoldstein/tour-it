@@ -1,9 +1,12 @@
+import { AIRPORTS } from "./airports";
 import { DESTINATIONS } from "./allDestinations";
 import { near25, nightsBetween, usd } from "./format";
 import { funFor, wantedFun, type FunKind } from "./fun";
+import { place } from "./places";
 import { miles, travel } from "./travel";
 import type { AiNote, Answers, CostLine, DateWindow, Destination, EngineGolfer, SavedPick, SavedPicks, TravelLeg, TripCourse, TripPick } from "./types";
 import { TRIPS } from "./types";
+import { WORLD_AIRPORTS } from "./worldAirports";
 
 /** Fewer private budgets than this and a count could give someone away. */
 export const MIN_BUDGETS = 3;
@@ -14,14 +17,34 @@ export const milesBetween = (a: Destination, b: Destination) =>
 
 const REGIONS: Record<string, string[]> = {
   Southeast: ["NC", "SC", "GA", "AL", "MS", "KY", "WV", "VA", "TN", "AR"], Florida: ["FL"],
-  Northeast: ["NY", "MA", "VT", "CT", "ME", "MD", "NJ", "PA"], Midwest: ["IL", "WI", "MI", "MO", "NE", "IN", "MN"],
+  Northeast: ["NY", "MA", "VT", "CT", "ME", "MD", "NJ", "PA"],
+  Midwest: ["IL", "WI", "MI", "MO", "NE", "IN", "MN"],
   Southwest: ["AZ", "NV", "UT", "CA-S", "NM", "TX", "OK"], West: ["CA", "CA-S", "OR", "ID", "CO", "NV", "UT", "WA", "MT"], Hawaii: ["HI"],
-  Caribbean: ["DO", "PR", "JM", "BB", "BM", "BS", "CW", "AW", "TC", "AG"], "Mexico and Central America": ["MX", "CR", "PA"], Canada: ["CAN"],
-  Scotland: ["SCT"], Ireland: ["IRL"], "England and Wales": ["ENG", "WAL"], "Spain and Portugal": ["ES", "PT"], "Europe and beyond": ["EU"],
 };
+const CARIBBEAN = ["DO", "PR", "JM", "BB", "BM", "BS", "CW", "AW", "TC", "AG"];
+/** PA is Pennsylvania at home and Panama abroad, so trips abroad have their own list. */
+const ABROAD: Record<string, (d: Destination) => boolean> = {
+  Caribbean: (d) => CARIBBEAN.includes(d.state), "Mexico and Central America": (d) => ["MX", "CR", "PA"].includes(d.state), Canada: (d) => d.state === "CAN",
+  Scotland: (d) => d.state === "SCT", Ireland: (d) => d.state === "IRL", "England and Wales": (d) => d.state === "ENG" || d.state === "WAL", Spain: (d) => d.state === "ES", Portugal: (d) => d.state === "PT",
+  France: (d) => d.abroad?.country === "France", Morocco: (d) => d.abroad?.country === "Morocco", "More of Europe": (d) => d.state === "EU" && !["France", "Morocco"].includes(d.abroad!.country),
+};
+const inRegion = (r: string, d: Destination) => (d.abroad ? !!ABROAD[r]?.(d) : !!REGIONS[r]?.includes(d.state));
+
+const zoneOf = (d: Destination) => (!d.abroad ? "US" : d.state === "CAN" ? "CAN" : ["SCT", "IRL", "ENG", "WAL"].includes(d.state) ? "UKI" : ["ES", "PT", "EU"].includes(d.state) ? "EU" : "LATAM");
+const EUROPE = new Set("AL AD AT BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IT LV LT LU MT MC ME NL MK NO PL PT RO RS SK SI ES SE CH UA TR MA".split(" "));
+const LATIN = new Set("MX CR PA GT HN NI SV BZ CO VE EC PE DO JM BB BS TT KY CW AW PR CU HT".split(" "));
+/** Where "close to home" is when nobody picked a place. A Dublin crew shouldn't get Myrtle Beach. */
+const NEAR: Record<string, string[]> = { US: ["US"], CAN: ["CAN", "US"], LATAM: ["LATAM", "US"], UKI: ["UKI", "EU"], EU: ["EU", "UKI"] };
+const homeZone = (c: string) => (c === "US" ? "US" : c === "CA" ? "CAN" : ["GB", "IE", "IM", "JE", "GG"].includes(c) ? "UKI" : EUROPE.has(c) ? "EU" : LATIN.has(c) ? "LATAM" : "ANY");
+/** Null means the whole world is fair game. */
+function closeToHome(golfers: { homeAirport: string | null }[], a: Answers): Set<string> | null {
+  const homes = golfers.map((g) => place(g.homeAirport)?.country).filter((c): c is string => !!c).map(homeZone);
+  const zones = homes.length ? homes : [typeof a.zone === "string" ? a.zone : "US"];
+  return zones.some((z) => !NEAR[z]) ? null : new Set(zones.flatMap((z) => NEAR[z]));
+}
 const OFF_TAG: Record<string, string> = {
-  "Dine out": "food", Nightlife: "nightlife", Casino: "casino", Beach: "beach",
-  Breweries: "breweries", Spa: "resort", "Early nights": "remote",
+  "Great restaurants": "food", "Nights out": "nightlife", Casino: "casino", Beach: "beach",
+  "Breweries and distilleries": "breweries", Spa: "resort", "Quiet nights": "remote", "Hikes and outdoors": "outdoors",
 };
 const STAY_RATE: Record<string, number> = { "Cheapest that works": 0.75, "Resort on the course": 1.35 };
 /** A bed per person per night, by how pricey the area is (1 to 4). Ballparks. */
@@ -52,7 +75,7 @@ function combos(n: number, k: number) {
 export const validWindows = (ws: DateWindow[]) => ws.filter((w) => w.start && w.end && w.end >= w.start);
 
 /** Food and drinks per person per day, before the area's prices. My ballparks, not a quote. */
-const EAT = { in: 50, mix: 75, out: 100 }, NIGHT_OUT = 35, STEAK = 75, CHEF = 100;
+const EAT = { in: 50, mix: 75, out: 100 }, NIGHT_OUT = 35, DINNER = 75, CHEF = 100;
 const AREA = [1, 0.85, 1, 1.15, 1.3];
 
 /** Big areas can have 30 courses. Work with the best, plus the cheapest, plus anything they asked for. */
@@ -74,27 +97,31 @@ function price(d: Destination, courses: TripCourse[], rounds: number, nights: nu
     * stay
     * (list(a, "share")[0] === "Own room" ? 1.4 : 1)
     + (courses.some((c) => c.guest) ? 70 : 0);
-  const off = list(a, "off"), extras = list(a, "extras"), dine = off.includes("Dine out"), order = off.includes("Take-out or delivery");
-  const day = (dine === order ? EAT.mix : dine ? EAT.out : EAT.in) * (AREA[d.lodging] ?? 1);
+  const fun = list(a, "fun"), dine = fun.includes("Great restaurants"), home = fun.includes("Quiet nights") || fun.includes("Private chef");
+  const day = (dine === home ? EAT.mix : dine ? EAT.out : EAT.in) * (AREA[d.lodging] ?? 1);
   const golf = near25(fees * (inSeason ? 1 : 0.75)), bed = near25(nights * nightly);
-  const food = near25(day * (nights + 1) + (off.includes("Nightlife") ? NIGHT_OUT * nights : 0) + (extras.includes("Big steak dinner") ? STEAK : 0) + (extras.includes("Private chef") ? CHEF : 0));
-  const around = near25((d.abroad ? 45 : 20) * nights);
+  const food = near25(day * (nights + 1) + (fun.includes("Nights out") ? NIGHT_OUT * nights : 0) + (fun.includes("Group dinner") ? DINNER : 0) + (fun.includes("Private chef") ? CHEF : 0));
+  const around = near25((shuttles(d, courses, a) ? 10 : d.abroad ? 45 : 20) * nights);
   return { golf, stay: bed, food, around, total: golf + bed + food + around };
 }
+
+/** Everything on resort property, so nobody needs a car. Only true when the courses sit right together and it's a resort. */
+const shuttles = (d: Destination, courses: TripCourse[], a: Answers) => list(a, "car").includes("Resort shuttles") && d.tags.includes("resort") && courses.length > 0
+  && Math.max(...courses.map((c) => miles(courses[0].lat, courses[0].lng, c.lat, c.lng))) < 4;
 
 const near5 = (n: number) => Math.round(n / 5) * 5;
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** The same numbers with a plain reason for each. */
 function costLines(c: Candidate, rounds: number, a: Answers): CostLine[] {
   const p = price(c.d, c.courses, rounds, c.nights, c.inSeason, a), guesses = c.courses.filter((x) => x.rough).length;
-  const off = list(a, "off"), extras = list(a, "extras"), dine = off.includes("Dine out"), order = off.includes("Take-out or delivery");
-  const plus = [off.includes("Nightlife") && "nights out", extras.includes("Big steak dinner") && "a steak dinner", extras.includes("Private chef") && "a private chef"].filter((x): x is string => !!x);
+  const fun = list(a, "fun"), dine = fun.includes("Great restaurants"), home = fun.includes("Quiet nights") || fun.includes("Private chef");
+  const plus = [fun.includes("Nights out") && "nights out", fun.includes("Group dinner") && "one big group dinner", fun.includes("Private chef") && "a private chef"].filter((x): x is string => !!x);
   const share = list(a, "share")[0];
   return [
     { kind: "golf", amount: p.golf, detail: `${many(rounds, "round")}${c.inSeason ? "" : ", off-season rates"}${guesses ? `, ${guesses === c.courses.length ? "all rough prices" : many(guesses, "rough price")}` : ""}` },
     { kind: "stay", amount: p.stay, detail: `${many(c.nights, "night")}, about ${usd(near5(p.stay / c.nights))} a night each${share === "Own room" ? " for your own room" : ""}` },
-    { kind: "food", amount: p.food, detail: `${many(c.nights + 1, "day")}${dine === order ? ", some meals out and some in" : dine ? ", mostly eating out" : ", mostly take-out"}${plus.length ? `, plus ${said(plus)}` : ""}` },
-    { kind: "around", amount: p.around, detail: c.d.abroad ? "Van or rides once you're there" : "Gas and rides once you're there" },
+    { kind: "food", amount: p.food, detail: `${many(c.nights + 1, "day")}${dine === home ? ", some meals out and some in" : dine ? ", mostly eating out" : ", mostly eating in"}${plus.length ? `, plus ${said(plus)}` : ""}` },
+    { kind: "around", amount: p.around, detail: shuttles(c.d, c.courses, a) ? "The courses are together, so resort shuttles should cover it" : c.d.abroad ? "Van or rides once you're there" : "Gas and rides once you're there" },
   ];
 }
 
@@ -114,6 +141,21 @@ export function onDates(destSlug: string, courses: TripCourse[], w: DateWindow, 
   return { baseCost: Math.round(base), avgCost: Math.round(avg), costs };
 }
 
+const VIEWS = ["ocean", "mountain", "links", "desert"];
+/** Courses people rave about that aren't on every top 100 list and don't cost a fortune. */
+const gems = (cs: TripCourse[]) => cs.filter((c) => !c.rank && (c.stars ?? 0) >= 3 && c.fee <= 175).length / cs.length;
+const needsChange = (code: string) => !!(WORLD_AIRPORTS[code]?.[2] ?? AIRPORTS[code]?.[2]);
+
+/** How much is still on the table as the captain taps. Same hard filters as the real search, without the pricing. */
+export function inPlay({ golfers, answers: a }: Pick<MatchInput, "answers"> & { golfers: { homeAirport: string | null }[] }) {
+  const regions = list(a, "where"), anywhere = regions.includes("Anywhere"), near = closeToHome(golfers, a), fly = num(a, "fly"), skip = list(a, "guest")[0] === "Skip them";
+  const style = list(a, "style").filter((s) => s !== "Open to anything").map((s) => s.toLowerCase());
+  const left = DESTINATIONS.filter((d) => (anywhere || (regions.length ? regions.some((r) => inRegion(r, d)) : !near || near.has(zoneOf(d))))
+    && (!style.length || style.some((s) => d.tags.includes(s)))
+    && (!fly || golfers.every((g) => travel(g.homeAirport, d.airport, d.airportMin).hours <= fly)));
+  return { places: left.length, courses: left.reduce((n, d) => n + d.courses.filter((c) => !(c.guest && skip)).length, 0) };
+}
+
 function search({ golfers, windows, answers: a }: MatchInput) {
   const ws: (DateWindow | null)[] = validWindows(windows);
   if (!ws.length) ws.push(null);
@@ -123,9 +165,10 @@ function search({ golfers, windows, answers: a }: MatchInput) {
   const maxBetween = num(a, "between") ?? 60;
   const mustPlay = text(a, "mustPlay");
   const played = text(a, "played").split(",").map((s) => s.trim()).filter((s) => s.length > 3);
-  const regions = [...list(a, "region"), ...list(a, "abroad")], prio = list(a, "prio"), ceil = list(a, "ceil")[0];
-  const style = list(a, "style").map((s) => s.toLowerCase());
-  const off = list(a, "off").map((o) => OFF_TAG[o]).filter(Boolean);
+  const regions = list(a, "where"), anywhere = regions.includes("Anywhere"), near = closeToHome(golfers, a), prio = list(a, "prio"), ceil = list(a, "ceil")[0];
+  const style = list(a, "style").filter((s) => s !== "Open to anything").map((s) => s.toLowerCase());
+  const noChange = list(a, "no").includes("No connecting flights");
+  const off = list(a, "fun").map((o) => OFF_TAG[o]).filter(Boolean);
   const must = new Set(list(a, "must"));
   const want = wantedFun(a);
   const skipGuest = list(a, "guest")[0] === "Skip them";
@@ -135,13 +178,13 @@ function search({ golfers, windows, answers: a }: MatchInput) {
   const byDest: Candidate[][] = [];
   for (const d of DESTINATIONS) {
     const named = !!mustPlay && d.courses.some((c) => c.name.toLowerCase().includes(mustPlay));
-    if (regions.length ? !regions.some((r) => REGIONS[r]?.includes(d.state)) : d.abroad && !named) continue;
+    if (!anywhere && (regions.length ? !regions.some((r) => inRegion(r, d)) : near && !near.has(zoneOf(d)) && !named)) continue;
     const pool = lineUp(d.courses.filter((c) => !played.some((p) => c.name.toLowerCase().includes(p)) && !(c.guest && skipGuest)), mustPlay);
     const k = Math.min(rounds, pool.length);
     if (k < Math.min(rounds, 3)) continue;
     const legs = golfers.map((g) => travel(g.homeAirport, d.airport, d.airportMin));
     const longest = Math.max(0, ...legs.map((l) => l.hours));
-    const maxHours = num(a, "fly") ?? (d.abroad ? 11 : 6);
+    const maxHours = num(a, "fly") ?? (anywhere ? 16 : d.abroad ? 11 : 6);
     const styleFit = style.length ? style.filter((s) => d.tags.includes(s)).length / style.length : 0.6;
     const offFit = off.length ? off.filter((o) => d.tags.includes(o)).length / off.length : 0.5;
     // A game that's likely to happen counts for more than one that might not.
@@ -150,7 +193,8 @@ function search({ golfers, windows, answers: a }: MatchInput) {
       for (const x of funFor(d.slug, w?.start ?? "", w?.end ?? "", want)) if (x.wanted) best.set(x.kind, Math.max(best.get(x.kind) ?? 0, ((x.odds ?? 100) / 100) * (x.shaky ? 0.5 : 1)));
       return [w, Math.min(12, 4 * [...best.values()].reduce((s, n) => s + n, 0))];
     }));
-    const found: Candidate[] = [];
+    const found: Candidate[] = [], wantShuttle = list(a, "car").includes("Resort shuttles");
+    const lively = funFor(d.slug, ws[0]?.start ?? "", ws[0]?.end ?? "", []).length + ["nightlife", "food", "casino", "breweries"].filter((t) => d.tags.includes(t)).length;
 
     for (const ix of combos(pool.length, k)) {
       const courses = ix.map((i) => pool[i]);
@@ -175,14 +219,19 @@ function search({ golfers, windows, answers: a }: MatchInput) {
         const score =
           24 * (budgets ? fits / budgets : targetFit) + 20 * (canMake / N) + 14 * targetFit
           + (prio.includes("Best value") ? 16 * Math.max(0, 1 - avg / 3000) : 0)
-          + quality * (prio.includes("Great courses") ? 26 : 15)
+          + quality * (prio.includes("Bucket list courses") ? 26 : 15)
+          + (prio.includes("Hidden gems") ? 14 * gems(courses) : 0)
+          + (prio.includes("Big views") ? 4 * Math.min(2, VIEWS.filter((v) => d.tags.includes(v)).length) : 0)
+          + (prio.includes("Fun off the course") ? 2.5 * Math.min(4, lively) : 0)
+          - (noChange && legs.some((l) => l.how === "fly") && needsChange(d.airport) ? 10 : 0)
+          + (wantShuttle && shuttles(d, courses, a) ? 8 : 0)
           + (inSeason ? 14 : -32) + 8 * styleFit + 6 * offFit
           - Math.max(0, longest - maxHours) * 9
           - Math.max(0, spread - maxBetween) * 0.5
           - (missing ? 500 : 0) + (mustHits ? 28 + 14 * mustHits : 0)
           + funHere.get(w)!
           - 4 * (courses.filter((c) => c.rough).length / k) // a price we know beats a guess, all else equal
-          - d.airportMin / (prio.includes("Easy logistics") ? 9 : 30);
+          - d.airportMin / (prio.includes("Short drives") ? 9 : 30) - (prio.includes("Short drives") ? spread * 0.12 : 0);
         found.push({ d, courses, w, nights, base, avg, legs, canMake, quality, longest, guest: courses.some((c) => c.guest), inSeason, score });
       }
     }
@@ -217,11 +266,18 @@ export function shortlist(input: MatchInput): Candidate[][] {
 const said = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const ASKED: Record<string, FunKind> = { NFL: "nfl", "College football": "cfb", NBA: "nba", "College hoops": "hoops", MLB: "mlb", NHL: "nhl" };
 
-/** Passports, permits and storm season for a trip abroad. */
-export function knowBefore(d: Destination, start?: string) {
-  if (!d.abroad) return null;
+const COUNTRY: Record<string, string> = { Scotland: "GB", England: "GB", Wales: "GB", "Northern Ireland": "GB", Ireland: "IE", Spain: "ES", Portugal: "PT", France: "FR", Italy: "IT", Germany: "DE", Netherlands: "NL", Sweden: "SE", Canada: "CA", Mexico: "MX" };
+/** Passports, permits and storm season. The notes we keep are written for Americans, so anyone else gets told to check. */
+export function knowBefore(d: Destination, start: string | undefined, golfers: { homeAirport: string | null }[]) {
+  const homes = [...new Set(golfers.map((g) => place(g.homeAirport)?.country).filter((c): c is string => !!c))];
+  const all = homes.length ? homes : ["US"], there = d.abroad ? COUNTRY[d.abroad.country] : "US";
+  if (all.every((c) => c === there)) return null;
   const month = start ? +start.slice(5, 7) : 0;
-  return d.abroad.know + (d.abroad.storms && month >= 6 && month <= 11 ? " It's also hurricane season then." : "");
+  if (all.some((c) => c !== "US")) {
+    const rest = (d.abroad?.know ?? "").split(/(?<=\.) /).filter((s) => s && !/passport|State Department/.test(s)).join(" ");
+    return ["Check what passport or visa each of you needs.", rest, d.abroad?.storms && month >= 6 && month <= 11 && "It's also hurricane season then."].filter(Boolean).join(" ");
+  }
+  return d.abroad!.know + (d.abroad!.storms && month >= 6 && month <= 11 ? " It's also hurricane season then." : "");
 }
 
 /** "Tralee Golf Club" reads better as "Tralee" in a sentence. Anything in brackets stays, since it can be a different course. */
@@ -255,7 +311,7 @@ export function plainNote(c: Candidate, input: MatchInput): AiNote {
   const out = input.golfers.filter((g) => c.w && g.canMake[c.w.id] === false).map((g) => g.name);
   const missing = Object.keys(ASKED).filter((k) => list(a, "event").includes(k) && !fun.some((x) => x.kind === ASKED[k]));
   const limit = num(a, "fly") ?? (c.d.abroad ? 11 : 6);
-  const rides = list(a, "walk").includes("Ride") || /cart|knee|hip|back|walk/.test(text(a, "diet"));
+  const rides = list(a, "walk").includes("Ride") || list(a, "no").includes("No walking-only courses") || /\b(cart|knee|hip|bad back|can't walk)/.test(text(a, "notes"));
   const first = [
     target && c.avg > target * 1.03 && (hard ? "It goes over your hard limit." : "It goes over what you wanted to spend."),
     rides && c.d.tags.includes("walking") && "Some courses here are walking only, so check before you book.",
@@ -267,7 +323,7 @@ export function plainNote(c: Candidate, input: MatchInput): AiNote {
     missing.length && `No ${said(missing)} here on your dates.`,
   ].find((x): x is string => !!x) ?? null;
   // Passports and permits always get said, whatever else there is to watch for.
-  const headsUp = [first, knowBefore(c.d, c.w?.start)].filter(Boolean).join(" ") || null;
+  const headsUp = [first, knowBefore(c.d, c.w?.start, input.golfers)].filter(Boolean).join(" ") || null;
   return { why, headsUp };
 }
 
@@ -331,8 +387,14 @@ export function matchTrips(input: MatchInput, spot: number[] = [], swap: number[
       return (c.score > top - 45 ? 0 : -999) + c.score - same * 14;
     }],
   ];
+  // "Anywhere in the world" should feel like it. Two of the four have to come from parts of the world the others don't.
+  const world = list(input.answers, "where").includes("Anywhere");
   for (const [label, rate] of formula.slice(slots.length)) {
-    const pool = MIN_MILES_APART.map((gap) => byDest.filter(clear(gap))).find((p) => p.length) ?? [];
+    let pool = MIN_MILES_APART.map((gap) => byDest.filter(clear(gap))).find((p) => p.length) ?? [];
+    if (world && used.length && (label === "Best golf" || label === "Something different")) {
+      const seen = new Set(used.map((u) => zoneOf(u[0].d))), fresh = pool.filter((b) => !seen.has(zoneOf(b[0].d)) && b[0].inSeason);
+      if (fresh.length) pool = fresh;
+    }
     const found = pool.sort((x, y) => rate(y[0]) - rate(x[0]))[0];
     if (found) used.push(found);
     slots.push({ label, found, ai: null });

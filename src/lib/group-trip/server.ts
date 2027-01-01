@@ -7,7 +7,7 @@ import { rateLimit } from "@/lib/rateLimit";
 import { place } from "./places";
 import { DESTINATIONS } from "./allDestinations";
 import { budgetFit } from "./engine";
-import { cleanAnswers } from "./questions";
+import { cleanAnswers, upgrade } from "./questions";
 import { captainQuotes } from "./quotes";
 import { bookedView, travelView } from "./bookedServer";
 import { inboxView, tripAddress } from "./inbox";
@@ -103,7 +103,7 @@ export async function loadTrip(slug: string): Promise<TripRow> {
   if (!/^[a-z0-9-]{4,60}$/.test(slug)) throw new ApiError(404, "We can't find that trip.");
   const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId,lockedAt,aiPicks,contactEmail,quoteNote,quotesAskedAt,plan,bookBy,captainUserId").eq("slug", slug).maybeSingle());
   if (!t) throw new ApiError(404, "We can't find that trip. Check the link, or ask your captain for it again.");
-  return t as TripRow;
+  return { ...t, answers: upgrade(t.answers ?? {}) } as TripRow;
 }
 export const captainKey = (req: NextRequest, slug: string) => req.cookies.get(capName(slug))?.value;
 /** A second key to the same trip, for a captain who signs in. Only our server can work it out, and it dies with the link to the account. */

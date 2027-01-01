@@ -27,7 +27,7 @@ export function draftPlan(o: { destSlug: string; startDate: string; endDate: str
   const days = planDays(o.startDate, o.endDate);
   if (days.length < 2 || !o.courses.length) return [];
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug), town = d?.town, near = town ? `in ${town}` : "near where you're staying", far = d && WORLD_AIRPORTS[d.airport];
-  const last = days.length - 1, overnight = !!far && far[1] > -30; // flights to Europe land the next morning
+  const last = days.length - 1, overnight = !!far && far[1] > -30 && !["UKI", "EU", "ANY"].includes(String(answers.zone)); // flights to Europe land the next morning
   const land = overnight && last >= 2 ? 1 : 0;
   const items: PlanItem[] = [], n: Record<string, number> = {};
   // Ids only depend on the trip, so a thumbs up on our draft still fits after the captain starts editing.
@@ -40,7 +40,7 @@ export function draftPlan(o: { destSlug: string; startDate: string; endDate: str
   const rounds = typeof answers.rounds === "number" ? answers.rounds : 3;
   const total = Math.max(o.courses.length, Math.min(rounds, 10));
   const full = Array.from({ length: Math.max(0, last - land - 1) }, (_, i) => land + 1 + i);
-  const late = has(answers, "arr", "Land and settle in") ? [] : [land], twice = has(answers, "tee", "36 in a day is fine");
+  const late = has(answers, "arr", "Land and settle in") ? [] : [land], twice = has(answers, "double", "Bring it on");
   type Slot = { day: number; part: Part };
   const am = full.map((day): Slot => ({ day, part: "morning" })), pm = full.map((day): Slot => ({ day, part: "afternoon" })), arrive = late.map((day): Slot => ({ day, part: "afternoon" }));
   const eager = has(answers, "arr", "Play the day we land") ? [...arrive, ...am] : [...am, ...arrive];
@@ -67,7 +67,7 @@ export function draftPlan(o: { destSlug: string; startDate: string; endDate: str
   });
 
   // 3. Getting there and back.
-  if (land) { add(0, "evening", "travel", "Fly out overnight", "Most flights from the US land the next morning."); add(1, "morning", "travel", "Land and check in", `Drop the bags${town ? ` in ${town}` : ""} and stay awake.`); }
+  if (land) { add(0, "evening", "travel", "Fly out overnight", "Most flights across the Atlantic land the next morning."); add(1, "morning", "travel", "Land and check in", `Drop the bags${town ? ` in ${town}` : ""} and stay awake.`); }
   else add(0, "midday", "travel", "Everyone gets in", `Meet up ${near}.`);
   slots.forEach((s, i) => add(s.day, s.part, "golf", line[i].c.name, line[i].again ? "Second time around." : NOTE[line[i].c.id] ? NOTE[line[i].c.id] : s.day === land && land ? "Later tee time, since you just landed." : ""));
   add(last, slots.some((s) => s.day === last) ? "afternoon" : "morning", "travel", "Head home");
@@ -96,11 +96,11 @@ export function draftPlan(o: { destSlug: string; startDate: string; endDate: str
   // 5. Dinners that matter.
   add(land, "evening", "food", "Easy first dinner", `Somewhere close by${town ? ` in ${town}` : ""}.`);
   const extra = (label: string, title: string, kind: PlanKind, note = "") => {
-    if (!has(answers, "extras", label)) return;
+    if (!has(answers, "fun", label)) return;
     const day = full.find((i) => i !== last - 1 && !items.some((x) => x.day === days[i] && x.part === "evening"));
     if (day != null) add(day, "evening", kind, title, note);
   };
-  extra("Big steak dinner", "Big steak dinner", "food"); extra("Private chef", "Private chef at the house", "food"); extra("Poker night", "Poker night", "fun", "Low stakes. Probably."); extra("Cigars", "Cigars on the patio", "fun");
+  extra("Group dinner", "Big group dinner", "food", "Book this one early. Big tables go first."); extra("Private chef", "Private chef at the house", "food"); extra("Spa", "Spa time", "fun", "Worth booking ahead.");
   if (last - 1 > land) add(last - 1, "evening", "food", "Last night dinner", "Hand out the awards and settle the bets.");
   return sortPlan(items);
 }
