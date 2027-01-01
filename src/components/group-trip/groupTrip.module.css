@@ -164,11 +164,11 @@
 .pickBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #d9a400}.pickBtn[data-on=true]{background:var(--g);box-shadow:none;color:#fff!important}.pickBtn small{font:500 15px var(--t);opacity:.9}
 .stand{background:#e4f2df;border-radius:12px;padding:18px;margin-top:20px;scroll-margin-top:12px}.stand+.step{border-top:0}
 .dock[data-vote] .dockIn{max-width:560px;justify-content:space-between}.dock[data-vote] p{font-weight:600;font-size:16px;line-height:1.3}.dock[data-vote] .hero{flex:none}
-.costs ul{list-style:none;margin:0;padding:0}.costs li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.costs li>span{flex:1}.costs li>b{font-variant-numeric:tabular-nums;font-size:19px}.costs small{display:block;font-size:15px;color:var(--mut);line-height:1.35}
-.costs li>svg{flex:none;padding:8px;width:38px;height:38px;border-radius:8px;background:var(--c);color:var(--ci,#fff)}
+.costs ul{list-style:none;margin:0;padding:0}.costs li{border-bottom:1px solid var(--line)}.costs li>div,.costs summary{display:flex;gap:12px;align-items:center;padding:10px 0}.costs summary{cursor:pointer;list-style:none;min-height:60px}.costs summary::-webkit-details-marker{display:none}.costs li>div>span,.costs summary>span{flex:1}.costs li>div>b,.costs summary>b{font-variant-numeric:tabular-nums;font-size:19px}.costs small{display:block;font-size:15px;color:var(--mut);line-height:1.35}
+.costs li>div>svg,.costs summary>svg:first-child{flex:none;padding:8px;width:38px;height:38px;border-radius:8px;background:var(--c);color:var(--ci,#fff)}
 .costs [data-kind=golf]{--c:#2d7a42}.costs [data-kind=stay]{--c:#0f4425}.costs [data-kind=food]{--c:#ffcf33;--ci:#0d2b1a}.costs [data-kind=around]{--c:#9cc79f;--ci:#0d2b1a}.costs [data-kind=there]{--c:#2f7fb8}
 .costBar{display:flex;gap:3px;height:22px;border-radius:6px;overflow:hidden;margin-bottom:8px}.costBar i{flex:1 1 0;background:var(--c)}
-.costs .costTotal{border-bottom:0;padding-top:14px}.costTotal b{font-size:19px}.costs .costTotal>b{font:800 38px/1 var(--d)}
+.costs .costTotal{border-bottom:0;padding-top:14px}.costTotal b{font-size:19px}.costs .costTotal>div>b{font:800 38px/1 var(--d)}
 .span{grid-column:1/-1}.colWide{white-space:nowrap}
 .how{list-style:none;counter-reset:h;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto auto;gap:0 22px}
 .how li{counter-increment:h;background:#fff;border-radius:12px;padding:20px;display:grid;grid-row:span 3;grid-template-rows:subgrid;box-shadow:0 8px 28px rgba(13,43,26,.12)}
@@ -322,3 +322,16 @@
 .address button{display:inline-flex;align-items:center;gap:10px;max-width:100%;margin-top:10px;min-height:48px;background:#fff;border:2px solid #b4c9b6;border-radius:8px;padding:8px 14px;font-weight:700;text-align:left}.address button span{overflow-wrap:anywhere}.address button svg{flex:none;color:var(--g)}.address button:hover{border-color:var(--g)}
 .inbox{background:#fff6d8;border:2px solid var(--flag);align-items:center;flex-wrap:wrap}.inbox>svg{flex:none;color:var(--warm)}.inbox>p{flex:1 1 260px}.inbox>span{display:flex;gap:12px;align-items:center}
 .onSheet .in{margin-bottom:8px;font-size:16px}
+
+/* What's behind each price, and the trip up close */
+.chev{flex:none;color:var(--g);transition:transform .2s}.costs details[open] .chev{transform:rotate(180deg)}.costs summary:hover>span>b{text-decoration:underline;text-underline-offset:4px}
+.behind{background:#fff;border-radius:10px;padding:14px 16px;margin:0 0 14px;display:grid;gap:12px;font-size:16px;line-height:1.45}.page .behind p{margin:0}
+.costs .moreList li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-color:var(--line)}.costs .moreList li:last-child{border:0}.costs .moreList li>b{font-size:16px;font-variant-numeric:tabular-nums}
+.port{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px}.port svg{color:#1f5f94;margin-top:2px}.maps{display:grid;gap:22px;min-width:0}
+.ground{margin:0;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 3px 12px rgba(13,43,26,.08)}.groundMap{background:#cfe6f3;aspect-ratio:3/2}.groundMap svg{display:block;width:100%;height:100%}.groundMap text{font-family:var(--t);font-weight:700;stroke-linejoin:round}
+.ground figcaption{padding:16px 18px}.ground ol{list-style:none;margin:8px 0 10px;padding:0}.ground li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ground li i{font:700 15px/24px var(--t);width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center}.ground li b{font-variant-numeric:tabular-nums;white-space:nowrap}.ground small{color:var(--mut);font-size:15px}
+.badge{position:absolute;z-index:1;top:14px;right:14px;width:84px;height:84px;padding:9px;border-radius:12px;display:grid;place-items:center;box-shadow:0 3px 12px rgba(5,22,12,.35)}.badge img{display:block;width:100%;height:100%;object-fit:contain}.badge[data-flag]{width:60px;height:45px;padding:0;overflow:hidden;border:2px solid #fff;border-radius:6px}.badge[data-flag] img{object-fit:cover}
+.poster[data-flag]>i{position:absolute;inset:0;background:center/cover no-repeat}.poster .where{position:absolute;top:14px;right:14px;width:84px;height:84px;padding:11px;display:grid;place-items:center;background:#0f3d22;border-radius:12px;box-shadow:0 3px 12px rgba(5,22,12,.35)}.poster .where .outline,.tripHeroShot .poster .where .outline,.voteShot .poster .where .outline{height:auto;width:auto;max-width:62px;max-height:62px;margin:0;filter:none}.poster .where .outline{block-size:62px}.poster .where b{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-width:2px}
+.bigLogo{width:46%;max-width:230px;aspect-ratio:1;border-radius:16px;padding:16px;margin-bottom:12%;display:grid;place-items:center;box-shadow:0 8px 24px rgba(5,22,12,.35)}.bigLogo img{width:100%;height:100%;object-fit:contain}.tripHeroShot .bigLogo,.voteShot .bigLogo{width:auto;height:76%;margin:0}
+.tripHeroShot .poster[data-flag]>i{background-size:auto 100%;background-color:#123d24}
+.shot:has(.poster[data-flag])::after{inset:22% 0 0;background:linear-gradient(transparent,rgba(5,22,12,.62) 55%,rgba(5,22,12,.86))}.shot .poster:not([data-flag])>.outline{height:44%;margin-bottom:16%}

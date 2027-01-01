@@ -2,6 +2,7 @@
 // Expedia Group creator links (Expedia and Vrbo), so Tour It earns a commission
 // if they book there. Links go straight to Expedia's own affiliate address:
 // their terms don't allow redirects through our site.
+import { AREAS } from "./areas";
 import { AIRPORTS } from "./airports";
 import { WORLD_AIRPORTS } from "./worldAirports";
 import { place } from "./places";
@@ -42,7 +43,7 @@ export function safeSite(raw: string | null | undefined) {
  * `home` is the golfer looking at it (city or airport), when we know it.
  */
 export function bookingPlan(o: {
-  dest: Pick<Destination, "name" | "area" | "state" | "town" | "airport" | "abroad"> | null; start: string; end: string; courses: TripCourse[];
+  dest: Pick<Destination, "slug" | "name" | "area" | "state" | "town" | "airport" | "abroad"> | null; start: string; end: string; courses: TripCourse[];
   crew: number; home?: string | null; sites?: Record<string, string>; town?: string | null;
 }): BookPlan {
   // Region names like "Central Florida" make poor searches, so the courses' own town comes first.
@@ -65,11 +66,12 @@ export function bookingPlan(o: {
 
   const from = place(o.home ?? null);
   const abroad = !!o.dest && !!WORLD_AIRPORTS[o.dest.airport];
-  const to = o.dest && (abroad || AIRPORTS[o.dest.airport]) ? o.dest.airport : "";
+  const big = o.dest ? AREAS[o.dest.slug]?.[7] : undefined; // the closest one needs a connection, so send them to the one with flights
+  const to = o.dest && (abroad || AIRPORTS[o.dest.airport]) ? big ?? o.dest.airport : "";
   // The closest airport is fine at home. Overseas, start with the one that has the flights.
   const out = from && ((abroad && GATEWAYS.find((g) => from.airports.includes(g))) || from.airports[0]);
   const fly = from && to && !from.airports.includes(to)
-    ? { label: `Flights from ${from.name}`, note: `Into ${to}, ${span(o.start, o.end)}`, paid: false,
+    ? { label: `Flights from ${from.name}`, note: `Into ${to}, ${span(o.start, o.end)}${big ? `. ${o.dest!.airport} is closer but needs a connection` : ""}`, paid: false,
         href: `https://www.google.com/travel/flights?${q({ q: `Flights to ${to} from ${out ?? from.name} on ${o.start} through ${o.end}` })}` }
     : null;
   return { stay, golf, fly };

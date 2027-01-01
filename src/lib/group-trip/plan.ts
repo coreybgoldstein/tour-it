@@ -4,6 +4,7 @@
 import { DESTINATIONS } from "./allDestinations";
 import { addDays, nightsBetween } from "./format";
 import { funFor, wantedFun, type FunItem } from "./fun";
+import { ground } from "./logistics";
 import { PARTS, type Answers, type Part, type PlanItem, type PlanKind, type TripCourse } from "./types";
 import { WORLD_AIRPORTS } from "./worldAirports";
 
@@ -51,9 +52,11 @@ export function draftPlan(o: { destSlug: string; startDate: string; endDate: str
   } else slots = open.slice(0, total);
   slots.sort((a, b) => a.day - b.day || PARTS.indexOf(a.part) - PARTS.indexOf(b.part));
 
-  // 2. Which course when. Warm up on the easy one, and leave a day after the big one in case of weather.
+  // 2. Which course when. Warm up on one that's close by, and leave a day after the big one in case of weather.
   // Too many courses for the days? Keep the big ones.
   const byFee = [...o.courses].sort((a, b) => a.fee - b.fee).slice(-slots.length);
+  const opener = ground(o.destSlug, byFee)?.first.c;
+  if (opener) byFee.unshift(...byFee.splice(byFee.indexOf(opener), 1));
   const back = [...byFee].reverse(), order = slots.map((_, i) => (Math.floor(i / byFee.length) % 2 ? back : byFee)[i % byFee.length]);
   const seen = new Set<string>(), line = order.map((c) => { const again = seen.has(c.id); seen.add(c.id); return { c, again }; });
   if (byFee.length === line.length && line.length >= 3) line.splice(line.length - 2, 2, line[line.length - 1], line[line.length - 2]);

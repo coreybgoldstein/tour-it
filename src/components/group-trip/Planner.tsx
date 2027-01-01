@@ -326,7 +326,7 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSp
       </div>
       <FunNotes items={m.picks.flatMap((x) => x.fun)} />
       <div id="prices" className={css.anchor} />
-      <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
+      <TripDetail key={p.destSlug} trip={{ slug: p.destSlug, courses: p.courses, start: p.start, end: p.end }} destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
       <div className={css.dock} data-hero="true">
         <div className={css.dockIn}>
           <p className={css.wideOnly}><b>Like these three?</b> Send them to the group and let them fight it out.</p>
@@ -356,7 +356,7 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
       </div>
       <FunNotes items={trip.options.flatMap((x) => funOf(x, trip))} />
       <div id="prices" className={css.anchor} />
-      <TripDetail destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
+      <TripDetail key={p.destSlug} trip={{ slug: p.destSlug, courses: p.courses, start: p.start, end: p.end }} destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
       <button type="button" className={css.ghost} style={{ marginTop: 26 }} onClick={onReopen}>Start over with new trips</button>
     </>
   );

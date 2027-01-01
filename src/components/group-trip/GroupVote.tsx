@@ -12,7 +12,7 @@ import { travel } from "@/lib/group-trip/travel";
 import { landsNextDay } from "@/lib/group-trip/booked";
 import type { GroupView } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
-import { PhotoCredit, Poster } from "./Place";
+import { Badge, PhotoCredit, Poster } from "./Place";
 import { Pic } from "./Reveal";
 import { BookedList } from "./Booked";
 import { GroupBooking } from "./Booking";
@@ -111,7 +111,7 @@ export default function GroupVote({ slug }: { slug: string }) {
           <aside>
             <h2>What you&apos;d pay</h2>
             <div style={{ margin: "14px 0" }}><span className={css.price}>{about(priceFor(picked))}</span> <span className={css.mut}>{f.homeAirport ? `for you, from ${place(f.homeAirport)?.name}` : "average per person"}</span></div>
-            {picked.costs && <CostList costs={picked.costs} there={f.homeAirport ? travel(f.homeAirport, picked.destAirport, picked.airportMin).cost : Math.max(0, picked.avgCost - picked.baseCost)} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average"} totalNote={f.homeAirport ? "For you" : "Average per person"} />}
+            {picked.costs && <CostList trip={{ slug: picked.destSlug, courses: picked.courses, start: picked.start, end: picked.end }} costs={picked.costs} there={f.homeAirport ? travel(f.homeAirport, picked.destAirport, picked.airportMin).cost : Math.max(0, picked.avgCost - picked.baseCost)} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average"} totalNote={f.homeAirport ? "For you" : "Average per person"} />}
             <h2 style={{ marginTop: 34 }}>The courses</h2>
             <div style={{ marginTop: 12 }}><Rounds courses={picked.courses} /></div>
             <p className={css.hint}>Tap a course to scout it. Prices are ballparks.</p>
@@ -219,7 +219,7 @@ export default function GroupVote({ slug }: { slug: string }) {
               const leg = travel(f.homeAirport, o.destAirport, o.airportMin), there = f.homeAirport ? leg.cost : Math.max(0, o.avgCost - o.baseCost);
               return (
                 <article key={o.id} className={css.voteCard} data-on={r >= 0}>
-                  <div className={css.voteShot}>{pic ? <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" /> : <Poster slug={o.destSlug} />}{r >= 0 && <em>{PLACE[r]} choice</em>}</div>
+                  <div className={css.voteShot}>{pic ? <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" /> : <Poster slug={o.destSlug} courses={o.courses} />}{pic && <Badge slug={o.destSlug} courses={o.courses} />}{r >= 0 && <em>{PLACE[r]} choice</em>}</div>
                   <div className={css.voteMain}>
                     <span><b>{o.destName}</b><br /><span className={css.sm}>{span(o.start, o.end)}, {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}</span></span>
                     <span className={css.votePrice}><b>{about(priceFor(o))}</b><br /><span className={css.sm}>{f.homeAirport ? "for you, all in" : "average, all in"}</span></span>
@@ -227,7 +227,7 @@ export default function GroupVote({ slug }: { slug: string }) {
                   <TripTags slug={o.destSlug} max={3} />
                   <details><summary>Courses, prices and things to do</summary>
                     <Rounds courses={o.courses} />
-                    {o.costs && <><h4>What you&apos;d pay</h4><CostList costs={o.costs} there={there} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average. Add your city above for yours"} totalNote={f.homeAirport ? "For you" : "Average per person"} /></>}
+                    {o.costs && <><h4>What you&apos;d pay</h4><CostList trip={{ slug: o.destSlug, courses: o.courses, start: o.start, end: o.end }} costs={o.costs} there={there} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average. Add your city above for yours"} totalNote={f.homeAirport ? "For you" : "Average per person"} /></>}
                     <FunList items={fun} notes />
                   </details>
                   <button type="button" className={css.pickBtn} data-on={r >= 0} aria-pressed={r >= 0} aria-label={r >= 0 ? `${o.destName} is your ${PLACE[r]} choice. Tap to undo` : `Make ${o.destName} my ${PLACE[f.votes.length]} choice`} onClick={() => vote(o.id)}>

@@ -1,16 +1,18 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle } from "lucide-react";
-import { about, likely, near25, span } from "@/lib/group-trip/format";
+import { AlertTriangle, ChevronDown, Flag as FlagIcon, Plane } from "lucide-react";
+import { about, likely, near25, nightsBetween, span, usd } from "@/lib/group-trip/format";
 import { sayOdds, type FunItem } from "@/lib/group-trip/fun";
 import { tripPhoto } from "@/lib/group-trip/photos";
 import { airportsOf, place } from "@/lib/group-trip/places";
+import { ground, minutes, type Ground, type Port } from "@/lib/group-trip/logistics";
 import { travel } from "@/lib/group-trip/travel";
 import type { AiNote, CostLine, TripCourse } from "@/lib/group-trip/types";
 import { CostIcon, FunIcon, TripTags } from "./icons";
-import { Outline, PhotoCredit, PlaceChip, Poster } from "./Place";
+import { Badge, Outline, PhotoCredit, PlaceChip, Poster } from "./Place";
 import { Pic } from "./Reveal";
+import TripMap from "./TripMap";
 import { RouteMap } from "./ui";
 import css from "./groupTrip.module.css";
 
@@ -27,7 +29,8 @@ export function TripPhoto({ slug, courses, name, children, sizes }: { slug: stri
   const p = tripPhoto(slug, courses);
   return (
     <div className={css.shot}>
-      {p ? <Pic path={p.path} alt={p.name} sizes={sizes} /> : <Poster slug={slug} />}
+      {p ? <Pic path={p.path} alt={p.name} sizes={sizes} /> : <Poster slug={slug} courses={courses} />}
+      {p && <Badge slug={slug} courses={courses} />}
       {children}
       <div className={css.shotText}><h3>{name}</h3>{p && <span>{p.name}<PhotoCredit slug={p.path.startsWith("/") ? slug : ""} /></span>}</div>
     </div>
@@ -40,7 +43,7 @@ export function TripHero({ slug, courses, title, sub }: { slug: string; courses:
   return (
     <header className={css.tripHero}>
       <div className={css.tripHeroShot}>
-        {p ? <Pic path={p.path} alt={p.name} sizes="(max-width: 1280px) 100vw, 1280px" priority low /> : <Poster slug={slug} />}
+        {p ? <Pic path={p.path} alt={p.name} sizes="(max-width: 1280px) 100vw, 1280px" priority low /> : <Poster slug={slug} courses={courses} />}
         {p && <p>{p.name}<PhotoCredit slug={p.path.startsWith("/") ? slug : ""} /></p>}
       </div>
       <div className={css.tripHeroText}><div><PlaceChip slug={slug} /><h1>{title}</h1><p>{sub}</p></div>{p && <Outline slug={slug} />}</div>
@@ -91,16 +94,55 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
 
 export const COST_NAME: Record<CostLine["kind"] | "there", string> = { golf: "Golf", stay: "Lodging", food: "Food and drinks", around: "Getting around", there: "Getting there" };
 
-/** Every line of the price, and the total they add up to. */
-export function CostList({ costs, there, thereNote, totalNote }: { costs: CostLine[]; there: number; thereNote: string; totalNote: string }) {
+/** One airport: what it takes to get there, and the drive once you land. */
+function PortInfo({ p, g, best }: { p: Port; g: Ground; best: boolean }) {
+  return (
+    <div className={css.port}>
+      <Plane size={20} aria-hidden="true" />
+      <p><b>{p.city} ({p.code})</b>{best ? "" : ", the closest airport"}<br />
+        {p.small ? (g.abroad ? "You'd connect on the way from the US." : "It's a smaller airport, so most people connect.") : g.abroad ? "Some US cities fly there direct." : "A big airport, so there are plenty of flights."}<br />
+        About {minutes(p.toBase)} by car to {g.base.name}.</p>
+    </div>
+  );
+}
+
+/** What's behind each line of the price. */
+function More({ kind, amount, g, nights, rounds }: { kind: CostLine["kind"] | "there"; amount: number; g: Ground; nights: number; rounds: number | null }) {
+  const near = (min: number) => (min < 8 ? `right by ${g.base.name}` : `${minutes(min)} from ${g.base.name}`);
+  if (kind === "golf") return (
+    <>
+      <ul className={css.moreList}>{g.stops.map(({ c, min }) => <li key={c.id}><span><b>{c.name}</b><small>{c.rough ? "Rough guess at the price" : c.est ? "Our estimate" : "Published rate"}, {near(min)}{c.guest ? ". You have to stay at the resort to play it" : ""}</small></span><b>{about(c.fee)}</b></li>)}</ul>
+      {rounds != null && rounds > g.stops.length && <p>{rounds} rounds on {g.stops.length} courses, so you&apos;d play some twice.</p>}
+      {g.stops.some((s) => s.c.est || s.c.rough) && <p>A quote replaces the estimates with real prices.</p>}
+    </>
+  );
+  if (kind === "stay") return <><p><b>{g.d.stay}.</b></p><p>{g.gate ? `About ${minutes(g.gate.toBase)} from ${g.gate.city} airport, or ${minutes(g.port.toBase)} from ${g.port.city}` : `About ${minutes(g.port.toBase)} from the airport`}. Your courses are {g.stops.length > 1 ? `${minutes(Math.min(...g.stops.map((s) => s.min)))} to ${minutes(g.longest.min)}` : minutes(g.longest.min)} away.</p></>;
+  if (kind === "food") return <p>Works out to about {usd(Math.round(amount / (nights + 1) / 5) * 5)} a day each. It&apos;s a ballpark for this area, based on how you said you&apos;d eat.</p>;
+  if (kind === "around") return <><p>Your longest drive is <b>{g.longest.c.name}</b>, about {minutes(g.longest.min)} each way.</p><p>All the driving adds up to about {Math.max(1, Math.round(g.total / 60))} {Math.round(g.total / 60) > 1 ? "hours" : "hour"} over the trip, airport included.{g.total > 480 ? " That's a lot of time in the car, so a van with a driver is worth pricing." : ""}</p></>;
+  return (
+    <>
+      {g.gate && <PortInfo p={g.gate} g={g} best />}
+      <PortInfo p={g.port} g={g} best={!g.gate} />
+      <div className={css.port}><FlagIcon size={20} aria-hidden="true" /><p><b>First round: {g.first.c.name}</b><br />About {minutes(g.first.min)} from {g.base.name}. An easy start while you shake off the flight.</p></div>
+      {g.d.abroad?.know && <p>{g.d.abroad.know}</p>}
+    </>
+  );
+}
+
+/** Every line of the price, and the total they add up to. Tap a line for what's behind it. */
+export function CostList({ costs, there, thereNote, totalNote, trip, showPort }: { costs: CostLine[]; there: number; thereNote: string; totalNote: string; trip: { slug: string; courses: TripCourse[]; start: string; end: string }; /** Start with the airport details open. */ showPort?: boolean }) {
   const lines = [...costs, { kind: "there" as const, amount: there, detail: thereNote }];
-  const total = lines.reduce((s, x) => s + near25(x.amount), 0);
+  const total = lines.reduce((s, x) => s + near25(x.amount), 0), g = ground(trip.slug, trip.courses);
+  const nights = nightsBetween(trip.start, trip.end), rounds = parseInt(costs.find((x) => x.kind === "golf")?.detail ?? "", 10) || null;
   return (
     <div className={css.costs}>
       <div className={css.costBar} aria-hidden="true">{lines.map((x) => <i key={x.kind} data-kind={x.kind} style={{ flexGrow: x.amount }} />)}</div>
       <ul>
-        {lines.map((x) => <li key={x.kind} data-kind={x.kind}><CostIcon kind={x.kind} /><span><b>{COST_NAME[x.kind]}</b><small>{x.detail}</small></span><b>{x.amount < 25 ? "Gas" : about(x.amount)}</b></li>)}
-        <li className={css.costTotal}><span><b>All in</b><small>{totalNote}</small></span><b>{about(total)}</b></li>
+        {lines.map((x) => {
+          const row = <><CostIcon kind={x.kind} /><span><b>{COST_NAME[x.kind]}</b><small>{x.detail}</small></span><b>{x.amount < 25 ? "Gas" : about(x.amount)}</b></>;
+          return <li key={x.kind} data-kind={x.kind}>{g ? <details open={(showPort && x.kind === "there") || undefined}><summary>{row}<ChevronDown size={20} className={css.chev} aria-hidden="true" /></summary><div className={css.behind}><More kind={x.kind} amount={x.amount} g={g} nights={nights} rounds={rounds} /></div></details> : <div>{row}</div>}</li>;
+        })}
+        <li className={css.costTotal}><div><span><b>All in</b><small>{totalNote}</small></span><b>{about(total)}</b></div></li>
       </ul>
     </div>
   );
@@ -109,17 +151,21 @@ export function CostList({ costs, there, thereNote, totalNote }: { costs: CostLi
 const HOW = { drive: "Drive from", fly: "Fly from", unknown: "" };
 
 /** What it costs, the map, and what each person pays. Only uses where they live, never budgets. */
-export function TripDetail({ destName, destAirport, airportMin, base, costs, golfers }: {
-  destName: string; destAirport: string; airportMin: number; base: number; costs: CostLine[] | null; golfers: { id: string; name: string; homeAirport: string | null }[];
+export function TripDetail({ destName, destAirport, airportMin, base, costs, golfers, trip }: {
+  trip: { slug: string; courses: TripCourse[]; start: string; end: string }; destName: string; destAirport: string; airportMin: number; base: number; costs: CostLine[] | null; golfers: { id: string; name: string; homeAirport: string | null }[];
 }) {
   const legs = golfers.map((g) => travel(g.homeAirport, destAirport, airportMin));
+  const g = ground(trip.slug, trip.courses), into = g ? (g.gate ? `${g.gate.code} or ${g.port.code}` : g.port.code) : destAirport;
   const there = legs.length ? legs.reduce((s, l) => s + l.cost, 0) / legs.length : 0;
   return (
     <section className={css.detail} key={destName}>
       <h2>What everyone pays for {destName}</h2>
       <div className={css.detailGrid}>
-        {costs && <CostList costs={costs} there={there} thereNote="Group average. It's different for each of you, see below" totalNote="Average per person" />}
-        <RouteMap destAirport={destAirport} destName={destName} homes={golfers.map((g) => g.homeAirport)} />
+        {costs && <CostList costs={costs} there={there} thereNote="Group average. It's different for each of you, see below" totalNote="Average per person" trip={trip} showPort />}
+        <div className={css.maps}>
+          {g && <TripMap g={g} />}
+          {!g?.abroad && <RouteMap destAirport={destAirport} destName={destName} homes={golfers.map((x) => x.homeAirport)} />}
+        </div>
         <div className={css.span}>
           <div className={css.tableWrap}>
             <table className={css.table}>
@@ -130,7 +176,7 @@ export function TripDetail({ destName, destAirport, airportMin, base, costs, gol
                   return (
                     <tr key={g.id}>
                       <td>{g.name}</td>
-                      <td>{t.how === "unknown" || !p ? "No city yet" : <>{HOW[t.how]} {p.name}{t.how === "fly" && p.airports.length > 1 && <small className={css.ports}>{airportsOf(p)}</small>}</>}</td>
+                      <td>{t.how === "unknown" || !p ? "No city yet" : <>{HOW[t.how]} {p.name}{t.how === "fly" && <small className={css.ports}>{airportsOf(p)} into {into}</small>}</>}</td>
                       <td className={css.r}>{t.cost < 25 ? "Gas" : about(t.cost)}</td>
                       {costs ? costs.map((c) => <td key={c.kind} className={`${css.r} ${css.colWide}`}>{about(c.amount)}</td>) : <td className={`${css.r} ${css.colWide}`}>{about(base)}</td>}
                       <td className={css.r}><b>{about(base + t.cost)}</b></td>
