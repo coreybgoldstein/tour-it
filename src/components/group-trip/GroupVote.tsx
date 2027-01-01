@@ -10,7 +10,7 @@ import { HERO, tripPhoto } from "@/lib/group-trip/photos";
 import { place } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import { landsNextDay } from "@/lib/group-trip/booked";
-import type { DateWindow, GroupView } from "@/lib/group-trip/types";
+import type { DateWindow, GroupView, Survey } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
 import { Emblem, PhotoCredit, Poster } from "./Place";
 import { Pic } from "./Reveal";
@@ -18,6 +18,7 @@ import { BookedList } from "./Booked";
 import { GroupBooking } from "./Booking";
 import Travel from "./Travel";
 import { ReachForm, UpdateList, newReach, type ReachDraft } from "./Updates";
+import { Wants } from "./Survey";
 import { RangeCalendar } from "./Calendar";
 import { Play, WrapUp } from "./Play";
 import PlanBoard, { type Weigh } from "./PlanBoard";
@@ -25,13 +26,14 @@ import { CostList, FunList, Rounds, TripHero } from "./Trips";
 import { AirportPick, HandicapInput, PlacePick, Shell, api, message } from "./ui";
 import css from "./groupTrip.module.css";
 
-type Mine = { golferId: string; newName: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null; canMake: Record<string, boolean>; /** "Not sure yet", so we can move on without an answer. */ unsure: boolean; suggest: DateWindow[]; votes: string[] };
-const EMPTY: Mine = { golferId: "", newName: "", homeAirport: null, handicap: null, maxBudget: null, canMake: {}, unsure: false, suggest: [], votes: [] };
+type Mine = { golferId: string; newName: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null; canMake: Record<string, boolean>; /** "Not sure yet", so we can move on without an answer. */ unsure: boolean; suggest: DateWindow[]; votes: string[]; survey: Survey; /** Rather not say what they'd spend. */ noBudget: boolean };
+const NO_SURVEY: Survey = { where: [], prio: [], level: [], food: "" };
+const EMPTY: Mine = { golferId: "", newName: "", homeAirport: null, handicap: null, maxBudget: null, canMake: {}, unsure: false, suggest: [], votes: [], survey: NO_SURVEY, noBudget: false };
 const NEW = "new", PLACE = ["1st", "2nd", "3rd"];
 const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 const StepHead = ({ n, title, done, note }: { n?: number; title: string; done?: boolean; note?: string }) => (
-  <h2 className={css.stepHead}>{n && <i data-done={done}>{done ? <Check size={22} strokeWidth={3.2} aria-hidden="true" /> : n}</i>}{title}{note && <span className={css.later}>{note}</span>}</h2>
+  <h2 className={css.stepHead}>{n && <i data-done={done}>{done ? <Check size={22} strokeWidth={3.2} aria-hidden="true" /> : n}</i>}<span className={css.stepTitle}>{title}{note && <span className={css.later}>{note}</span>}</span></h2>
 );
 
 export default function GroupVote({ slug }: { slug: string }) {
@@ -47,7 +49,10 @@ export default function GroupVote({ slug }: { slug: string }) {
 
   const accept = useCallback((t: GroupView) => {
     setTrip(t);
-    if (t.me) setF({ golferId: t.me.id, newName: "", homeAirport: t.me.homeAirport, handicap: t.me.handicap, maxBudget: t.me.maxBudget, canMake: t.me.canMake, unsure: t.me.answered && !Object.keys(t.me.canMake).length, suggest: [], votes: t.me.votes });
+    if (t.me) setF({ golferId: t.me.id, newName: "", homeAirport: t.me.homeAirport, handicap: t.me.handicap, maxBudget: t.me.maxBudget, canMake: t.me.canMake, unsure: t.me.answered && !Object.keys(t.me.canMake).length, suggest: [], votes: t.me.votes, survey: t.me.survey ?? NO_SURVEY, noBudget: t.me.answered && t.me.maxBudget == null });
+    // Nobody but the captain is listed yet, so skip straight to typing a name.
+    else if (t.survey && !t.golfers.some((g) => !g.claimed && (t.isCaptainDevice || g.name !== t.captainName))) setF((x) => (x.golferId ? x : { ...x, golferId: NEW }));
+    else if (t.survey && t.isCaptainDevice) { const c = t.golfers.find((g) => g.name === t.captainName); if (c && !c.claimed) setF((x) => (x.golferId ? x : { ...x, golferId: c.id, ...c.prefill })); }
     setSaved(!!t.me?.answered);
   }, []);
   useEffect(() => {
@@ -160,13 +165,13 @@ export default function GroupVote({ slug }: { slug: string }) {
     if (f.maxBudget && f.maxBudget < 200) return setErr(`Your max is ${usd(f.maxBudget)}. Fix it, or leave it blank.`);
     setBusy(true); setErr("");
     try {
-      const { golferId, newName, unsure, ...rest } = f;
+      const { golferId, newName, unsure, survey, ...rest } = f;
       // They tapped the dates that work, so the rest don't. Nothing tapped means they haven't said.
       const said = !unsure && (saidYes || noneWork);
       rest.canMake = said ? Object.fromEntries(trip.windows.map((w) => [w.id, f.canMake[w.id] === true])) : {};
-      const r = await api<{ trip: GroupView }>(url, { method: "POST", body: { ...rest, ...(golferId === NEW ? { newName } : { golferId }) } });
+      const r = await api<{ trip: GroupView }>(url, { method: "POST", body: { ...rest, ...(trip.survey ? { survey } : {}), ...(golferId === NEW ? { newName } : { golferId }) } });
       accept(r.trip); setSaved(true);
-      showToast(r.trip.options.length ? "Vote counted." : "Got it. Your captain can see it now.", "success");
+      showToast(r.trip.options.length ? "Vote counted." : "Thank you. Your answers are in.", "success");
       setTimeout(() => go("standings"), 60);
       // They filled in a number but went straight for the vote button.
       if (reach.agree && reach.to.trim() && await saveReach(reach, r.trip.me?.id ?? null)) setDraft(null);
@@ -181,14 +186,20 @@ export default function GroupVote({ slug }: { slug: string }) {
 
   // The bar at the bottom always says the next thing to do.
   const saidYes = trip.windows.some((w) => f.canMake[w.id] === true) || f.suggest.length > 0, noneWork = trip.windows.length > 0 && trip.windows.every((w) => f.canMake[w.id] === false);
-  const needDates = trip.windows.length > 0 && !saidYes && !noneWork && !f.unsure, steps = count ? 3 : 2;
+  const needDates = trip.windows.length > 0 && !saidYes && !noneWork && !f.unsure, sv = count ? null : trip.survey, steps = count ? 3 : sv ? (sv.askWhere ? 6 : 5) : 2;
+  const soleNew = !!sv && !trip.me && f.golferId === NEW && !trip.golfers.some((g) => !g.claimed && (trip.isCaptainDevice || g.name !== captain));
   const noName = !f.golferId || (f.golferId === NEW && !f.newName.trim());
   const next: { say: string; label: string; ready: boolean; run: () => void } =
     noName ? { say: `Step 1 of ${steps}`, label: f.golferId === NEW ? "Add your name" : "Select your name", ready: false, run: () => go("who") }
     : needDates ? { say: `Step 2 of ${steps}`, label: "Pick your dates", ready: false, run: () => go("when") }
+    : sv && !f.homeAirport ? { say: `Step 1 of ${steps}`, label: "Add your city", ready: false, run: () => go("who") }
+    : sv && !f.maxBudget && !f.noBudget ? { say: `Step 3 of ${steps}`, label: "Add your budget", ready: false, run: () => go("budget") }
+    : sv?.askWhere && !f.survey.where.length ? { say: `Step 4 of ${steps}`, label: "Choose destinations", ready: false, run: () => go("where") }
+    : sv && !f.survey.prio.length ? { say: `Step ${steps - 1} of ${steps}`, label: "What matters most", ready: false, run: () => go("prio") }
+    : sv && !f.survey.level.length ? { say: `Step ${steps} of ${steps}`, label: "Your game", ready: false, run: () => go("level") }
     : count && !f.votes.length ? { say: "Step 3 of 3", label: "Pick your favorite", ready: false, run: () => go("rank") }
     : saved ? { say: "You can change it any time", label: count ? "Vote counted" : "Sent", ready: false, run: () => go("standings") }
-    : { say: count ? (f.votes.length === 1 && count > 1 ? "Add a 2nd choice, or vote now" : `1st: ${nameOf(f.votes[0])}`) : "Your captain sees it right away", label: busy ? "Saving" : trip.me?.votes.length ? "Update my vote" : count ? "Count my vote" : trip.me ? "Update my answers" : "Send my answers", ready: true, run: submit };
+    : { say: sv ? "Your budget stays private" : count ? (f.votes.length === 1 && count > 1 ? "Add a 2nd choice, or vote now" : `1st: ${nameOf(f.votes[0])}`) : "Your captain sees it right away", label: busy ? "Saving" : trip.me?.votes.length ? "Update my vote" : count ? "Count my vote" : trip.me ? "Update my answers" : "Send my answers", ready: true, run: submit };
 
   const ask = !count ? "" : f.votes.length === 0 ? "Which trip is your first choice?" : left ? (f.votes.length === 1 ? "Now your second choice." : count > 3 ? "One more, if you'd like." : "And your third choice, if you have one.") : "All ranked. Tap a pick to change it.";
 
@@ -197,7 +208,7 @@ export default function GroupVote({ slug }: { slug: string }) {
       <div className={css.ballot}>
         <div className={css.ballotTop}><Pic path={top?.path ?? HERO.kapalua.path} alt="" sizes="(max-width: 600px) 100vw, 560px" priority low={!!top} /><span>{top?.name ?? `${HERO.kapalua.name}, ${HERO.kapalua.where}`}{topAt && top?.path.startsWith("/") && <PhotoCredit slug={topAt} />}</span></div>
         <h1>{trip.me ? trip.name : `${captain} invited you to ${trip.name}`}</h1>
-        <p className={css.hint}>{count ? "Select your name, share your dates and rank your favorites." : "Select your name and share your details."}{trip.voteDeadline ? ` Please reply by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
+        <p className={css.hint}>{count ? "Select your name, share your dates and rank your favorites." : sv ? "Tell us what suits you, and we'll select trips for the whole group. It takes about a minute." : "Select your name and share your details."}{sv?.by ? ` Please reply by ${day(sv.by, { weekday: "long", month: "long", day: "numeric" })}.` : ""}{trip.voteDeadline ? ` Please reply by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
         {!trip.me && <p className={css.whoWeAre}><b>About Tour It.</b> We arrange golf trips for groups. Once yours chooses a trip, we find you the best price we can and coordinate the details, before you go and while you&apos;re there.</p>}
 
         {trip.updates.length > 0 && <div className={css.latest}><h2>Latest from {captain}</h2><UpdateList list={trip.updates.slice(0, 3)} from={captain} /></div>}
@@ -206,23 +217,23 @@ export default function GroupVote({ slug }: { slug: string }) {
           <p className={css.hint}>{waiting.length ? `Still waiting on ${waiting.join(", ")}.` : "Everyone has voted."} Here&apos;s where it stands.</p>
           {[...trip.options].sort((x, y) => y.points - x.points).map((o) => <div key={o.id} style={{ marginTop: 12 }}><div className={`${css.row} ${css.between}`}><b>{o.destName}</b><span>{o.points} {o.points === 1 ? "point" : "points"}</span></div><div className={css.bar}><i style={{ width: `${(o.points / best) * 100}%` }} /></div></div>)}
         </div>}
-        {trip.me && !count && saved && <p id="standings" className={css.done} role="status">Got it{chosen ? `, ${chosen.name}` : ""}. Come back to this link on this phone to change anything.</p>}
+        {trip.me && !count && saved && <p id="standings" className={css.done} role="status">Thank you{chosen ? `, ${chosen.name}` : ""}. {sv ? `${sv.replies} of ${sv.size} ${sv.replies === 1 ? "has" : "have"} replied. Once the trips are selected, return to this link to choose your favorites.` : "Come back to this link on this phone to change anything."}</p>}
 
         <section id="who" className={css.step}>
-          <StepHead n={1} done={!noName} title={trip.me ? `You're ${trip.me.name}` : "Select your name"} />
+          <StepHead n={1} done={!noName} title={trip.me ? `You're ${trip.me.name}` : soleNew ? "Your details" : "Select your name"} />
           {!trip.me && <div role="group" aria-label="Who are you?">
-            <div className={css.chips}>
+            {!soleNew && <div className={css.chips}>
               {trip.golfers.map((g) => <button key={g.id} type="button" disabled={g.claimed} aria-pressed={f.golferId === g.id} onClick={() => set({ golferId: g.id, ...g.prefill })}>{g.name}{g.claimed ? " (answered)" : ""}</button>)}
               <button type="button" aria-pressed={f.golferId === NEW} onClick={() => set({ golferId: NEW, homeAirport: null, handicap: null, canMake: {}, unsure: false, suggest: [] })}>I&apos;m not listed</button>
-            </div>
+            </div>}
             {f.golferId === NEW && <input className={css.in} style={{ marginTop: 12 }} aria-label="Your name" placeholder="Your name" maxLength={40} value={f.newName} onChange={(e) => set({ newName: e.target.value })} />}
           </div>}
-          <div className={css.field}><h3>Where are you coming from?</h3><p className={css.hint}>{count ? "So you see your price, not the average." : `So ${captain} can price your trip in.`}</p><PlacePick value={f.homeAirport} ariaLabel="Coming from" onChange={(homeAirport) => set({ homeAirport })} /><AirportPick value={f.homeAirport} onChange={(homeAirport) => set({ homeAirport })} /></div>
+          <div className={css.field}><h3>Where are you coming from?</h3><p className={css.hint}>{count ? "So you see your price, not the average." : "So we can price your travel."}</p><PlacePick value={f.homeAirport} ariaLabel="Coming from" onChange={(homeAirport) => set({ homeAirport })} /><AirportPick value={f.homeAirport} onChange={(homeAirport) => set({ homeAirport })} /></div>
         </section>
 
         <section id="when" className={css.step}>
           <StepHead n={2} done={!needDates && trip.windows.length > 0} title={trip.windows.length ? "When can you go?" : "Any dates in mind?"} />
-          <p className={css.askNow}>{trip.windows.length ? `Tap every date that works. ${captain} picks the final one.` : `${captain} hasn't set dates yet, so throw some out there.`}</p>
+          <p className={css.askNow}>{trip.windows.length ? `Select every date that works. ${captain} makes the final choice.` : `${captain} hasn't set dates yet. Please suggest any that suit you.`}</p>
           <div className={css.whens}>
             {trip.windows.map((w) => <button key={w.id} type="button" aria-pressed={f.canMake[w.id] === true} onClick={() => set({ canMake: { ...Object.fromEntries(trip.windows.map((x) => [x.id, f.canMake[x.id] === true])), [w.id]: f.canMake[w.id] !== true }, unsure: false })}>
               <i>{f.canMake[w.id] === true && <Check size={18} strokeWidth={3.2} aria-hidden="true" />}</i><b>{span(w.start, w.end)}</b><small>{[day(w.start, { weekday: "short" }) + " to " + day(w.end, { weekday: "short" }), w.by && `${w.by}'s idea`, w.yes > 0 && `${w.yes} can go`].filter(Boolean).join(", ")}</small>
@@ -269,14 +280,24 @@ export default function GroupVote({ slug }: { slug: string }) {
               );
             })}
           </div>
-        </section> : <section className={css.step}><StepHead title="The trips are coming" /><p className={css.hint}>{captain} is still picking. Fill in your part now and vote from this same link later.</p></section>}
+        </section> : sv ? <>
+          <section id="budget" className={css.step}>
+            <StepHead n={3} done={!!f.maxBudget || f.noBudget} title="What would you like to spend?" />
+            <p className={css.hint}>The most you&apos;d be comfortable with for everything: golf, lodging, meals and travel. Only you can see this number.</p>
+            <div className={css.row} style={{ marginTop: 12 }}>
+              <input id="max" className={css.in} style={{ maxWidth: 190 }} aria-label="Your budget in US dollars" inputMode="numeric" autoComplete="off" placeholder="$2,500" value={f.maxBudget ? usd(f.maxBudget) : ""} onChange={(e) => set({ maxBudget: parseInt(e.target.value.replace(/\D/g, "").slice(0, 5), 10) || null, noBudget: false })} />
+              <div className={css.chips} style={{ marginTop: 0, display: "flex" }}><button type="button" aria-pressed={f.noBudget} onClick={() => set({ noBudget: !f.noBudget, maxBudget: null })}>I&apos;d rather not say</button></div>
+            </div>
+          </section>
+          <Wants s={f.survey} set={(p) => set({ survey: { ...f.survey, ...p } })} askWhere={sv.askWhere} n={4} head={(n, title, done, note) => <StepHead n={n || undefined} title={title} done={done} note={note} />} />
+        </> : <section className={css.step}><StepHead title="The trips are coming" /><p className={css.hint}>{captain} is still picking. Fill in your part now and vote from this same link later.</p></section>}
 
         <section className={css.step}>
-          <StepHead n={count ? 4 : 3} done={!!trip.me?.reach} title={trip.canText ? "Get trip texts" : "Get updates"} note="Optional" />
-          <ReachForm id="reach" reach={trip.me?.reach ?? null} canText={trip.canText} draft={reach} busy={busy} note={trip.me?.votes.length ? "We'll tell you which trip wins, and about any changes." : "Not ready to vote? We'll remind you before it closes, then tell you which trip wins."} onDraft={setDraft} onSave={(b) => saveReach(b, f.golferId && f.golferId !== NEW ? f.golferId : null)} />
+          <StepHead n={count ? 4 : sv ? undefined : 3} done={!!trip.me?.reach} title={trip.canText ? "Get trip texts" : "Get updates"} note="Optional" />
+          <ReachForm id="reach" reach={trip.me?.reach ?? null} canText={trip.canText} draft={reach} busy={busy} note={trip.me?.votes.length ? "We'll tell you which trip wins, and about any changes." : sv ? "We'll let you know when it's time to choose a trip." : "Not ready to vote? We'll remind you before it closes, then tell you which trip wins."} onDraft={setDraft} onSave={(b) => saveReach(b, f.golferId && f.golferId !== NEW ? f.golferId : null)} />
         </section>
 
-        <section className={css.step}>
+        {!sv && <section className={css.step}>
           <StepHead n={count ? 5 : 4} title={`Help ${captain} out`} note="Optional" />
           <div className={css.field}>
             <h3><label htmlFor="max">The most you&apos;d spend, all in</label></h3>
@@ -285,7 +306,7 @@ export default function GroupVote({ slug }: { slug: string }) {
               onChange={(e) => set({ maxBudget: parseInt(e.target.value.replace(/\D/g, "").slice(0, 5), 10) || null })} />
           </div>
           <div className={css.field}><h3>Handicap</h3><div style={{ maxWidth: 120 }}><HandicapInput value={f.handicap} ariaLabel="Handicap" onChange={(handicap) => set({ handicap })} /></div></div>
-        </section>
+        </section>}
 
         {err && <p className={css.err} role="alert" style={{ marginBottom: 12 }}>{err}</p>}
         {trip.isCaptainDevice && <Link className={css.link} style={{ display: "block", textAlign: "center", marginTop: 8 }} href={`/plan/${slug}`}>Back to your captain page</Link>}

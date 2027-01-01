@@ -6,7 +6,7 @@ import { candidateFit, knowBefore, milesBetween, noteKey, shortlist, type Candid
 import { funFor, sayOdds } from "./fun";
 import { airportsOf, place } from "./places";
 import { QUESTIONS } from "./questions";
-import type { AiNote, EngineGolfer, SavedPick, SavedPicks } from "./types";
+import type { AiNote, EngineGolfer, SavedPick, SavedPicks, SurveyTotals } from "./types";
 import { TRIPS } from "./types";
 
 // AI reads everything the captain and crew told us and picks four trips from
@@ -41,6 +41,7 @@ How to choose:
 - Someone with a bad knee, or who needs a cart, should not be sent to a walking-only course. If you aren't sure whether a course is walking-only, say to check it in heads_up.
 - Always pick exactly four trip ids, from four different destinations, unless there are only three destinations. Then pick one from each. Give the group a real choice, not four versions of one trip.
 - A bucket list course is worth it however good the group is. Never skip or mark down a trip because its big-name course is hard. The card already says it plays tough and offers an easier course, so don't use heads_up for that. A course that "plays tough" and isn't a bucket list one is different: for newer golfers, pick a line-up without it when you can.
+- "group_survey" is how many golfers chose each answer, when the group filled one in. The places most of them chose belong in the four, with the most wanted one first if it fits. captain_answers then already sums the group up, so speak about what the group wants, and never say who or how few chose something.
 - "close_to" lists destinations within about an hour. Only pick two that are close to each other when something they told us points to both.
 - If they name two places and one trip covers both, put that trip first.
 - If they asked for a game, a show or something to do, lean toward trips whose off_the_course has it, and say so in "why". A percent there is the chance of a home game while they're in town, so prefer the likelier one.
@@ -71,7 +72,9 @@ const SCHEMA = (ids: string[]) => ({
 
 const from = (home: string | null) => { const p = place(home); return p ? (p.city ? `${p.value} (${airportsOf(p)})` : p.value) : "unknown"; };
 
-export type AiInput = Omit<MatchInput, "golfers"> & { golfers: (EngineGolfer & { handicap: number | null; isCaptain: boolean })[] };
+export type AiInput = Omit<MatchInput, "golfers"> & { /** How the group answered its survey. */ group?: SurveyTotals; golfers: (EngineGolfer & { handicap: number | null; isCaptain: boolean })[] };
+
+const votes = (x: { name: string; n: number }[]) => x.map((y) => `${y.name}: ${y.n}`).join(", ") || undefined;
 
 function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
   const target = typeof input.answers.target === "number" ? input.answers.target : 0;
@@ -86,6 +89,7 @@ function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
   });
   return JSON.stringify({
     captain_answers: answers,
+    group_survey: input.group?.replies ? { replies: input.group.replies, where_they_want_to_go: votes(input.group.where), what_matters_most: votes(input.group.prio), level_of_play: votes(input.group.level) } : undefined,
     crew: input.golfers.map((g) => ({
       name: g.name, captain: g.isCaptain || undefined, handicap: g.handicap ?? undefined,
       coming_from: from(g.homeAirport),

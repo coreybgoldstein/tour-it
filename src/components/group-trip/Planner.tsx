@@ -22,16 +22,19 @@ import { RangeCalendar } from "./Calendar";
 import { landsNextDay } from "@/lib/group-trip/booked";
 import PlanBoard, { type PlanOp } from "./PlanBoard";
 import { ReachForm, TellGroup, newReach, type ReachDraft } from "./Updates";
+import { Replies, StartForm } from "./Survey";
+import { shiftDay, todayIn } from "@/lib/group-trip/deadline";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
 import SetupForm, { newGolfer, type Form, zoneHere } from "./SetupForm";
+import { allFood } from "@/lib/group-trip/survey";
 import { foodNeeds, PLACES } from "@/lib/group-trip/questions";
 import { FunList, FunNotes, HeadsUp, RoughNote, Rounds, sharedHeadsUp, TripCard, TripDetail, TripHero } from "./Trips";
 import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
 
 type Tab = "setup" | "trips" | "group";
-type Matches = { picks: TripPick[]; compared: number; destinations: number; mustPlayMissing: boolean; nearby: string[]; ai: boolean; summary: string };
+type Matches = { picks: TripPick[]; compared: number; destinations: number; mustPlayMissing: boolean; nearby: string[]; where: string[]; ai: boolean; summary: string };
 type Confirm = { title: string; text: string; yes: string; run: () => void };
 
 const DRAFT = "tourit-plan-draft", MINE = "tourit-plan-trips";
@@ -73,6 +76,8 @@ export default function Planner({ slug }: { slug?: string }) {
   const [trip, setTrip] = useState<CaptainTrip | null>(null);
   const [key, setKey] = useState("");
   const [tab, setTab] = useState<Tab>("setup");
+  /** The short start, unless the captain wants to answer for everyone. */
+  const [solo, setSolo] = useState(false), [size, setSize] = useState(8), [days, setDays] = useState(5);
   const [fail, setFail] = useState("");
   const [busy, setBusy] = useState(false);
   const [mine, setMine] = useState<{ slug: string; name: string }[]>([]);
@@ -155,7 +160,7 @@ export default function Planner({ slug }: { slug?: string }) {
         if (!live) return;
         if (!t.onAccount) me().then((r) => { if (live) setIn(r.signedIn); }).catch(() => {});
         write(MINE, [{ slug, name: t.name }, ...saved.filter((x) => x.slug !== slug)].slice(0, 12));
-        setTab(t.status === "SETUP" ? "trips" : "group");
+        setTab(t.status === "SETUP" && !t.survey ? "trips" : "group");
       } catch (e) { if (live) setFail(message(e)); }
     })();
     return () => { live = false; };
@@ -250,6 +255,19 @@ export default function Planner({ slug }: { slug?: string }) {
     } catch (e) { showToast(message(e)); setBusy(false); }
   };
 
+  const startSurvey = async () => {
+    const f = formRef.current;
+    if (!f) return;
+    if (!f.golfers[0]?.name.trim()) { showToast("Please add your name."); document.getElementById("myName")?.focus(); return; }
+    setBusy(true);
+    try {
+      const { rounds, where, mustPlay, zone } = f.answers;
+      const r = await api<{ slug: string }>("/api/group-trips", { method: "POST", body: { ...payload({ ...f, answers: { rounds, where, mustPlay, zone } }), voteDeadline: null, golfers: [f.golfers[0]], crewSize: size, surveyBy: shiftDay(todayIn(), days) } });
+      write(DRAFT, null);
+      router.push(`/plan/${r.slug}`);
+    } catch (e) { showToast(message(e)); setBusy(false); }
+  };
+
   /** True when it went through. Errors show as a toast. */
   const act = async (action: string, extra: Record<string, unknown> = {}, then?: Tab) => {
     setBusy(true);
@@ -286,14 +304,16 @@ export default function Planner({ slug }: { slug?: string }) {
 
   const nav = slug && (
     <nav className={css.tabs} aria-label="Trip">
-      {(["setup", "trips", "group"] as Tab[]).map((t) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => open(t)}>{{ setup: "Setup", trips: "Trips", group: "Group" }[t]}</button>)}
+      {((trip?.survey ? ["group", "trips", "setup"] : ["setup", "trips", "group"]) as Tab[]).map((t) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => open(t)}>{{ setup: trip?.survey ? "Details" : "Setup", trips: "Trips", group: "Group" }[t]}</button>)}
     </nav>
   );
 
   return (<>
-    <Shell nav={nav || ((mine.length > 0 || inn === false) && <div className={css.mine}>{mine.length > 0 && <span>Your trips</span>}{mine.slice(0, 3).map((m) => <Link key={m.slug} href={`/plan/${m.slug}`}>{m.name}</Link>)}{inn === false && <Link href="/login?next=/plan">Sign in</Link>}</div>)} wide={tab === "setup"}>
+    <Shell nav={nav || ((mine.length > 0 || inn === false) && <div className={css.mine}>{mine.length > 0 && <span>Your trips</span>}{mine.slice(0, 3).map((m) => <Link key={m.slug} href={`/plan/${m.slug}`}>{m.name}</Link>)}{inn === false && <Link href="/login?next=/plan">Sign in</Link>}</div>)} wide={tab === "setup" && (!!slug || solo)}>
       {trip && !trip.onAccount && inn === false && tab !== "setup" && <p className={css.onlyHere}>Only this browser can open your trip. <Link href={`/login?next=${encodeURIComponent(`/plan/${slug}`)}`}>Sign in</Link> to get in from anywhere.</p>}
-      {tab === "setup" && <>
+      {tab === "setup" && !slug && !solo && <StartForm form={form} change={change} size={size} setSize={setSize} days={days} setDays={setDays} busy={busy} onStart={startSurvey} onSolo={() => { setSolo(true); window.scrollTo({ top: 0 }); }} />}
+      {tab === "setup" && (slug || solo) && <>
+        {trip?.survey && trip.status === "SETUP" && <p className={css.warn}>We use your group&apos;s answers for anything you leave blank here.</p>}
         <SetupForm form={form} change={change} busy={busy} onSeeTrips={seeTrips} onRemoveGolfer={removeGolfer} status={trip?.status ?? "NEW"} />
       </>}
       {tab === "trips" && trip && (trip.status === "SETUP"
@@ -350,10 +370,11 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, traded, onSw
   return (
     <>
       <h1>Selected for {trip.name}</h1>
+      {trip.survey && <p className={css.lead}>Based on {trip.survey.replies} of {trip.survey.size} replies.</p>}
       {m.summary && <p className={css.lead} style={{ color: "var(--ink)" }}>{m.summary}</p>}
       <p className={css.lead}>Chosen from {m.compared.toLocaleString("en-US")} combinations across {m.destinations} {m.destinations === 1 ? "destination" : "destinations"}.</p>
       {!m.ai && !!(trip.answers.notes || trip.answers.eventWho) && <p className={css.warn}>We haven&apos;t read the notes you typed in yet, so these only go by the answers you tapped. <button type="button" className={css.link} onClick={onAgain}>Try again</button></p>}
-      {m.nearby.length > 0 && <p className={css.warn}>{listNames((trip.answers.where as string[]) ?? [])} only {((trip.answers.where as string[]) ?? []).length > 1 ? "have" : "has"} {m.picks.length - m.nearby.length === 1 ? "one golf area" : `${["no", "one", "two", "three"][m.picks.length - m.nearby.length]} golf areas`} that {m.picks.length - m.nearby.length === 1 ? "fits" : "fit"}, so we added {listNames(m.nearby)}, {m.nearby.length > 1 ? "the closest ones" : "the closest one"} to it.</p>}
+      {m.nearby.length > 0 && <p className={css.warn}>{listNames(m.where)} only {m.where.length > 1 ? "have" : "has"} {m.picks.length - m.nearby.length === 1 ? "one golf area" : `${["no", "one", "two", "three"][m.picks.length - m.nearby.length]} golf areas`} that {m.picks.length - m.nearby.length === 1 ? "fits" : "fit"}, so we added {listNames(m.nearby)}, {m.nearby.length > 1 ? "the closest ones" : "the closest one"} to it.</p>}
       {m.mustPlayMissing && <p className={css.warn}>We don&apos;t have {String(trip.answers.mustPlay)} in our trip areas yet, so these don&apos;t include it.</p>}
       {said && <HeadsUp>{said}</HeadsUp>}
       <div className={css.opts} data-n={m.picks.length}>
@@ -464,6 +485,21 @@ function Group({ trip, captainKey, busy, onLock, onDates, onUnlock, onReset, onT
         </div>}
       </div>
   );
+  if (trip.survey && trip.status === "SETUP") return (
+    <>
+      <Replies trip={trip} link={link} busy={busy} onShare={share} onTrips={onTrips} onCopy={copyLink} onCaptainLink={captainLink} />
+      {keep}
+      <section style={{ marginTop: 34 }}>
+        <h2>Your group</h2>
+        {trip.golfers.map((g) => (
+          <div key={g.id} className={css.person}>
+            <span><b>{g.name}</b> <span className={`${css.mut} ${css.sm}`}>{place(g.homeAirport)?.name ?? "no city yet"}</span></span>
+            <span className={css.row}><span className={css.sm}>{g.answered ? "Replied" : "Waiting"}</span>{g.claimed && <button type="button" className={`${css.link} ${css.sm}`} aria-label={`Reset ${g.name}`} onClick={() => onReset(g.id, g.name)}>Reset</button>}</span>
+          </div>
+        ))}
+      </section>
+    </>
+  );
   const days = trip.plan?.days ?? [], mates = trip.golfers.map((g) => ({ id: g.id, name: g.name, handicap: g.handicap, free: true })), won = trip.quotes?.list.find((x) => x.status === "CHOSEN");
   const tell = async (t: string) => { if (!trip.golfers.some((g) => g.reach && !g.isCaptain)) { share(`${trip.name}: ${t} ${link}`); return; } if (await onTell(t)) showToast("Sent to everyone who signed up.", "success"); };
   const booked = picked && <BookedDetails booked={trip.booked} days={days} courses={picked.courses} rounds={roundsOf(trip)} where={trip.town ?? picked.destName} busy={busy} open={booking} onOpen={setBooking} crew={trip.golfers.map((g) => ({ id: g.id, name: g.name }))} address={trip.address} company={trip.quotes?.list.find((x) => x.status === "CHOSEN")?.company ?? null} inbox={trip.inbox} onAct={onBook} onInbox={onInbox} onRead={onRead} onTell={tell} />;
@@ -505,7 +541,7 @@ function Group({ trip, captainKey, busy, onLock, onDates, onUnlock, onReset, onT
       {picked && !trip.booked.length && !trip.inbox.length && booked}
       {picked && <Travel golfers={trip.golfers.map((g) => ({ id: g.id, name: g.name, free: true }))} legs={trip.travel} me={trip.golfers.find((g) => g.isCaptain)?.id ?? null} captain address={trip.address} days={days} overnight={landsNextDay(trip.plan)} airport={picked.destAirport} busy={busy}
         onSave={onTravel} onAsk={(w) => share(`${trip.name}: ${listNames(w)}, please add your arrival times so we can arrange rides.\n${link}`)} />}
-      {picked && trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain="You" food={foodNeeds(trip.answers)} onPlan={onPlan} onBooked={setBooking} />}
+      {picked && trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain="You" food={allFood(foodNeeds(trip.answers), trip.survey?.food ?? [])} onPlan={onPlan} onBooked={setBooking} />}
       {picked && trip.play && <Play play={trip.play} crew={mates} me={trip.golfers.find((g) => g.isCaptain)?.id ?? null} captain busy={busy} start={picked.start} deposit={won?.offer?.deposit ? { title: `Deposit to ${won.company}`, amount: won.offer.deposit } : null} onPlay={onPlay} />}
       {!picked && trip.options.length > 0 && <TellGroup golfers={trip.golfers} updates={trip.updates} busy={busy} onTell={onTell} onShare={(t) => share(`${trip.name}: ${t} ${link}`)} />}
       <div className={css.split}>

@@ -1236,6 +1236,8 @@ model GroupTrip {
   status         String    @default("SETUP") // SETUP | VOTING | LOCKED
   answers        Json      @default("{}")
   windows        Json      @default("[]") // [{ id, start, end }]
+  crewSize       Int? // how many are expected. Set means the group fills in a survey first
+  surveyBy       String? // YYYY-MM-DD, when survey answers are due
   voteDeadline   String? // YYYY-MM-DD
   pickedOptionId String?
   aiPicks        Json? // last AI picks, see SavedPicks in src/lib/group-trip/types.ts
@@ -1287,6 +1289,7 @@ model GroupTripGolfer {
   handicap    Float?
   maxBudget   Int? // PRIVATE. Never send to anyone but this golfer.
   canMake     Json      @default("{}") // { [windowId]: false } when he's out
+  survey      Json? // PRIVATE-ish. What this golfer wants: { where, prio, level, food }. The captain only sees totals.
   isCaptain   Boolean   @default(false)
   claimHash   String?
   phone       String? // PRIVATE. Trip updates by text. Each golfer adds their own.

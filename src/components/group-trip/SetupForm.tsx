@@ -225,18 +225,20 @@ function useFit(form: Form) {
 }
 
 /** The whole world in one list. Whoever is planning sees their own part of it first. */
-function Places({ q, on, set }: { q: Extract<Question, { kind: "places" }>; on: string[]; set: (v: string[] | undefined) => void }) {
+export function Places({ q, on, set, compact }: { q: Extract<Question, { kind: "places" }>; on: string[]; set: (v: string[] | undefined) => void; /** Tuck other parts of the world away. */ compact?: boolean }) {
   const [groups] = useState(() => {
     const z = zoneHere(), home = PLACES.findIndex((g) => g.zone === z || (z === "LATAM" && g.zone === "CAN"));
     return home > 0 ? [PLACES[home], ...PLACES.filter((_, i) => i !== home)] : PLACES;
   });
+  const [wide, setWide] = useState<string[]>([]);
   const put = (v: string[]) => set(v.length ? v : undefined), any = on.includes(ANYWHERE), picked = on.filter((x) => x !== ANYWHERE);
   return (
-    <div className={css.q} role="group" aria-label={q.label}>
-      <h2 className={css.lb}>{q.label}</h2>{q.hint && <p className={css.hint}>{q.hint}</p>}
+    <div className={css.q} role="group" aria-label={q.label || "Destinations"}>
+      {q.label && <h2 className={css.lb}>{q.label}</h2>}{q.hint && <p className={css.hint}>{q.hint}</p>}
       <button type="button" className={css.anywhere} aria-pressed={any} onClick={() => put(any ? [] : [ANYWHERE])}><Globe size={26} strokeWidth={2} aria-hidden="true" /><span><b>Anywhere in the world</b><small>Our best matches, wherever they are</small></span></button>
-      {groups.map((g) => {
-        const names = g.options.map((o) => o.name), all = names.every((n) => picked.includes(n));
+      {groups.map((g, at) => {
+        const names = g.options.map((o) => o.name), all = names.every((n) => picked.includes(n)), n = picked.filter((x) => names.includes(x)).length;
+        if (compact && at > 0 && !wide.includes(g.name)) return <button key={g.name} type="button" className={css.moreWorld} onClick={() => setWide((w) => [...w, g.name])}><b>{g.name}</b><span>{n ? `${n} chosen` : ""}<ChevronDown size={20} strokeWidth={2.4} aria-hidden="true" /></span></button>;
         return (
           <div key={g.name} className={css.region} role="group" aria-label={g.name}>
             <div><h3>{g.name}</h3><button type="button" className={css.link} aria-pressed={all} onClick={() => put(all ? picked.filter((x) => !names.includes(x)) : [...new Set([...picked, ...names])])}>{all ? "Clear" : "All of it"}</button></div>

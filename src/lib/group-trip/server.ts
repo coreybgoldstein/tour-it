@@ -8,6 +8,7 @@ import { place, withAirports } from "./places";
 import { DESTINATIONS } from "./allDestinations";
 import { budgetFit } from "./engine";
 import { cleanAnswers, upgrade } from "./questions";
+import { totals } from "./survey";
 import { captainQuotes } from "./quotes";
 import { bookedView, travelView } from "./bookedServer";
 import { inboxView, tripAddress } from "./inbox";
@@ -19,7 +20,7 @@ import { textsReady } from "./text";
 import { reachView, recentUpdates } from "./updates";
 import { safeSite } from "./booking";
 import SITES from "./courseSites.json";
-import type { AiNote, BookBy, PlanItem, CostLine, CaptainTrip, DateVotes, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
+import type { AiNote, BookBy, PlanItem, CostLine, CaptainTrip, DateVotes, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, Survey, TripCourse } from "./types";
 
 // Group trips have no login. The captain's browser holds a secret key and each
 // golfer's browser holds a secret for the name he claimed. Only hashes are
@@ -34,11 +35,13 @@ export type TripRow = {
   answers: Record<string, string | number | string[]>; windows: DateWindow[]; voteDeadline: string | null; pickedOptionId: string | null;
   lockedAt: string | null; aiPicks: SavedPicks | null; contactEmail: string | null; quoteNote: string | null; quotesAskedAt: string | null;
   plan: { optionId: string; items: PlanItem[] } | null; bookBy: BookBy | null; /** The Tour It account that can open it from any device. */ captainUserId: string | null;
+  /** How many are expected. Set means the group fills in a survey first. */ crewSize: number | null; surveyBy: string | null;
 };
 export type GolferRow = {
   id: string; tripId: string; name: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null;
   canMake: Record<string, boolean>; isCaptain: boolean; claimHash: string | null; answeredAt: string | null; sortOrder: number;
   /** PRIVATE. Only the last four digits ever leave, and only to that golfer. */ phone: string | null; email: string | null; reachBy: "text" | "email" | null; reachTries: number;
+  survey: Survey | null;
 };
 export type OptionRow = {
   id: string; label: string; destSlug: string; destName: string; startDate: string; endDate: string;
@@ -102,7 +105,7 @@ export const setGolfer = (res: NextResponse, slug: string, id: string, k: string
 
 export async function loadTrip(slug: string): Promise<TripRow> {
   if (!/^[a-z0-9-]{4,60}$/.test(slug)) throw new ApiError(404, "We can't find that trip.");
-  const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId,lockedAt,aiPicks,contactEmail,quoteNote,quotesAskedAt,plan,bookBy,captainUserId").eq("slug", slug).maybeSingle());
+  const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId,lockedAt,aiPicks,contactEmail,quoteNote,quotesAskedAt,plan,bookBy,captainUserId,crewSize,surveyBy").eq("slug", slug).maybeSingle());
   if (!t) throw new ApiError(404, "We can't find that trip. Check the link, or ask your captain for it again.");
   return { ...t, answers: upgrade(t.answers ?? {}) } as TripRow;
 }
@@ -210,6 +213,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
   const o = options.find((x) => x.id === t.pickedOptionId) ?? null, [booked, legs] = await Promise.all([bookedView(t, o, true), travelView(t, o, golfers)]);
   const voted = new Set(votes.map((v) => v.golferId)), plan = await planView(t, o, golfers, golfers.find((g) => g.isCaptain)?.id ?? null, booked);
   return {
+    survey: t.crewSize ? { ...totals(golfers), size: Math.max(t.crewSize, golfers.length), by: t.surveyBy } : null,
     slug: t.slug, name: t.name, status: t.status, answers: t.answers, windows: t.windows, onAccount: !!t.captainUserId,
     voteDeadline: t.voteDeadline, pickedOptionId: t.pickedOptionId,
     golfers: golfers.map((g) => ({
@@ -244,6 +248,7 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
   const o = options.find((x) => x.id === t.pickedOptionId) ?? null, [booked, legs] = await Promise.all([bookedView(t, o, false), travelView(t, o, golfers)]);
   const plan = await planView(t, o, golfers, me?.id ?? null, booked);
   return {
+    survey: t.crewSize && t.status === "SETUP" ? { size: Math.max(t.crewSize, golfers.length), by: t.surveyBy, replies: golfers.filter((g) => g.answeredAt).length, askWhere: !t.answers.where && !t.answers.mustPlay } : null,
     slug: t.slug, name: t.name, status: t.status, voteDeadline: t.voteDeadline,
     windows: dateVotes(t, golfers).map((w) => ({ id: w.id, start: w.start, end: w.end, ...(w.by ? { by: w.by } : {}), yes: w.yes.length })), pickedOptionId: t.pickedOptionId,
     voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
@@ -256,7 +261,7 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
     me: me && {
       id: me.id, name: me.name, homeAirport: me.homeAirport, handicap: me.handicap, maxBudget: me.maxBudget,
       canMake: me.canMake ?? {}, answered: !!me.answeredAt, votes: votes.filter((v) => v.golferId === me.id).map((v) => v.optionId),
-      reach: reachView(me),
+      reach: reachView(me), survey: me.survey ?? null,
     },
     canText: textsReady(), updates: await recentUpdates(t.id),
     isCaptainDevice: isCaptain(req, t),

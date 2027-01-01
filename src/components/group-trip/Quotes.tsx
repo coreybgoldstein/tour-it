@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Send } from "lucide-react";
 import { about, day, usd } from "@/lib/group-trip/format";
 import type { CaptainTrip, CostLine, QuoteView } from "@/lib/group-trip/types";
+import { allFood } from "@/lib/group-trip/survey";
 import { foodNeeds } from "@/lib/group-trip/questions";
 import Thread from "./Thread";
 import { COST_NAME } from "./Trips";
@@ -17,7 +18,7 @@ export default function Quotes({ trip, ballpark, busy, onAsk, onChoose, onSay }:
 }) {
   const [email, setEmail] = useState(trip.email ?? "");
   const [note, setNote] = useState("");
-  const [food, setFood] = useState(() => foodNeeds(trip.answers));
+  const [food, setFood] = useState(() => allFood(foodNeeds(trip.answers), trip.survey?.food ?? []));
   const [agree, setAgree] = useState(false);
   const q = trip.quotes;
 
@@ -28,7 +29,7 @@ export default function Quotes({ trip, ballpark, busy, onAsk, onChoose, onSay }:
       <div className={css.askBox}>
         <div><label htmlFor="qemail">Your email</label><input id="qemail" type="email" autoComplete="email" className={css.in} placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} /><small>So we can tell you when a price comes in.</small></div>
         <div><label htmlFor="qnote">Anything they should know?</label><input id="qnote" type="text" className={css.in} maxLength={600} placeholder="Example: two of us land late Thursday" value={note} onChange={(e) => setNote(e.target.value)} /><small>Companies will see this.</small></div>
-        <div><label htmlFor="qfood">Food allergies or diets</label><input id="qfood" type="text" className={css.in} maxLength={200} placeholder="Example: one dairy allergy" value={food} onChange={(e) => setFood(e.target.value)} /><small>Companies will see this, so they can sort out meals and dinners. Skip the names.</small></div>
+        <div><label htmlFor="qfood">Food allergies or diets</label><textarea id="qfood" rows={2} className={css.in} maxLength={1500} placeholder="Example: one dairy allergy" value={food} onChange={(e) => setFood(e.target.value)} /><small>Companies will see this, so they can sort out meals and dinners. Skip the names.</small></div>
         <label className={css.agree}><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>Share our group size, dates, courses, trip preferences and any food allergies or diets above with golf travel companies. They won&apos;t get names, budgets or my email. Any questions come to me through Tour It.</span></label>
         <button type="button" className={css.hero} data-ready={!!email && agree} disabled={busy || !email || !agree} onClick={() => onAsk({ email, note, food, agree })}><Send size={22} strokeWidth={2.5} aria-hidden="true" />{busy ? "Asking" : "Get us quotes"}</button>
       </div>

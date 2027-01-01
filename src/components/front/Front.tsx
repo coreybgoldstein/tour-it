@@ -8,9 +8,9 @@ import { FrontNav, YourTrips } from "./FrontNav";
 import css from "./front.module.css";
 
 const STEPS = [
-  ["Tell us about your group", "Who's coming, when you'd like to go and the golf you love to play."],
-  ["Review your trips", "Courses, lodging and pricing, selected for your group and priced from each golfer's home city."],
-  ["Decide together", "Share one private link. Everyone ranks their favorites, and you make the final call."],
+  ["Start your trip", "Name it, add a few possible dates and share one private link."],
+  ["Hear from everyone", "Each golfer shares their dates, budget and preferences in about a minute."],
+  ["Choose together", "We select trips that suit the whole group. Everyone ranks their favorites, and you make the final call."],
   ["Book your trip", "Choose the offer you like, and we'll coordinate the details."],
 ];
 const MORE = [

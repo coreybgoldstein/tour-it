@@ -13,6 +13,7 @@ import { autoTell, tellCaptain } from "@/lib/group-trip/updates";
 //   - The day before a vote closes: golfers who haven't voted, and the captain,
 //     with a message to paste in the group chat.
 //   - The day after it closes: the captain, with the winner, to lock it in.
+//   - The day before survey answers are due, and the day after: the captain, with a count.
 //   - A week before the trip, and the day before: everyone.
 // Only people who signed up hear from us. Off the live site everything goes
 // to Corey instead.
@@ -84,6 +85,23 @@ export async function GET(req: NextRequest) {
     } catch (e) {
       console.error("[group-trip-reminders]", t.slug, e instanceof Error ? e.message : e);
     }
+  }
+
+  // Surveys: how many are in, and a message to share.
+  const asking = ok(await db().from("GroupTrip").select("id,slug,name,contactEmail,crewSize,surveyBy").eq("status", "SETUP").not("crewSize", "is", null).in("surveyBy", [tomorrow, yesterday])) as (Omit<Trip, "voteDeadline"> & { crewSize: number; surveyBy: string })[];
+  for (const t of asking) {
+    try {
+      const n = (ok(await db().from("GroupTripGolfer").select("id").eq("tripId", t.id).not("answeredAt", "is", null)) as unknown[]).length;
+      if (n >= t.crewSize) continue; // they heard when the last one came in
+      const due = t.surveyBy === tomorrow, by = day(t.surveyBy, { weekday: "long", month: "long", day: "numeric" }), page = `${SITE()}/plan/${t.slug}`;
+      if (await tellCaptain(t, {
+        short: `${n} of ${t.crewSize} have replied for ${t.name}. ${due ? "Replies are due tomorrow." : "You can see your trips now."}`,
+        subject: due ? `${t.name}: replies are due tomorrow` : `${t.name}: ready when you are`,
+        text: due
+          ? `${n} of ${t.crewSize} golfers have replied for ${t.name}, and the rest are due ${by}.\n\nHere's a message you can share with your group:\n\n${t.name}: if you haven't replied yet, please share your dates, budget and preferences by ${by}.\n${SITE()}/t/${t.slug}\n\nOpen your trip:\n${page}\n\nCorey\nTour It`
+          : `Replies for ${t.name} were due ${by}, and ${n} of ${t.crewSize} golfers have answered. ${n ? "You can review your recommended trips now, or give everyone a little longer." : "You may want to share the link again."}\n\n${page}\n\nCorey\nTour It`,
+      })) sent++;
+    } catch (e) { console.error("[group-trip-reminders] survey", t.slug, e instanceof Error ? e.message : e); }
   }
 
   // Trips coming up. `key` keeps each one to a single message.

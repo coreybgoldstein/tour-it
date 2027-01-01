@@ -165,7 +165,12 @@ export type Reach = { by: "text" | "email"; to: string };
 /** Something the captain told the group. */
 export type TripUpdate = { id: string; text: string; sent: number; at: string };
 
+/** What one golfer told us before we picked trips. */
+export type Survey = { where: string[]; prio: string[]; level: string[]; food: string };
+export type SurveyTotals = { replies: number; where: { name: string; n: number }[]; prio: { name: string; n: number }[]; level: { name: string; n: number }[]; food: string[] };
+
 export type CaptainTrip = {
+  /** The group answers a survey before we pick trips. null when the captain filled it all in. */ survey: (SurveyTotals & { size: number; by: string | null }) | null;
   /** Tied to a Tour It account, so it opens wherever that person signs in. */ onAccount: boolean;
   slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   answers: Answers; windows: DateWindow[]; voteDeadline: string | null;
@@ -194,6 +199,7 @@ export type CaptainTrip = {
 };
 
 export type GroupView = {
+  /** Set while the group is filling in the survey. `askWhere` is off when the captain already chose the place. */ survey: { size: number; by: string | null; replies: number; askWhere: boolean } | null;
   slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   captainName: string; voteDeadline: string | null; windows: (DateWindow & { /** How many said it works. */ yes: number })[];
   pickedOptionId: string | null;
@@ -211,7 +217,7 @@ export type GroupView = {
   options: OptionView[];
   me: {
     id: string; name: string; homeAirport: string | null; handicap: number | null;
-    maxBudget: number | null; canMake: Record<string, boolean>; answered: boolean; votes: string[]; reach: Reach | null;
+    maxBudget: number | null; canMake: Record<string, boolean>; answered: boolean; votes: string[]; reach: Reach | null; survey: Survey | null;
   } | null;
   canText: boolean; updates: TripUpdate[];
   isCaptainDevice: boolean;

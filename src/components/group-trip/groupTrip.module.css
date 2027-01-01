@@ -368,3 +368,15 @@
 /* Each question sits in its own slot, so one tap can glide to the next. */
 .slot{scroll-margin-top:12px}.slot+.slot{border-top:1px solid var(--line)}
 .page .overBudget{margin:6px 0 0;font-size:16px;font-weight:700;color:var(--warm)}
+
+/* The short start, the golfer survey and the captain's replies page. */
+.start{max-width:760px;margin:0 auto;padding-bottom:120px}.startTwo{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.page .startTwo .q+.q{border-top:0}
+.around{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;margin-top:18px!important;padding:12px 16px;background:#fff;border-radius:10px}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:14px}.stepper button{display:grid;place-items:center;width:60px;height:60px;background:#fff;border:2px solid #b4c9b6;border-radius:10px}.stepper button:disabled{opacity:.4}.stepper output{min-width:84px;text-align:center;font:800 54px/1 var(--d)}
+.solo{display:block;margin:26px auto 0;min-height:48px}
+.moreWorld{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:56px;padding:0 2px;background:none;border:0;border-top:1px solid var(--line);text-align:left;font-size:17px}.moreWorld span{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:15px}
+.step .q{padding:6px 0 0}
+.replyActs{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.replyActs>*{min-height:52px}
+.tallies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px 44px;margin:38px 0 10px}.page .tallies h3{font:800 26px/1 var(--d);margin-bottom:10px}.tallies p{color:var(--mut)}.tallies ul{padding-left:20px}.tallyRow{margin-top:10px}.tallyRow .bar{height:10px;margin:5px 0}.tallyRow small{font-size:15px;color:var(--mut)}
+@media(max-width:600px){.startTwo{grid-template-columns:1fr}.replyActs>*{width:100%}}
+.stepHead{flex-wrap:nowrap}.stepHead>i{flex:none}.stepTitle{flex:1;min-width:0}.stepTitle .later{margin-left:12px;white-space:nowrap}

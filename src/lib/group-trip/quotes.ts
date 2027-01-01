@@ -9,7 +9,8 @@ import { companyBooking } from "./bookedServer";
 import { hideContacts, talk, threads } from "./messages";
 import { tellCaptain } from "./updates";
 import { ApiError, cleanDate, cleanName, type OptionRow, type TripRow } from "./server";
-import type { CostLine, Offer, QuoteView, TripCourse } from "./types";
+import { combine } from "./survey";
+import type { CostLine, Offer, QuoteView, TripCourse, Survey } from "./types";
 
 // Rickie, the quotes agent. A captain asks once, we line up a request for each
 // company that covers the area, Corey sends them, and each company answers the
@@ -76,17 +77,21 @@ export async function askForQuotes(t: TripRow, b: Record<string, unknown>) {
   if (b.agree !== true) throw new ApiError(400, "Tick the box so we can share the trip details.");
   const note = typeof b.note === "string" ? b.note.replace(/\s+/g, " ").trim().slice(0, 600) || null : null;
   const answers = { ...t.answers };
-  if (typeof b.food === "string") { const food = b.food.replace(/\s+/g, " ").trim().slice(0, 200); if (food) answers.food = food; else delete answers.food; }
+  if (typeof b.food === "string") { const food = b.food.replace(/\s+/g, " ").trim().slice(0, 1500); if (food) answers.food = food; else delete answers.food; }
   const o = ok(await db().from("GroupTripOption").select("*").eq("id", t.pickedOptionId).maybeSingle()) as OptionRow | null;
   if (!o) throw new ApiError(404, "We can't find that trip. Refresh and try again.");
   if (!o.startDate) throw new ApiError(409, "Companies need dates to give you a price. Reopen the vote and add some.");
-  const count = ok(await db().from("GroupTripGolfer").select("id").eq("tripId", t.id)) as { id: string }[];
+  const count = ok(await db().from("GroupTripGolfer").select("id,survey,maxBudget,answeredAt").eq("tripId", t.id)) as { id: string; survey: Survey | null; maxBudget: number | null; answeredAt: string | null }[];
   const have = ok(await db().from("GroupTripQuote").select("partnerId").eq("tripId", t.id).eq("optionId", o.id)) as { partnerId: string }[];
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
   const fits = (await partnersFor(d?.state ?? "", !!d?.abroad)).filter((p) => !have.some((h) => h.partnerId === p.id));
 
   ok(await db().from("GroupTrip").update({ answers, contactEmail: email, quoteNote: note, bookBy: "company", quotesAskedAt: stillAsked(t) ? t.quotesAskedAt : now(), updatedAt: now() }).eq("id", t.id));
-  const brief = briefFor({ ...t, answers, quoteNote: note }, o, count.length);
+  // What the group asked for goes along, but never the number we worked out from their budgets.
+  const all = combine(answers, count);
+  if (answers.target == null) delete all.target;
+  if (typeof b.food === "string") { if (answers.food) all.food = answers.food; else delete all.food; }
+  const brief = briefFor({ ...t, answers: all as TripRow["answers"], quoteNote: note }, o, t.crewSize && count.length < t.crewSize ? t.crewSize : count.length);
   if (fits.length) ok(await db().from("GroupTripQuote").insert(fits.map((p) => ({ id: randomUUID(), tripId: t.id, optionId: o.id, partnerId: p.id, brief }))));
   if (!stillAsked(t)) await tellOwner(`Quote request: ${brief.golfers} golfers, ${brief.where}`, `${brief.golfers} golfers want quotes on ${brief.where}, ${brief.dates}.\n\nRickie lined up ${fits.length} ${fits.length === 1 ? "company" : "companies"}. Nothing goes out until you send it:\n${SITE()}/admin/quotes`);
 }

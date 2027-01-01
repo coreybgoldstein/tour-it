@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { asEngine, captainTrip, db, handle, limit, loadGolfers, ok, withSites } from "@/lib/group-trip/server";
 import { matchTrips } from "@/lib/group-trip/engine";
 import { TRIPS, type SavedPicks } from "@/lib/group-trip/types";
+import { combine, totals } from "@/lib/group-trip/survey";
 import { aiNote, aiPicks } from "@/lib/group-trip/ai";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export const GET = (req: NextRequest, { params }: { params: Promise<{ slug: stri
   limit(req, "gt-match", 60);
   const t = await captainTrip(req, (await params).slug);
   const rows = await loadGolfers(t.id);
-  const input = { golfers: rows.map((g) => ({ ...asEngine(g), handicap: g.handicap, isCaptain: g.isCaptain })), windows: t.windows, answers: t.answers };
+  const input = { golfers: rows.map((g) => ({ ...asEngine(g), handicap: g.handicap, isCaptain: g.isCaptain })), windows: t.windows, answers: combine(t.answers, rows), group: t.crewSize ? totals(rows) : undefined };
   const q = req.nextUrl.searchParams;
 
   const store = async (p: SavedPicks) => { ok(await db().from("GroupTrip").update({ aiPicks: p }).eq("id", t.id)); };
@@ -38,5 +39,5 @@ export const GET = (req: NextRequest, { params }: { params: Promise<{ slug: stri
   }
   const usingAi = !!ai?.picks.length;
   const { picks, compared, destinations, mustPlayMissing, addedMustPlay, nearby } = matchTrips(input, spot, swap, ai);
-  return NextResponse.json({ picks: picks.map((p) => ({ ...p, courses: withSites(p.courses) })), compared, destinations, mustPlayMissing, nearby, ai: usingAi, summary: usingAi && !addedMustPlay ? ai!.summary : "" });
+  return NextResponse.json({ picks: picks.map((p) => ({ ...p, courses: withSites(p.courses) })), compared, destinations, mustPlayMissing, nearby, where: Array.isArray(input.answers.where) ? input.answers.where : [], ai: usingAi, summary: usingAi && !addedMustPlay ? ai!.summary : "" });
 });

@@ -5,6 +5,8 @@ import {
 } from "@/lib/group-trip/server";
 import { todayIn, voteClosed } from "@/lib/group-trip/deadline";
 import { day, span } from "@/lib/group-trip/format";
+import { cleanSurvey } from "@/lib/group-trip/survey";
+import { SITE } from "@/lib/group-trip/quotes";
 import { tellCaptain } from "@/lib/group-trip/updates";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +47,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
   const answers = {
     homeAirport: cleanHome(b.homeAirport), handicap: cleanHandicap(b.handicap), maxBudget: cleanBudget(b.maxBudget),
     canMake: cleanCanMake(can, t.windows), answeredAt: now(), updatedAt: now(),
+    ...(t.crewSize && t.status === "SETUP" && b.survey ? { survey: cleanSurvey(b.survey) } : {}),
   };
 
   let id: string, secret: string | null = null;
@@ -80,6 +83,12 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
   if (options.length) {
     ok(await db().from("GroupTripVote").delete().eq("golferId", id));
     if (votes.length) ok(await db().from("GroupTripVote").insert(votes.map((optionId, i) => ({ id: newId(), tripId: t.id, golferId: id, optionId, rank: i + 1 }))));
+  }
+
+  // The last one in. Nothing left to wait for, so tell the captain.
+  const replied = golfers.filter((x) => x.answeredAt).length, fresh = !golfers.find((x) => x.id === id)?.answeredAt;
+  if (t.crewSize && t.status === "SETUP" && fresh && replied + 1 === t.crewSize) {
+    await tellCaptain(t, { short: `Everyone has replied for ${t.name}. See your trips:`, subject: `${t.name}: everyone has replied`, text: `All ${t.crewSize} replies are in for ${t.name}. Your recommended trips are ready to review.\n\n${SITE()}/plan/${t.slug}\n\nCorey\nTour It` }).catch((e) => console.error("[group-trips] all in", e));
   }
 
   const res = NextResponse.json({ trip: await groupView(req, t, id) });

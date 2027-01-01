@@ -318,7 +318,7 @@ export function plainNote(c: Candidate, input: MatchInput): AiNote {
   const why = [
     got.length && `You asked, it's here: ${got.join(", ")}.`,
     style.length && `This is the ${said(style.map((s) => s.toLowerCase()))} golf you're after.`,
-    target && c.avg <= target && "It comes in under what you wanted to spend.",
+    target && c.avg <= target && "It comes in within budget.",
     ranked && (ranked === c.courses.length && ranked > 1 ? "Every course here is nationally ranked." : `${COUNT[ranked] ?? ranked} of the courses ${ranked === 1 ? "is" : "are"} nationally ranked.`),
     headliners(c.courses),
     !got.length && around && `Off the course: ${around}.`,

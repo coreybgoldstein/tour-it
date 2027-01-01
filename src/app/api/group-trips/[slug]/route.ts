@@ -5,6 +5,7 @@ import {
 } from "@/lib/group-trip/server";
 import { matchTrips, onDates } from "@/lib/group-trip/engine";
 import { TRIPS } from "@/lib/group-trip/types";
+import { combine } from "@/lib/group-trip/survey";
 import { captainSays } from "@/lib/group-trip/messages";
 import { welcomeCaptain, autoTell, captainUpdate, notCaptain } from "@/lib/group-trip/updates";
 import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
@@ -53,7 +54,7 @@ async function sendOptions(t: TripRow, b: Record<string, unknown>) {
   if (t.status !== "SETUP") throw new ApiError(409, "Your group already has trips to vote on.");
   const nums = (v: unknown) => Array.from({ length: TRIPS }, (_, i) => (Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 ? Math.min(v[i], 9999) : 0));
   const golfers = await loadGolfers(t.id);
-  const { picks } = matchTrips({ golfers: golfers.map(asEngine), windows: t.windows, answers: t.answers }, nums(b.spot), nums(b.swap), t.aiPicks);
+  const { picks } = matchTrips({ golfers: golfers.map(asEngine), windows: t.windows, answers: combine(t.answers, golfers) }, nums(b.spot), nums(b.swap), t.aiPicks);
   if (!picks.length) throw new ApiError(409, "Nothing fits yet, so there's nothing to send.");
   // The captain saw these destinations. If answers moved underneath him, stop.
   const seen = Array.isArray(b.seen) ? b.seen : [];
@@ -139,7 +140,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
     case "resetGolfer": // Wrong person tapped the name. Budget and phone go too, so the next person never sees it.
       ok(await db().from("GroupTripVote").delete().eq("golferId", id).eq("tripId", t.id));
       ok(await db().from("GroupTripTravel").delete().eq("golferId", id).eq("tripId", t.id));
-      ok(await db().from("GroupTripGolfer").update({ claimHash: null, answeredAt: null, maxBudget: null, phone: null, email: null, reachBy: null, reachOkAt: null, updatedAt: now() }).eq("id", id).eq("tripId", t.id));
+      ok(await db().from("GroupTripGolfer").update({ claimHash: null, answeredAt: null, maxBudget: null, survey: null, phone: null, email: null, reachBy: null, reachOkAt: null, updatedAt: now() }).eq("id", id).eq("tripId", t.id));
       break;
     case "removeGolfer":
       ok(await db().from("GroupTripGolfer").delete().eq("id", id).eq("tripId", t.id).eq("isCaptain", false));
@@ -152,7 +153,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       if (!key) throw new ApiError(403, "Open this trip from your captain link first.");
       ok(await db().from("GroupTrip").update({ contactEmail: email, updatedAt: now() }).eq("id", t.id));
       const link = `${req.nextUrl.origin}/plan/${t.slug}#key=${key}`;
-      await welcomeCaptain(email, t.slug, link);
+      await welcomeCaptain(email, t.slug, link, !!t.crewSize && t.status === "SETUP");
       break;
     }
     case "again": { // Run it back: a fresh trip with the same people.

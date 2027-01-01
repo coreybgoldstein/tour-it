@@ -90,21 +90,21 @@ export async function tellCaptain(t: { id: string; slug: string; contactEmail: s
 }
 
 /** The first email a captain gets. `link` opens the trip. No typed-in words, so nobody can use it to send their own message. */
-export const welcomeCaptain = (to: string, slug: string, link: string) => send({
+export const welcomeCaptain = (to: string, slug: string, link: string, survey = false) => send({
   to, subject: "Your golf trip is saved", look: { title: "Your trip is underway", over: "Welcome to Tour It", why: "You started a golf trip on Tour It." },
   text: [
     `Thank you for planning with Tour It. Your trip is saved. ${link.includes("#key=") ? "This private link opens it on any device, so please keep it to yourself." : "Sign in to Tour It to open it on any device."}`, link, "What happens next:",
-    "1. Share the group link below.\n2. Your group confirms their dates and ranks the trips.\n3. You choose the trip, and we find the best price we can.\n4. We bring tee times, lodging, flights and daily plans together in one itinerary.",
+    `1. Share the group link below.\n2. ${survey ? "Each golfer tells us their dates, budget and preferences, and we select trips around their answers.\n3. Your group ranks the trips" : "Your group confirms their dates and ranks the trips"}.\n${survey ? 4 : 3}. You choose the trip, and we find the best price we can.\n${survey ? 5 : 4}. We bring tee times, lodging, flights and daily plans together in one itinerary.`,
     `Your group link, ready to share:\n${SITE()}/t/${slug}`, "If you need anything at all, reply to this email. It comes directly to me.", "Corey\nTour It",
   ].join("\n\n"),
 });
 
 /** The first email a golfer gets. Most have never heard of us, so it says who we are before it asks for anything. */
-const welcomeGolfer = (link: string, picked: boolean) => [
+const welcomeGolfer = (link: string, picked: boolean, voting: boolean) => [
   "Your group is planning a golf trip with Tour It, and we'll keep you informed from here. We arrange golf trips for groups, from the first idea to the final putt.", link,
   "What we take care of:",
   "1. The right trip. Courses, lodging and travel selected around your group.\n2. The price. We look for the best one we can find, and your captain chooses the offer.\n3. The details. Tee times, lodging, rides and flights in one shared itinerary.\n4. Support while you're away. If you'd like a dinner recommendation, a rainy day plan or another round, reply to any of our emails.",
-  picked ? "Your trip has been chosen, and the plan is ready to view. Once your flights are booked, please add them so we can help coordinate arrivals." : "To begin, please share the dates that work for you and rank your favorite trips.",
+  picked ? "Your trip has been chosen, and the plan is ready to view. Once your flights are booked, please add them so we can help coordinate arrivals." : voting ? "To begin, please share the dates that work for you and rank your favorite trips." : "If you haven't already, please share your dates, budget and preferences on the trip page. We'll write again when it's time to choose a trip.",
   "We only write when there's something you need to know. If you received this by mistake, you can turn off updates on your trip page or reply and let us know.",
   "Tour It may receive a referral fee from the company your group books with.", "Corey\nTour It",
 ].join("\n\n");
@@ -135,7 +135,7 @@ export async function setReach(t: TripBits & Pick<TripRow, "status">, g: GolferR
   const link = `${SITE()}/t/${t.slug}`;
   try {
     if (phone) await sendText(phone, `Tour It: You're signed up for updates on your golf trip. A few texts per trip. Msg and data rates may apply. Reply STOP to end, HELP for help. ${link}`);
-    else await send({ to: email!, subject: "Your golf trip with Tour It", look: { title: "We'll take it from here", over: "Welcome to Tour It", why: "You signed up for updates on a golf trip." }, text: welcomeGolfer(link, t.status === "LOCKED") });
+    else await send({ to: email!, subject: "Your golf trip with Tour It", look: { title: "We'll take it from here", over: "Welcome to Tour It", why: "You signed up for updates on a golf trip." }, text: welcomeGolfer(link, t.status === "LOCKED", t.status === "VOTING") });
   } catch (e) {
     ok(await forget(g.id));
     if (e instanceof OptedOut) throw new ApiError(409, "That number opted out of our texts before. Text START to the number that texted you, then try again. Or use your email.");
