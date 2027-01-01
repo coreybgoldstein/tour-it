@@ -29,7 +29,7 @@ import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
 
 type Tab = "setup" | "trips" | "group";
-type Matches = { picks: TripPick[]; compared: number; destinations: number; mustPlayMissing: boolean; ai: boolean; summary: string };
+type Matches = { picks: TripPick[]; compared: number; destinations: number; mustPlayMissing: boolean; nearby: string[]; ai: boolean; summary: string };
 type Confirm = { title: string; text: string; yes: string; run: () => void };
 
 const DRAFT = "tourit-plan-draft", MINE = "tourit-plan-trips";
@@ -338,7 +338,8 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSp
       <h1>{["One trip", "Two trips", "Three trips", "Four trips"][m.picks.length - 1]} for {trip.name}</h1>
       {m.summary && <p className={css.lead} style={{ color: "var(--ink)" }}>{m.summary}</p>}
       <p className={css.lead}>We went through {m.compared.toLocaleString("en-US")} ways to do this trip in {m.destinations} {m.destinations === 1 ? "place" : "places"}. {m.ai ? "These are the ones that fit what you told us. Everyone's budget stays private." : "These fit your answers best."}</p>
-      {!m.ai && <p className={css.warn}>We haven&apos;t read the notes you typed in yet, so these only go by the answers you tapped. <button type="button" className={css.link} onClick={onAgain}>Try again</button></p>}
+      {!m.ai && !!(trip.answers.notes || trip.answers.eventWho) && <p className={css.warn}>We haven&apos;t read the notes you typed in yet, so these only go by the answers you tapped. <button type="button" className={css.link} onClick={onAgain}>Try again</button></p>}
+      {m.nearby.length > 0 && <p className={css.warn}>{listNames((trip.answers.where as string[]) ?? [])} only {((trip.answers.where as string[]) ?? []).length > 1 ? "have" : "has"} {m.picks.length - m.nearby.length === 1 ? "one golf area" : `${["no", "one", "two", "three"][m.picks.length - m.nearby.length]} golf areas`} that {m.picks.length - m.nearby.length === 1 ? "fits" : "fit"}, so we added {listNames(m.nearby)}, {m.nearby.length > 1 ? "the closest ones" : "the closest one"} to it.</p>}
       {m.mustPlayMissing && <p className={css.warn}>We don&apos;t have {String(trip.answers.mustPlay)} in our trip areas yet, so these don&apos;t include it.</p>}
       {said && <HeadsUp>{said}</HeadsUp>}
       <div className={css.opts} data-n={m.picks.length}>

@@ -15,18 +15,21 @@ const MIN_MILES_APART = [90, 40, 12];
 export const milesBetween = (a: Destination, b: Destination) =>
   miles(a.courses[0].lat, a.courses[0].lng, b.courses[0].lat, b.courses[0].lng);
 
+/** Some states are in two. Single states come first, so a course page points at the closest match. */
 const REGIONS: Record<string, string[]> = {
-  Southeast: ["NC", "SC", "GA", "AL", "MS", "KY", "WV", "VA", "TN", "AR"], Florida: ["FL"],
-  Northeast: ["NY", "MA", "VT", "CT", "ME", "MD", "NJ", "PA"],
-  Midwest: ["IL", "WI", "MI", "MO", "NE", "IN", "MN"],
-  Southwest: ["AZ", "NV", "UT", "CA-S", "NM", "TX", "OK"], West: ["CA", "CA-S", "OR", "ID", "CO", "NV", "UT", "WA", "MT"], Hawaii: ["HI"],
+  California: ["CA", "CA-S"], Arizona: ["AZ"], Texas: ["TX"], Florida: ["FL"], Hawaii: ["HI"],
+  Northwest: ["OR", "WA", "ID"], "Mountain West": ["CO", "UT", "ID", "NV", "MT", "WY"], Southwest: ["AZ", "NV", "NM", "CA-S", "TX", "OK", "UT"],
+  Midwest: ["IL", "WI", "MI", "MO", "NE", "IN", "MN", "KS", "OH", "IA"], Southeast: ["NC", "SC", "GA", "AL", "MS", "KY", "WV", "VA", "TN", "AR"],
+  Northeast: ["NY", "MA", "VT", "CT", "ME", "MD", "NJ", "PA", "NH", "RI"],
 };
+const MED = ["Italy", "Greece", "Turkey", "Cyprus", "Bulgaria"];
 const CARIBBEAN = ["DO", "PR", "JM", "BB", "BM", "BS", "CW", "AW", "TC", "AG"];
 /** PA is Pennsylvania at home and Panama abroad, so trips abroad have their own list. */
 const ABROAD: Record<string, (d: Destination) => boolean> = {
   Caribbean: (d) => CARIBBEAN.includes(d.state), "Mexico and Central America": (d) => ["MX", "CR", "PA"].includes(d.state), Canada: (d) => d.state === "CAN",
   Scotland: (d) => d.state === "SCT", Ireland: (d) => d.state === "IRL", "England and Wales": (d) => d.state === "ENG" || d.state === "WAL", Spain: (d) => d.state === "ES", Portugal: (d) => d.state === "PT",
-  France: (d) => d.abroad?.country === "France", Morocco: (d) => d.abroad?.country === "Morocco", "More of Europe": (d) => d.state === "EU" && !["France", "Morocco"].includes(d.abroad!.country),
+  France: (d) => d.abroad?.country === "France", Morocco: (d) => d.abroad?.country === "Morocco", "Italy, Greece and Turkey": (d) => MED.includes(d.abroad?.country ?? ""),
+  "Northern Europe": (d) => d.state === "EU" && !["France", "Morocco", ...MED].includes(d.abroad!.country),
 };
 const inRegion = (r: string, d: Destination) => (d.abroad ? !!ABROAD[r]?.(d) : !!REGIONS[r]?.includes(d.state));
 
@@ -159,6 +162,14 @@ export function inPlay({ golfers, answers: a }: Pick<MatchInput, "answers"> & { 
   return { places: left.length, courses: left.reduce((n, d) => n + d.courses.filter((c) => !(c.guest && skip)).length, 0) };
 }
 
+/** The closest areas to a pick that's too small to fill a vote, like Morocco. Anywhere we'd call the same part of the trip. */
+function neighbors(regions: string[], rounds: number): Destination[] {
+  const inside = DESTINATIONS.filter((d) => d.courses.length >= Math.min(rounds, 3) && regions.some((r) => inRegion(r, d)));
+  if (!regions.length || regions.includes("Anywhere") || !inside.length || inside.length >= TRIPS) return [];
+  return DESTINATIONS.filter((d) => !inside.includes(d) && d.courses.length >= Math.min(rounds, 3) && zoneOf(d) === zoneOf(inside[0]))
+    .map((d) => ({ d, m: Math.min(...inside.map((x) => milesBetween(x, d))) })).sort((a, b) => a.m - b.m).slice(0, TRIPS - inside.length + 1).map((x) => x.d);
+}
+
 function search({ golfers, windows, answers: a }: MatchInput) {
   const ws: (DateWindow | null)[] = validWindows(windows);
   if (!ws.length) ws.push(null);
@@ -179,9 +190,10 @@ function search({ golfers, windows, answers: a }: MatchInput) {
 
   let compared = 0;
   const byDest: Candidate[][] = [];
+  const extra = new Set(neighbors(regions, rounds));
   for (const d of DESTINATIONS) {
     const named = !!mustPlay && d.courses.some((c) => c.name.toLowerCase().includes(mustPlay));
-    if (!anywhere && (regions.length ? !regions.some((r) => inRegion(r, d)) : near && !near.has(zoneOf(d)) && !named)) continue;
+    if (!anywhere && (regions.length ? !regions.some((r) => inRegion(r, d)) && !extra.has(d) : near && !near.has(zoneOf(d)) && !named)) continue;
     const pool = lineUp(d.courses.filter((c) => !played.some((p) => c.name.toLowerCase().includes(p)) && !(c.guest && skipGuest)), mustPlay);
     const k = Math.min(rounds, pool.length);
     if (k < Math.min(rounds, 3)) continue;
@@ -233,6 +245,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
           - Math.max(0, spread - maxBetween) * 0.5
           - (missing ? 500 : 0) + (mustHits ? 28 + 14 * mustHits : 0)
           + funHere.get(w)!
+          - (extra.has(d) ? 40 : 0) // what they asked for goes first
           - 4 * (courses.filter((c) => c.rough).length / k) // a price we know beats a guess, all else equal
           - d.airportMin / (prio.includes("Short drives") ? 9 : 30) - (prio.includes("Short drives") ? spread * 0.12 : 0);
         found.push({ d, courses, w, nights, base, avg, legs, canMake, quality, longest, guest: courses.some((c) => c.guest), inSeason, score });
@@ -447,6 +460,8 @@ export function matchTrips(input: MatchInput, spot: number[] = [], swap: number[
     /** AI's summary was about other trips, so don't show it. */
     addedMustPlay,
     /** True when the captain named a must-play course we don't have yet. */
+    /** Shown because what they picked only has a trip or two in it. */
+    nearby: picks.filter((p) => neighbors(list(input.answers, "where"), num(input.answers, "rounds") ?? 3).some((d) => d.slug === p.destSlug)).map((p) => p.destName),
     mustPlayMissing: !!want && !DESTINATIONS.some((d) => d.courses.some((c) => c.name.toLowerCase().includes(want))),
   };
 }

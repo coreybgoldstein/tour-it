@@ -12,7 +12,10 @@
 .acts{display:flex;flex-wrap:wrap;gap:10px;padding:18px 0;border-bottom:1px solid var(--line)}
 .acts>*,.head button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 16px;border-radius:8px;border:2px solid #b4c9b6;background:#fff;color:var(--ink)!important;font-weight:600!important;text-decoration:none}.acts>*:hover,.head button:hover{border-color:var(--g)}.acts svg,.head svg{color:var(--g)}.acts [aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff!important}.acts [aria-pressed=true] svg{color:var(--flag)}
 
-.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,390px);gap:clamp(28px,4vw,60px);padding-top:30px;align-items:start}
+/* The card rides up over the photo. The text sets the height, and a card that's
+   taller grows upward instead of leaving a hole in the page. */
+.top{--card:390px;position:relative;z-index:1;padding-right:calc(var(--card) + clamp(28px,4vw,60px));min-height:330px}.side{position:absolute;right:0;top:-150px;bottom:0;width:var(--card);display:flex;flex-direction:column;justify-content:flex-end}.side>.trip{margin-bottom:auto;flex:none}
+.acts+*{margin-top:30px!important}
 .facts{display:flex;flex-wrap:wrap;gap:14px 44px;margin:0 0 24px}.facts div{display:flex;flex-direction:column-reverse}.facts dd{margin:0;font:800 50px/.9 var(--d)}.facts dt{color:var(--mut);font-size:16px;margin-top:6px}
 .about{font-size:20px;line-height:1.55;max-width:62ch;white-space:pre-line}.by{color:var(--mut);margin-top:12px!important}.official{margin-top:24px;background:#0d2b1a;border-radius:12px;overflow:hidden}
 .trip{background:#fff;border-radius:14px;padding:24px;box-shadow:0 8px 28px rgba(13,43,26,.12)}.trip h2{font-size:38px!important}.trip>p{margin-top:10px!important;color:var(--mut)}
@@ -34,7 +37,8 @@
 .btn,.ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 20px;border-radius:8px;font-weight:700!important;border:2px solid var(--g)}.btn{background:var(--g);color:#fff!important}.btn:hover{background:var(--gd)}.ghost{background:#fff;border-color:#b4c9b6}.ghost:hover{border-color:var(--g)}section>.ghost{margin-top:18px}
 .wait{display:grid;gap:18px;padding-top:30px}.wait i{display:block;border-radius:10px;background:#dfe9dc;animation:wait 1.2s ease-in-out infinite alternate}@keyframes wait{to{opacity:.5}}
 
-@media(max-width:900px){.top{grid-template-columns:1fr}}
+@media(min-width:901px){.heroIn{padding-right:calc(max(16px,3vw) + 430px)}}
+@media(max-width:900px){.top{padding-right:0;min-height:0}.side{position:static;width:auto;margin-top:30px}}
 @media(max-width:860px){.face{padding-bottom:110px}.nine ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nine button{aspect-ratio:1/1}}
 @media(max-width:640px){.heroIn{gap:14px;padding-bottom:22px}.heroIn p{font-size:17px}.logo{width:76px;border-radius:12px}.acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:12px 0}.acts>*{flex-direction:column;gap:4px;padding:10px 2px;font-size:14px!important;min-height:64px;justify-content:center;border-width:1px}.facts{gap:14px 30px}.facts dd{font-size:42px}.about{font-size:18px}.help>div:last-child,.help .btn,.help .ghost{width:100%}.trip{padding:20px}}
 @media(prefers-reduced-motion:reduce){.nine button,.go{transition:none}.wait i{animation:none}}

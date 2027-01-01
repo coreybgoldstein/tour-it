@@ -225,9 +225,9 @@ function Places({ q, on, set }: { q: Extract<Question, { kind: "places" }>; on: 
             <div><h3>{g.name}</h3><button type="button" className={css.link} aria-pressed={all} onClick={() => put(all ? picked.filter((x) => !names.includes(x)) : [...new Set([...picked, ...names])])}>{all ? "Clear" : "All of it"}</button></div>
             <div className={css.chips}>
               {g.options.map((o) => (
-                <button key={o.name} type="button" aria-pressed={picked.includes(o.name)} onClick={() => put(picked.includes(o.name) ? picked.filter((x) => x !== o.name) : [...picked, o.name])}>
+                <button key={o.name} type="button" aria-label={o.note ? `${o.name}: ${o.note}` : undefined} aria-pressed={picked.includes(o.name)} onClick={() => put(picked.includes(o.name) ? picked.filter((x) => x !== o.name) : [...picked, o.name])}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {o.flag ? <img src={`/atlas/flags/${o.flag}.svg`} alt="" width={26} height={19} /> : <AnswerIcon name={o.name} />}{o.name}
+                  {o.flag ? <img src={`/atlas/flags/${o.flag}.svg`} alt="" width={26} height={19} /> : <AnswerIcon name={o.name} />}<span>{o.name}{o.note && <small>{o.note}</small>}</span>
                 </button>
               ))}
             </div>

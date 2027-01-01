@@ -60,6 +60,8 @@ export function CourseFace({ course: c, cover, about, designer, holes, slope, ho
       </header>
 
       <div className={css.w}>
+        <div className={css.top}>
+        <div>
         <div className={css.acts}>
           <button type="button" aria-pressed={saved} onClick={on.save}><Bookmark size={20} fill={saved ? "currentColor" : "none"} aria-hidden="true" />{saved ? "Saved" : "Save"}</button>
           <button type="button" onClick={on.share}><Send size={20} aria-hidden="true" />{shared ? "Link copied" : "Share"}</button>
@@ -68,15 +70,13 @@ export function CourseFace({ course: c, cover, about, designer, holes, slope, ho
           {c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}><Phone size={20} aria-hidden="true" />Call</a>}
         </div>
 
-        <div className={css.top}>
-          <div>
             {facts.length > 0 && <dl className={css.facts}>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
             {about ? <p className={css.about}>{about}</p> : <p className={css.about}>We don&apos;t have a write-up on this one yet. <button type="button" className={css.link} onClick={on.contribute}>Know it well? Add one.</button></p>}
             {designer && <p className={css.by}>Designed by {designer}</p>}
             {official && <div className={css.official}>{official}</div>}
           </div>
 
-          <aside className={css.trip}>
+          <div className={css.side}><aside className={css.trip}>
             <h2>{c.courseType === "PRIVATE" ? "Golf you can play nearby" : "Make a trip of it"}</h2>
             <p>{!trip ? "Tell us who's coming and we'll build four trips for your group to vote on."
               : trip.play ? `It's on our ${trip.area.name} trips. We'll build one around it and your group votes.`
@@ -89,7 +89,7 @@ export function CourseFace({ course: c, cover, about, designer, holes, slope, ho
               <ul>{trip.others.map((o) => <li key={o.id}>{o.page ? <Link href={`/courses/${o.id}`}>{o.name}</Link> : <span>{o.name}</span>}<b>~{usd(Math.round(o.fee / 25) * 25 || 25)}{o.rough ? "*" : ""}</b></li>)}</ul>
               <small>Ballpark green fees.{trip.others.some((o) => o.rough) ? " A * means we're still looking for a real price." : ""}</small>
             </>}
-          </aside>
+          </aside></div>
         </div>
 
         <section>

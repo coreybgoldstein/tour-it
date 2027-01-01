@@ -1,5 +1,5 @@
 import {
-  Backpack, BadgeDollarSign, Ban, Baseball, Basketball, Bed, BedSingle, Beef, Beer, Binoculars, BoxingGlove, Bus, Cake, Globe, Briefcase, Building2, CalendarClock, CalendarDays, Car, CarFront, ChefHat,
+  Backpack, BadgeDollarSign, Ban, Baseball, Basketball, Bed, BedSingle, Beef, Beer, Binoculars, BoxingGlove, Bus, Cake, Landmark, Globe, Star, Briefcase, Building2, CalendarClock, CalendarDays, Car, CarFront, ChefHat,
   Dices, Drama, Fish, Flag, Flame, Flower2, FootballHelmet, Footprints, Gem, GolfBall, Guitar, Heart, Hotel, House, IceHockey,
   LandPlot, Leaf, Luggage, Martini, Moon, Mountain, PartyPopper, Plane, PlaneLanding, Repeat2, Route, Sailboat, Shuffle, Smartphone,   Sprout, Sun, Sunrise, Sunset, Target, Tent, ThumbsDown, ThumbsUp, Ticket, TreePalm, Trees, TrendingUp, Trophy, User, Users, UtensilsCrossed, Van, Waves, Wheat,
   createLucideIcon, type LucideIcon,
@@ -59,7 +59,7 @@ const ANSWER: Record<string, LucideIcon> = {
   "Fine if it's worth it": ThumbsUp, "Skip them": ThumbsDown,
   Walk: Footprints, Ride: CarFront, Mix: Shuffle, "Caddies please": Backpack,
   "First off": Sunrise, "Mid morning": Sun, Afternoon: Sunset,
-  Southeast: Trees, Florida: TreePalm, Northeast: Leaf, Midwest: Wheat, Southwest: Sun, West: Mountain, Hawaii: Flower2, Caribbean: TreePalm, "More of Europe": Building2,
+  California: Waves, Arizona: Sun, Texas: Star, Florida: TreePalm, Hawaii: Flower2, Northwest: Trees, "Mountain West": Mountain, Southwest: Sunset, Midwest: Wheat, Southeast: Flag, Northeast: Leaf, Caribbean: TreePalm, "Italy, Greece and Turkey": Landmark, "Northern Europe": Building2,
   "Split a house": House, Hotel, "Resort on the course": Flag, "Cheapest that works": BadgeDollarSign,
   "Own room": BedSingle, "Two to a room": Bed, Whatever: Shuffle,
   "Resort shuttles": Bus, "Rental cars": Car, "One big van": Van, Rideshare: Smartphone,

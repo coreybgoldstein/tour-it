@@ -37,6 +37,6 @@ export const GET = (req: NextRequest, { params }: { params: Promise<{ slug: stri
     if (!ai && t.aiPicks?.picks.length) ok(await db().from("GroupTrip").update({ aiPicks: { ...t.aiPicks, key: "", summary: "", picks: [] } }).eq("id", t.id));
   }
   const usingAi = !!ai?.picks.length;
-  const { picks, compared, destinations, mustPlayMissing, addedMustPlay } = matchTrips(input, spot, swap, ai);
-  return NextResponse.json({ picks: picks.map((p) => ({ ...p, courses: withSites(p.courses) })), compared, destinations, mustPlayMissing, ai: usingAi, summary: usingAi && !addedMustPlay ? ai!.summary : "" });
+  const { picks, compared, destinations, mustPlayMissing, addedMustPlay, nearby } = matchTrips(input, spot, swap, ai);
+  return NextResponse.json({ picks: picks.map((p) => ({ ...p, courses: withSites(p.courses) })), compared, destinations, mustPlayMissing, nearby, ai: usingAi, summary: usingAi && !addedMustPlay ? ai!.summary : "" });
 });

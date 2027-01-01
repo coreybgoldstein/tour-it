@@ -37,10 +37,14 @@ const BUDGET = [...steps(500, 3000, 50), ...steps(3000, 5000, 100), ...steps(500
 
 export const ANYWHERE = "Anywhere";
 /** One list for the whole world. `zone` is who it's close to home for. */
-export const PLACES: { name: string; zone: string; options: { name: string; flag?: string }[] }[] = [
-  { name: "United States", zone: "US", options: ["Southeast", "Florida", "Northeast", "Midwest", "Southwest", "West", "Hawaii"].map((name) => ({ name })) },
-  { name: "UK and Ireland", zone: "UKI", options: [{ name: "Scotland", flag: "gb-sct" }, { name: "Ireland", flag: "ie" }, { name: "England and Wales", flag: "gb-eng" }] },
-  { name: "Europe and Morocco", zone: "EU", options: [{ name: "Spain", flag: "es" }, { name: "Portugal", flag: "pt" }, { name: "France", flag: "fr" }, { name: "More of Europe" }, { name: "Morocco", flag: "ma" }] },
+export const PLACES: { name: string; zone: string; options: { name: string; flag?: string; /** What's in it, when the name doesn't say. */ note?: string }[] }[] = [
+  { name: "United States", zone: "US", options: [
+    { name: "California" }, { name: "Arizona" }, { name: "Texas" }, { name: "Florida" }, { name: "Hawaii" },
+    { name: "Northwest", note: "Oregon, Washington, Idaho" }, { name: "Mountain West", note: "Colorado, Utah, Idaho, Nevada" }, { name: "Southwest", note: "Las Vegas, Arizona, New Mexico, Palm Springs" },
+    { name: "Midwest", note: "Michigan, Wisconsin, Missouri and more" }, { name: "Southeast", note: "Carolinas, Georgia, Tennessee and more" }, { name: "Northeast", note: "New York, New England and more" },
+  ] },
+  { name: "UK and Ireland", zone: "UKI", options: [{ name: "Scotland", flag: "gb-sct" }, { name: "Ireland", flag: "ie", note: "North and south" }, { name: "England and Wales", flag: "gb-eng" }] },
+  { name: "Europe and Morocco", zone: "EU", options: [{ name: "Spain", flag: "es" }, { name: "Portugal", flag: "pt" }, { name: "France", flag: "fr" }, { name: "Italy, Greece and Turkey", note: "Plus Cyprus and Bulgaria" }, { name: "Northern Europe", note: "Netherlands, Sweden, Germany, Czechia, Iceland" }, { name: "Morocco", flag: "ma" }] },
   { name: "Canada, Mexico and the Caribbean", zone: "CAN", options: [{ name: "Canada", flag: "ca" }, { name: "Mexico and Central America", flag: "mx" }, { name: "Caribbean" }] },
 ];
 const PLACE_NAMES = [ANYWHERE, ...PLACES.flatMap((p) => p.options.map((o) => o.name))];
@@ -106,13 +110,13 @@ export function meets(w: When | undefined, a: Answers) {
 
 /** Trips started before Jan 2027 answered a longer list. Same answers, new homes. */
 export function upgrade(raw: Record<string, unknown>): Record<string, unknown> {
-  const old = ["region", "abroad", "diet", "off", "extras"].some((k) => k in raw);
+  const old = ["region", "abroad", "diet", "off", "extras"].some((k) => k in raw) || (Array.isArray(raw.where) && raw.where.some((x) => String(x) in MOVED));
   const arr = (k: string) => (Array.isArray(raw[k]) ? (raw[k] as unknown[]).filter((x): x is string => typeof x === "string") : []);
   const was = { tee: arr("tee"), prio: arr("prio"), style: arr("style"), type: arr("type"), walk: arr("walk") };
   if (!old && !was.tee.includes("36 in a day is fine") && !was.prio.some((x) => x in PRIO) && !was.style.includes("Walking") && !was.type.includes("Father and son") && !arr("car").includes("No driving")) return raw;
   const out: Record<string, unknown> = { ...raw };
   const put = (k: string, v: string[]) => { const u = [...new Set(v)]; if (u.length) out[k] = u; else delete out[k]; };
-  put("where", [...arr("where"), ...arr("region"), ...arr("abroad").flatMap((x) => MOVED[x] ?? [x])]);
+  put("where", [...arr("where"), ...arr("region"), ...arr("abroad")].flatMap((x) => MOVED[x] ?? [x]));
   put("fun", [...arr("fun"), ...[...arr("off"), ...arr("extras")].flatMap((x) => (x in FUN_WAS ? (FUN_WAS[x] ? [FUN_WAS[x]!] : []) : [x]))]);
   put("tee", was.tee.filter((x) => x !== "36 in a day is fine"));
   if (was.tee.includes("36 in a day is fine") && !arr("double").length) out.double = ["Bring it on"];
@@ -127,7 +131,9 @@ export function upgrade(raw: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 const PRIO: Record<string, string> = { "Great courses": "Bucket list courses", "Easy logistics": "Short drives" };
-const MOVED: Record<string, string[]> = { "Spain and Portugal": ["Spain", "Portugal"], "Europe and beyond": ["France", "More of Europe", "Morocco"] };
+/** What "More of Europe" used to cover. */
+const REST = ["Italy, Greece and Turkey", "Northern Europe"];
+const MOVED: Record<string, string[]> = { "Spain and Portugal": ["Spain", "Portugal"], "Europe and beyond": ["France", ...REST, "Morocco"], "More of Europe": REST, West: ["California", "Northwest", "Mountain West"] };
 const FUN_WAS: Record<string, string | null> = {
   "Dine out": "Great restaurants", "Take-out or delivery": null, Nightlife: "Nights out", Breweries: "Breweries and distilleries", "Distillery or brewery tour": "Breweries and distilleries", "Early nights": "Quiet nights",
   "Big steak dinner": "Group dinner", "Short course at sunset": "Short course", "Hike or outdoors": "Hikes and outdoors", "Poker night": null, "Custom hats or polos": null, Cigars: null,
