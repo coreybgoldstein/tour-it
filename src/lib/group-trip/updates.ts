@@ -93,11 +93,21 @@ export async function tellCaptain(t: { id: string; slug: string; contactEmail: s
 export const welcomeCaptain = (to: string, slug: string, link: string) => send({
   to, subject: "Your golf trip is saved", look: { title: "You're the captain", over: "Welcome to Tour It", why: "You started a golf trip on Tour It." },
   text: [
-    `Your trip is saved. ${link.includes("#key=") ? "This link opens it on any phone or computer, so keep it to yourself." : "Open it from any phone or computer. Just sign in to Tour It."}`, link, "Here's how it goes:",
+    `Tour It gets golf trips out of the group chat and onto the first tee, and yours is saved. ${link.includes("#key=") ? "This link opens it on any phone or computer, so keep it to yourself." : "Open it from any phone or computer. Just sign in to Tour It."}`, link, "Here's how it goes:",
     "1. Send the group link to your group chat. Nobody needs an account.\n2. Everyone says which dates work and ranks the trips.\n3. You lock in the winner, and we ask golf travel companies to compete on price.\n4. Flights, tee times and the day by day all land on one page.",
     `This is your group link, the one for the group chat:\n${SITE()}/t/${slug}`, "Stuck on anything? Reply to this email. It comes straight to me.", "Corey\nTour It",
   ].join("\n\n"),
 });
+
+/** The first email a golfer gets. Most have never heard of us, so it says who we are before it asks for anything. */
+const welcomeGolfer = (link: string, picked: boolean) => [
+  "Your group is planning a golf trip on Tour It, and now you're in the loop. We get golf trips out of the group chat and onto the first tee.", link,
+  "What we do for your group:",
+  "1. Find trips that fit everyone, with real courses and a ballpark price.\n2. Let you all vote. No account, no app.\n3. Ask golf travel companies to send quotes on the winner.\n4. Keep tee times, flights and who owes who on one page, right through the last putt.",
+  picked ? "Your trip is already picked, so have a look at the plan. Once you book your flights, add them so everyone knows when you land." : "All we need from you is which dates work and which trips you like best. It takes about a minute.",
+  "It's free for you. If your group books with a company we found, they may pay us a referral fee.",
+  "We'll only email when there's something worth knowing. If this wasn't you, turn these off on your trip page, or just reply and tell us.", "Corey\nTour It",
+].join("\n\n");
 
 /** What the captain typed, to everyone but the captain. */
 export async function captainUpdate(t: TripRow, raw: unknown) {
@@ -111,7 +121,7 @@ export async function captainUpdate(t: TripRow, raw: unknown) {
 }
 
 /** A golfer signing up, switching, or turning it off. */
-export async function setReach(t: TripBits, g: GolferRow, b: Record<string, unknown>) {
+export async function setReach(t: TripBits & Pick<TripRow, "status">, g: GolferRow, b: Record<string, unknown>) {
   if (b.by === "off") { ok(await forget(g.id)); return; }
   const text = b.by === "text", phone = text ? cleanPhone(b.to) : null, email = b.by === "email" ? cleanEmail(b.to) : null;
   if (text && !textsReady()) throw new ApiError(409, "Texts aren't on yet. Use your email for now.");
@@ -125,7 +135,7 @@ export async function setReach(t: TripBits, g: GolferRow, b: Record<string, unkn
   const link = `${SITE()}/t/${t.slug}`;
   try {
     if (phone) await sendText(phone, `Tour It: You're signed up for updates on your golf trip. A few texts per trip. Msg and data rates may apply. Reply STOP to end, HELP for help. ${link}`);
-    else await send({ to: email!, subject: "You're in. Here's your golf trip", look: { title: "You're on the trip", why: "You signed up for updates on a golf trip." }, text: `Welcome to Tour It. This is where your trip lives, from the first vote to the last putt.\n\n${link}\n\n1. Say which dates work and rank your favorites.\n2. Add your flights once it's booked, so rides are easy.\n3. Check the day by day, tee times and where you're staying.\n\nWe'll only email when there's something to know. A few per trip, that's it.\n\nIf this wasn't you, turn them off on that page or reply and tell us.\n\nCorey\nTour It` });
+    else await send({ to: email!, subject: "You're on the golf trip", look: { title: "You're on the trip", over: "Welcome to Tour It", why: "You signed up for updates on a golf trip." }, text: welcomeGolfer(link, t.status === "LOCKED") });
   } catch (e) {
     ok(await forget(g.id));
     if (e instanceof OptedOut) throw new ApiError(409, "That number opted out of our texts before. Text START to the number that texted you, then try again. Or use your email.");

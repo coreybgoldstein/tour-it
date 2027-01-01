@@ -198,6 +198,7 @@ export default function GroupVote({ slug }: { slug: string }) {
         <div className={css.ballotTop}><Pic path={top?.path ?? HERO.kapalua.path} alt="" sizes="(max-width: 600px) 100vw, 560px" priority low={!!top} /><span>{top?.name ?? `${HERO.kapalua.name}, ${HERO.kapalua.where}`}{topAt && top?.path.startsWith("/") && <PhotoCredit slug={topAt} />}</span></div>
         <h1>{trip.me ? `You're on ${trip.name}` : `${captain} wants you on ${trip.name}`}</h1>
         <p className={css.hint}>{count ? `Tap your name, say when you can go, pick your favorites. No login, no app.` : "Takes about a minute. No login, no app."}{trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
+        {!trip.me && <p className={css.whoWeAre}><b>New to Tour It?</b> We get golf trips out of the group chat and onto the first tee. You all vote on {count ? "these" : "a few"} trips, then we ask golf companies to send quotes on the winner. It&apos;s free for you.</p>}
 
         {trip.updates.length > 0 && <div className={css.latest}><h2>Latest from {captain}</h2><UpdateList list={trip.updates.slice(0, 3)} from={captain} /></div>}
         {trip.me && trip.me.votes.length > 0 && <div id="standings" className={css.stand}>
