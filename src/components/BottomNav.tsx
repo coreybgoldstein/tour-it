@@ -101,15 +101,14 @@ export default function BottomNav({ light }: { light?: boolean } = {}) {
       },
     },
     {
-      label: "Upload",
+      label: "Trips",
       active: false,
-      onClick: () => router.push("/upload"),
-      isUpload: true,
+      onClick: () => router.push("/plan"),
+      isMain: true,
       icon: (_active: boolean) => (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="8 7 12 2 16 7"/>
-          <line x1="12" y1="2" x2="12" y2="15"/>
-          <path d="M5 15v5h14v-5"/>
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#0d2b1a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 22V3l12 4.5L6 12"/>
+          <path d="M3 22h7"/>
         </svg>
       ),
     },
@@ -184,8 +183,8 @@ export default function BottomNav({ light }: { light?: boolean } = {}) {
                 borderRadius: 10,
               }}
             >
-              {item.isUpload ? (
-                <div style={{ width: 44, height: 44, borderRadius: "50%", background: "#2d7a42", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 16px rgba(45,122,66,0.5)" }}>
+              {item.isMain ? (
+                <div style={{ width: 44, height: 44, borderRadius: "50%", background: "#ffcf33", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {item.icon(false)}
                 </div>
               ) : (
@@ -239,11 +238,11 @@ export default function BottomNav({ light }: { light?: boolean } = {}) {
             padding: 0,
             background: "none", border: "none", cursor: "pointer",
             display: "flex", flexDirection: "column", alignItems: "center", gap: "3px",
-            ...(item.isUpload ? { marginTop: "-18px" } : {}),
+            ...(item.isMain ? { marginTop: "-18px" } : {}),
           }}
         >
-          {item.isUpload ? (
-            <div style={{ width: 50, height: 50, borderRadius: "50%", background: "#2d7a42", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 20px rgba(45,122,66,0.5)" }}>
+          {item.isMain ? (
+            <div style={{ width: 50, height: 50, borderRadius: "50%", background: "#ffcf33", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 3px 12px rgba(0,0,0,0.25)" }}>
               {item.icon(false)}
             </div>
           ) : (
@@ -253,7 +252,7 @@ export default function BottomNav({ light }: { light?: boolean } = {}) {
             </div>
           )}
           <span style={{
-            fontSize: "9px",
+            fontSize: "12px",
             color: item.active ? lit : light ? idle : "rgba(255,255,255,0.8)",
             fontFamily: "'Outfit', sans-serif",
             // Truncate long labels (e.g. "Leaderboards") so they never overflow
@@ -263,7 +262,7 @@ export default function BottomNav({ light }: { light?: boolean } = {}) {
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
             textAlign: "center",
-            ...(item.isUpload ? { letterSpacing: "0.04em" } : {}),
+            ...(item.isMain ? { letterSpacing: "0.04em" } : {}),
           }}>
             {item.label.toUpperCase() === "UPLOAD" ? "UPLOAD" : item.label}
           </span>

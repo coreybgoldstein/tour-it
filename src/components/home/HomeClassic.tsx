@@ -2338,10 +2338,10 @@ export default function HomeClassic() {
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="rgba(26,158,66,0.4)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m22 8-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2" ry="2"/></svg>
             </div>
             <div>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, color: "rgba(255,255,255,0.7)", marginBottom: 8 }}>Be the first to scout</div>
-              <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.3)", lineHeight: 1.6, maxWidth: 260 }}>No clips yet. Upload hole footage and help golfers scout before they play.</div>
+              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, color: "rgba(255,255,255,0.7)", marginBottom: 8 }}>No clips right now</div>
+              <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.3)", lineHeight: 1.6, maxWidth: 260 }}>Nothing to watch yet. Plan a trip instead.</div>
             </div>
-            {user && <button onClick={() => router.push("/upload")} style={{ background: "#2d7a42", border: "none", borderRadius: 12, padding: "13px 32px", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "'Outfit', sans-serif" }}>Upload a clip</button>}
+            {user && <button onClick={() => router.push("/plan")} style={{ background: "#2d7a42", border: "none", borderRadius: 12, padding: "13px 32px", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "'Outfit', sans-serif" }}>Plan a trip</button>}
             {!user && <a href="/signup" style={{ background: "#2d7a42", border: "none", borderRadius: 12, padding: "13px 32px", color: "#fff", fontSize: 13, fontWeight: 600, textDecoration: "none", fontFamily: "'Outfit', sans-serif" }}>Join Tour It</a>}
           </div>
         )}

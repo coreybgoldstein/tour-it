@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* One look everywhere. The older pages ask for "Playfair Display" and "Outfit"
+   by name in about 1,800 places, so those names now point at our own fonts.
+   size-adjust makes up for how narrow and small ours run. */
+@font-face { font-family: "Playfair Display"; src: url("../fonts/sofia-sans/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; size-adjust: 122%; }
+@font-face { font-family: "Outfit"; src: url("../fonts/sofia-sans/sofia-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; size-adjust: 106%; }
+
 :root {
   /* Tour It dark — used for html + body so the WebView's pre-paint state on
      iOS Capacitor never flashes white between routes. App is dark-themed
@@ -181,10 +187,11 @@ input, textarea, select {
   left: 0;
   right: 0;
   z-index: 210;
-  background: #0d2318;
-  border: 1px solid rgba(77, 168, 98, 0.2);
-  border-top: 1px solid rgba(77, 168, 98, 0.3);
-  border-radius: 20px 20px 0 0;
+  background: #10351f;
+  border: 0;
+  max-width: 680px;
+  margin-inline: auto;
+  border-radius: 18px 18px 0 0;
   padding: 18px 20px calc(28px + env(safe-area-inset-bottom));
   overflow-y: auto;
   /* IMPORTANT: min-height also shrinks when the keyboard is up,
@@ -275,6 +282,21 @@ input, textarea, select {
   flex-shrink: 0;
   margin: 12px -20px calc(-28px - env(safe-area-inset-bottom));
   padding: 14px 20px calc(20px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(13, 35, 24, 0) 0%, #0d2318 35%);
+  background: linear-gradient(180deg, rgba(16, 53, 31, 0) 0%, #10351f 35%);
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
+
+/* ── Older pop-ups, brought up to the trip planner's look ──────────────
+   They're styled inline with tiny gray capitals. These rules catch those
+   styles inside pop-ups only: readable sizes, normal case, brighter text and
+   yellow buttons. Anything new should use its own classes instead. */
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) { background: #10351f !important; }
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) [style*="text-transform: uppercase"] { text-transform: none !important; letter-spacing: 0 !important; }
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) :is([style*="font-size: 8px"], [style*="font-size: 9px"], [style*="font-size: 10px"]) { font-size: 13px !important; }
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) :is([style*="font-size: 11px"], [style*="font-size: 12px"]) { font-size: 15px !important; }
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) :is([style*="font-size: 13px"], [style*="font-size: 14px"]) { font-size: 16px !important; }
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) [style*="Playfair Display"]:is([style*="font-size: 18px"], [style*="font-size: 20px"], [style*="font-size: 22px"]) { font-size: 28px !important; line-height: 1 !important; }
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) :is([style*=" color: rgba(255, 255, 255, 0.2"], [style*=" color: rgba(255, 255, 255, 0.3"], [style*=" color: rgba(255, 255, 255, 0.4"], [style*=" color: rgba(255, 255, 255, 0.5"]) { color: #c6dbc7 !important; }
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) :is([style*=" color: rgb(77, 168, 98)"], [style*=" color: rgb(26, 158, 66)"]) { color: #8fdc9e !important; }
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) button[style*="background: rgb(45, 122, 66)"] { background: #ffcf33 !important; color: #0d2b1a !important; border-radius: 8px !important; font-weight: 700 !important; box-shadow: none !important; }
+:is(.tourit-sheet, [style*="border-radius: 20px 20px 0px 0px"]) :is(input, select, textarea) { border-color: rgba(255, 255, 255, 0.28) !important; border-radius: 8px !important; }

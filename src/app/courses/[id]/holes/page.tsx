@@ -227,16 +227,6 @@ export default function HolesOverviewPage() {
           })}
         </div>
 
-        {/* Upload CTA — passes courseId */}
-        <button
-          onClick={() => router.push(`/upload?courseId=${id}`)}
-          style={{ width: "100%", background: "#2d7a42", border: "none", borderRadius: 12, padding: "12px", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, boxShadow: "0 2px 12px rgba(45,122,66,0.3)", marginBottom: 80 }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          Upload a clip for this course
-        </button>
       </div>
       <BottomNav />
     </main>

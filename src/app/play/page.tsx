@@ -324,19 +324,6 @@ export default function PlayHubPage() {
         {/* CTA bottom */}
         <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "stretch" }}>
           <button
-            onClick={() => router.push("/upload")}
-            style={{
-              padding: "16px 22px",
-              background: "linear-gradient(135deg, #2d7a42 0%, #4da862 100%)",
-              border: "none", borderRadius: 14,
-              fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: "#fff",
-              cursor: "pointer", letterSpacing: "0.02em",
-              boxShadow: "0 6px 24px rgba(45,122,66,0.35)",
-            }}
-          >
-            Upload a clip — start scoring
-          </button>
-          <button
             onClick={() => setShowPoints(true)}
             style={{
               padding: "13px 22px",

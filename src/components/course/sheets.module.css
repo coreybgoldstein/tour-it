@@ -1,0 +1,22 @@
+/* The course page's pop-ups: our dark green, with the trip planner's type and spacing. */
+:where(.sheet,.sheet *){box-sizing:border-box;margin:0;padding:0}
+.back{position:fixed;inset:0;z-index:200;background:rgba(4,16,9,.72);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease both}
+.sheet{--d:"Playfair Display","Arial Narrow",sans-serif;--t:"Outfit",system-ui,sans-serif;position:relative;width:100%;max-width:940px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;background:#10351f;color:#fff;border-radius:18px 18px 0 0;padding:0 28px calc(32px + env(safe-area-inset-bottom));font:400 17px/1.5 var(--t);animation:up .3s cubic-bezier(.32,.72,0,1) both}
+@keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
+.top{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;background:#10351f;padding:24px 0 16px}
+.top h2{font:800 40px/.95 var(--d);letter-spacing:0}.top p{color:#bfd6c0;margin-top:6px;font-size:17px}
+.x{flex:none;width:48px;height:48px;border-radius:8px;border:0;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer}.x:hover{background:rgba(255,255,255,.18)}
+
+.cards{display:grid;gap:16px}.card{background:#fff;color:#0d2b1a;border-radius:10px;overflow:hidden;table-layout:fixed;width:100%;border-collapse:collapse;text-align:center}
+.card th,.card td{padding:9px 0;font:600 20px/1.1 var(--d)}.card thead{background:#2d7a42;color:#fff}.card thead th{font:800 25px/1 var(--d)}
+.card tr>:first-child{width:12%;text-align:left;padding-left:14px;font:600 16px/1.1 var(--t)}.card tr>:last-child{width:10%;font-weight:800;background:rgba(13,43,26,.06)}
+.card tbody tr+tr{border-top:1px solid #dbe6d8}.card .par th,.card .par td{font-size:26px;font-weight:800}.card .par th{font-size:16px;font-weight:700}.card .rank td{color:#52695a}
+.sum{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:20px}.sum div{display:flex;flex-direction:column-reverse}.sum dd{font:800 42px/.95 var(--d);color:#ffcf33}.sum dt{color:#bfd6c0;font-size:16px;margin-top:4px}
+.tees{margin-top:26px}.tees h3{font:800 26px/1 var(--d);margin-bottom:10px}.tees ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.tees li{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:8px;padding:12px 14px}.tees i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.6);flex:none}.tees b{font-weight:600}.tees span{margin-left:auto;color:#d6e6d5}
+.note{color:#bfd6c0;margin-top:16px;font-size:16px}.photo{width:100%;border-radius:10px;display:block}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;padding-top:20px;border-top:1px solid rgba(255,255,255,.14)}.foot button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 18px;border-radius:8px;border:2px solid rgba(255,255,255,.35);background:none;color:#fff;font:600 17px/1.2 var(--t);cursor:pointer}.foot button:hover{border-color:#fff}
+
+.book{list-style:none;columns:2;column-gap:44px}.book li{break-inside:avoid;display:grid;grid-template-columns:58px 1fr;gap:4px 12px;padding:18px 0;border-top:1px solid rgba(255,255,255,.14)}
+.book li>b{font:800 54px/.85 var(--d);color:#ffcf33}.book h3{font:700 17px/1.3 var(--t);color:#bfd6c0}.book p{margin-top:6px;line-height:1.55}.book strong{font-weight:700;color:#ffcf33}
+@media(max-width:760px){.sheet{padding-inline:16px;max-height:92dvh}.top h2{font-size:34px}.book{columns:1}.card th,.card td{font-size:18px;padding:9px 0}.card thead th{font-size:21px}.card .par td{font-size:23px}.card tr>:first-child{width:13.5%;padding-left:8px;font-size:14px}.card tr>:last-child{width:13.5%}.card tbody tr:not(.par) td{font-size:16.5px}.card .par th{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.back,.sheet{animation:none}}

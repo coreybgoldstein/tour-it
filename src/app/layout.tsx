@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Outfit } from "next/font/google";
 import "./globals.css";
 import NotificationBell from "@/components/NotificationBell";
 import TourItTopBar from "@/components/TourItTopBar";
@@ -19,18 +18,6 @@ import { CANONICAL_HOST, DEFAULT_OG_IMAGE, websiteSchema, organizationSchema, js
 // both lines to restore on-device diagnostics.
 // import DebugEventOverlay from "@/components/DebugEventOverlay";
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-  weight: ["400", "700", "900"],
-});
-
-const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
-
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -45,8 +32,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(CANONICAL_HOST),
-  title: { default: "Tour It — Scout Before You Play", template: "%s | Tour It" },
-  description: "Scout any golf course before you play. Real hole-by-hole clips from golfers who've been there.",
+  title: { default: "Tour It | Plan a golf trip with your group", template: "%s | Tour It" },
+  description: "Plan a golf trip your whole group wants to go on. Get four trips with real courses and prices, let everyone vote, and keep it all on one page.",
   alternates: { canonical: CANONICAL_HOST },
   icons: {
     icon: "/icon.png",
@@ -64,17 +51,17 @@ export const metadata: Metadata = {
     google: "j-ehMKQ7bIqhc7TRk3sGT4AqMd6oNd_K6_EJTqCPvnU",
   },
   openGraph: {
-    title: "Tour It — Scout Before You Play",
-    description: "Scout any golf course before you play. Real hole-by-hole clips from golfers who've been there.",
+    title: "Tour It | Plan a golf trip with your group",
+    description: "Plan a golf trip your whole group wants to go on. Get four trips with real courses and prices, let everyone vote, and keep it all on one page.",
     url: CANONICAL_HOST,
     siteName: "Tour It",
     type: "website",
-    images: [{ url: DEFAULT_OG_IMAGE, width: 780, height: 370, alt: "Tour It — Scout Before You Play" }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 780, height: 370, alt: "Tour It | Plan a golf trip with your group" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Tour It — Scout Before You Play",
-    description: "Scout any golf course before you play. Real hole-by-hole clips from golfers who've been there.",
+    title: "Tour It | Plan a golf trip with your group",
+    description: "Plan a golf trip your whole group wants to go on. Get four trips with real courses and prices, let everyone vote, and keep it all on one page.",
     images: [DEFAULT_OG_IMAGE],
   },
 };
@@ -86,7 +73,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${playfair.variable} ${outfit.variable} antialiased`}>
+      <body className="antialiased">
         {/* Site-wide JSON-LD — WebSite + SearchAction lets Google render
             the search box in results; Organization enables a Knowledge
             Panel for the Tour It brand once we link social profiles. */}

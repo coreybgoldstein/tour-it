@@ -27,7 +27,7 @@ import { formatClipDate } from "@/lib/formatClipDate";
 import { getRankColor, getRankRingBorder, isLegend } from "@/lib/rank-styles";
 import { activeFeaturedTournament } from "@/lib/pgaChampionship";
 import { cdnImage } from "@/lib/cdnImage";
-import CaddieBookIcon from "@/components/CaddieBookIcon";
+import { CaddieBookSheet, ScorecardSheet } from "@/components/course/CourseSheets";
 import { OfficialCourseBadge } from "@/components/course/OfficialCourseBadge";
 import ClaimCourseSheet from "@/components/course/ClaimCourseSheet";
 import FromTheCourseBlock from "@/components/course/FromTheCourseBlock";
@@ -530,7 +530,6 @@ export default function CourseProfilePage() {
     }));
     setEditedTees(seeded.length > 0 ? seeded : [{ color: "WHITE", slope: "", rating: "" }]);
   };
-  const [scorecardView, setScorecardView] = useState<"digital" | "photo">("digital");
   const [uploadingScorecardPhoto, setUploadingScorecardPhoto] = useState(false);
   const scorecardPhotoRef = useRef<HTMLInputElement>(null);
   const [extractingScorecard, setExtractingScorecard] = useState(false);
@@ -557,8 +556,6 @@ const [editDescription, setEditDescription] = useState("");
   const [aboutOpen, setAboutOpen] = useState(false);
   const [caddieOpen, setCaddieOpen] = useState(false);
   const [caddieData, setCaddieData] = useState<Record<number, { overview?: string; tee?: string; approach?: string; green?: string; general?: string }> | null>(null);
-  const [caddieLoading, setCaddieLoading] = useState(false);
-  const [caddieError, setCaddieError] = useState(false);
   const [contributing, setContributing] = useState(false);
   const [contributeSuccess, setContributeSuccess] = useState(false);
   const [contributeError, setContributeError] = useState<string | null>(null);
@@ -1222,12 +1219,14 @@ const [editDescription, setEditDescription] = useState("");
       default: return "general";
     }
   };
+  // Some older write-ups describe a different hole than the scorecard ("reachable par 5" on a par 4). Leave those out.
+  const fits = (h: { par: number; description: string | null }) => { const said = [...(h.description ?? "").matchAll(/\bpar[- ]?([3-6])\b/gi)].map((m) => Number(m[1])); return !said.length || said.includes(h.par); };
   const caddieBookRaw = (() => {
     const holeMeta = new Map(holes.map(h => [h.holeNumber, h]));
     // Union of holes that carry a seeded description and holes that have
     // clips — a course book should cover both editorial intel and UGC.
     const holeNums = new Set<number>([
-      ...holes.filter(h => h.description).map(h => h.holeNumber),
+      ...holes.filter(h => h.description && fits(h)).map(h => h.holeNumber),
       ...Object.keys(holeClipsMap).map(Number),
     ]);
     return [...holeNums]
@@ -1245,7 +1244,7 @@ const [editDescription, setEditDescription] = useState("");
           holeNum,
           par: meta?.par ?? null,
           yardage: meta?.yardage ?? null,
-          overview: meta?.description ?? null,
+          overview: meta && fits(meta) ? meta.description : null,
           ...buckets,
         };
       })
@@ -1254,9 +1253,8 @@ const [editDescription, setEditDescription] = useState("");
 
   const openCaddieBook = () => {
     setCaddieOpen(true);
-    if (caddieData || caddieLoading || caddieBookRaw.length === 0) return;
-    setCaddieLoading(true);
-    setCaddieError(false);
+    // Only golfers' notes need tidying. Our own hole write-ups are fine as they are.
+    if (caddieData || !caddieBookRaw.some(h => h.tee.length + h.approach.length + h.green.length + h.general.length)) return;
     fetch("/api/caddie-book", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1268,8 +1266,7 @@ const [editDescription, setEditDescription] = useState("");
         (data.holes ?? []).forEach(h => { map[h.holeNumber] = { overview: h.overview, tee: h.tee, approach: h.approach, green: h.green, general: h.general }; });
         setCaddieData(map);
       })
-      .catch(() => setCaddieError(true))
-      .finally(() => setCaddieLoading(false));
+      .catch(() => { /* The notes are already on screen. */ });
   };
 
   const share = async () => {
@@ -1283,11 +1280,11 @@ const [editDescription, setEditDescription] = useState("");
   const photo = courseClips.find((c) => c.mediaType === "PHOTO");
   const faceHoles: FaceHole[] = Array.from({ length: course.holeCount === 9 ? 9 : 18 }, (_, i) => {
     const n = i + 1, h = holes.find((x) => x.holeNumber === n), clips = holeClipsMap[n] ?? [], top = clips[0];
-    return { n, par: h?.par || null, yards: h?.yardage || null, clips: clips.length, image: top ? getClipThumbnail(top.mediaType, top.mediaUrl, top.cloudflareVideoId) : h?.imageUrl ?? null };
+    return { n, par: h?.par || null, yards: h?.yardage || null, clips: clips.length, image: top ? getClipThumbnail(top.mediaType, top.mediaUrl, top.cloudflareVideoId) : h?.imageUrl ?? null, open: clips.length > 0 || caddieBookRaw.some((x) => x.holeNum === n) };
   });
   const openHole = (n: number) => {
-    // No clips yet: the hole's own page has the photo, the write-up and a way to add one.
-    if (!holeClipsMap[n]?.length) { router.push(`/courses/${id}/holes/${n}`); return; }
+    // No clips: the caddie book has what we know about it.
+    if (!holeClipsMap[n]?.length) { openCaddieBook(); return; }
     setFeedStartHole(n); setFeedOpen(true);
     if (!localStorage.getItem("ti-feed-hint")) { setShowFeedHint(true); setTimeout(() => { setShowFeedHint(false); localStorage.setItem("ti-feed-hint", "1"); }, 2800); }
   };
@@ -1342,7 +1339,7 @@ const [editDescription, setEditDescription] = useState("");
           missing={[!course.coverImageUrl && "cover photo", !course.logoUrl && "logo", !course.description && "description", !course.yearEstablished && "year"].filter((x): x is string => !!x)}
           on={{
             hole: openHole, clip: (x) => setExtendedClip(extendedClips.find((c) => c.id === x) ?? null), series: () => setExtendedClip(extendedClips.find((c) => !c.isOfficial) ?? null), scorecard: () => setScorecardOpen(true), caddie: openCaddieBook,
-            save: () => setShowPicker(!showPicker), share, logo: () => setLogoLightboxOpen(true), contribute: openContribute, upload: () => router.push(`/upload?courseId=${id}`), manage: () => setManagerMenuOpen(true), round: () => setPlanOpen(true),
+            save: () => setShowPicker(!showPicker), share, logo: () => setLogoLightboxOpen(true), contribute: openContribute, manage: () => setManagerMenuOpen(true), round: () => setPlanOpen(true),
             loadMore: hasMoreClips ? loadMoreClips : null, loading: loadingMoreClips,
           }}
         />
@@ -1494,95 +1491,125 @@ const [editDescription, setEditDescription] = useState("");
         </div>
       )}
 
-{/* Caddie Book sheet — per-hole intel digest. The notes golfers logged are
-          bucketed by shot phase (tee/approach/green) on the client, then sent
-          to /api/caddie-book where Claude de-duplicates and condenses each
-          phase using only the supplied notes. Result is cached for the session. */}
-      {caddieOpen && (
-        <div onClick={() => setCaddieOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#0d2318", borderRadius: "20px 20px 0 0", padding: "20px 24px 44px", maxHeight: "90vh", overflowY: "auto" }}>
-            <div style={{ width: 36, height: 4, background: "rgba(255,255,255,0.15)", borderRadius: 99, margin: "0 auto 20px" }} />
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
-              <div style={{ width: 44, height: 44, borderRadius: 11, background: "rgba(77,168,98,0.12)", border: "1px solid rgba(77,168,98,0.2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <CaddieBookIcon size={28} />
-              </div>
-              <div>
-                <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 900, color: "#fff" }}>Caddie Book</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)" }}>{course.name}</div>
-              </div>
-            </div>
-            <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.4)", lineHeight: 1.6, margin: "12px 0 18px" }}>
-              The intel scouts have logged here, condensed hole by hole — off the tee, on the approach, and around the green.
-            </p>
-            {caddieBookRaw.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "8px 0 24px" }}>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", lineHeight: 1.65, marginBottom: 16, maxWidth: 280, marginInline: "auto" }}>
-                  No written scout notes on this course yet. Add the club, the line, what the camera doesn&apos;t show — and it&apos;ll start filling the book.
-                </div>
-                <button onClick={() => { setCaddieOpen(false); router.push(`/upload?courseId=${id}`); }} style={{ background: "#2d7a42", border: "none", borderRadius: 11, padding: "11px 24px", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: "#fff", cursor: "pointer" }}>Add intel</button>
-              </div>
-            ) : caddieLoading ? (
-              <div style={{ textAlign: "center", padding: "32px 0", fontFamily: "'Outfit', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)" }}>
-                Reading the scout notes…
-              </div>
-            ) : caddieError ? (
-              <div style={{ textAlign: "center", padding: "24px 0" }}>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", marginBottom: 14 }}>Couldn&apos;t assemble the Caddie Book just now.</div>
-                <button onClick={openCaddieBook} style={{ background: "rgba(77,168,98,0.12)", border: "1px solid rgba(77,168,98,0.3)", borderRadius: 10, padding: "9px 20px", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: "#4da862", cursor: "pointer" }}>Try again</button>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {caddieBookRaw.map(h => {
-                  // Prefer the AI-condensed synthesis when present, but fall
-                  // back to the raw seeded overview and logged notes so the
-                  // book never renders blank for a hole the banner counted —
-                  // the count comes from caddieBookRaw, so the render must too.
-                  const s = caddieData?.[h.holeNum];
-                  const overview = (s?.overview?.trim() || h.overview?.trim()) || "";
-                  const sections = ([
-                    ["Tee", s?.tee?.trim() || h.tee.join("; ")],
-                    ["Approach", s?.approach?.trim() || h.approach.join("; ")],
-                    ["Around the green", s?.green?.trim() || h.green.join("; ")],
-                    [null, s?.general?.trim() || h.general.join("; ")],
-                  ] as [string | null, string][]).filter(([, v]) => v && v.trim());
-                  if (!overview && sections.length === 0) return null;
-                  return (
-                    <div key={h.holeNum} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: "14px 16px" }}>
-                      <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 800, color: "#fff", marginBottom: 10 }}>
-                        Hole {h.holeNum}
-                        {(h.par != null || h.yardage != null) && (
-                          <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, fontWeight: 500, color: "rgba(255,255,255,0.4)", marginLeft: 8 }}>
-                            {[h.par != null ? `Par ${h.par}` : null, h.yardage != null ? `${h.yardage} yds` : null].filter(Boolean).join(" · ")}
-                          </span>
-                        )}
-                      </div>
-                      {overview && (
-                        <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.7)", lineHeight: 1.6, marginBottom: sections.length ? 12 : 0 }}>{overview}</div>
-                      )}
-                      {sections.length > 0 && (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                          {sections.map(([label, text], i) => (
-                            <div key={i}>
-                              {label && (
-                                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 9, fontWeight: 600, letterSpacing: "1.2px", textTransform: "uppercase", color: "#4da862", marginBottom: 4 }}>{label}</div>
-                              )}
-                              <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.82)", lineHeight: 1.55 }}>{text}</div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <button onClick={() => setCaddieOpen(false)} style={{ marginTop: 20, width: "100%", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "13px", fontFamily: "'Outfit', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.6)", cursor: "pointer" }}>Close</button>
-          </div>
-        </div>
-      )}
+{/* Caddie Book. The notes show right away. If Claude has tidied them up, that version takes over. */}
+      {caddieOpen && <CaddieBookSheet name={course.name} onClose={() => setCaddieOpen(false)} holes={caddieBookRaw.map((h) => {
+        const t = caddieData?.[h.holeNum], line = (x: string | undefined, raw: string[]) => x?.trim() || raw.join(" ");
+        return { n: h.holeNum, par: h.par, yards: h.yardage, about: t?.overview?.trim() || h.overview?.trim() || "", notes: ([["Off the tee", line(t?.tee, h.tee)], ["Approach", line(t?.approach, h.approach)], ["Around the green", line(t?.green, h.green)], [null, line(t?.general, h.general)]] as [string | null, string][]).filter(([, v]) => v) };
+      })} />}
 
 {/* Scorecard modal */}
-      {scorecardOpen && (
+      {scorecardOpen && <input
+        ref={scorecardPhotoRef}
+        type="file"
+        accept="image/*"
+        style={{ display: "none" }}
+        onChange={async e => {
+          const file = e.target.files?.[0];
+          if (!file || !course) return;
+          setUploadingScorecardPhoto(true);
+          const supabase = createClient();
+          const ext = file.name.split(".").pop();
+          const path = `scorecards/${course.id}/${Date.now()}.${ext}`;
+          const { error: upErr } = await supabase.storage.from("tour-it-photos").upload(path, file, { upsert: true });
+          let publicUrl: string | null = null;
+          if (!upErr) {
+            publicUrl = supabase.storage.from("tour-it-photos").getPublicUrl(path).data.publicUrl;
+            await fetch(`/api/courses/${course.id}/scorecard`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ scorecardImageUrl: publicUrl }),
+            });
+            setCourse(c => c ? { ...c, scorecardImageUrl: publicUrl } : c);
+          }
+          setUploadingScorecardPhoto(false);
+          e.target.value = "";
+
+          if (!publicUrl) return;
+
+          // Kick off AI extraction. Fill nulls on existing holes, full-fill new ones.
+          setExtractingScorecard(true);
+          setExtractionMessage("Tour It is reading your scorecard…");
+          try {
+            const { data: { session } } = await supabase.auth.getSession();
+            const token = session?.access_token;
+            if (!token) throw new Error("Not signed in");
+
+            const res = await fetch(`/api/courses/${course.id}/scorecard-extract`, {
+              method: "POST",
+              headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+              body: JSON.stringify({ imageUrl: publicUrl }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data?.ok) {
+              setExtractionMessage(data?.error ?? "Couldn't read that scorecard");
+              window.setTimeout(() => setExtractionMessage(null), 12000);
+              return;
+            }
+
+            const holeCount: number = data.holeCount === 9 ? 9 : 18;
+            type ExtractedHole = { holeNumber: number; par: number | null; handicapRank: number | null; yardage: number | null; confidence?: { par?: string; yardage?: string; handicapRank?: string } };
+            const byNum: Record<number, ExtractedHole> = {};
+            const confByNum: Record<number, { par?: string; yardage?: string; handicapRank?: string }> = {};
+            for (const h of (data.holes as ExtractedHole[])) {
+              if (typeof h?.holeNumber !== "number" || h.holeNumber < 1 || h.holeNumber > 18) continue;
+              byNum[h.holeNumber] = h;
+              confByNum[h.holeNumber] = h.confidence ?? { par: "low", yardage: "low", handicapRank: "low" };
+            }
+
+            // Photo is treated as source of truth. AI-extracted values
+            // overwrite existing scorecard data when present; existing
+            // values are only preserved when AI returned null for that
+            // field. User can still revert any cell in edit mode before
+            // tapping Save.
+            const merged: typeof editedHoles = [];
+            for (let n = 1; n <= holeCount; n++) {
+              const existing = holes.find(h => h.holeNumber === n);
+              const ex = byNum[n];
+              if (!existing) {
+                merged.push({
+                  id: "__new__",
+                  holeNumber: n,
+                  par: typeof ex?.par === "number" ? ex.par : 4,
+                  yardage: typeof ex?.yardage === "number" ? ex.yardage : null,
+                  handicapRank: typeof ex?.handicapRank === "number" ? ex.handicapRank : (null as unknown as number),
+                  imageUrl: null,
+                  description: null,
+                });
+              } else {
+                merged.push({
+                  ...existing,
+                  par: typeof ex?.par === "number" ? ex.par : existing.par,
+                  yardage: typeof ex?.yardage === "number" ? ex.yardage : existing.yardage,
+                  handicapRank: typeof ex?.handicapRank === "number" ? ex.handicapRank : existing.handicapRank,
+                });
+              }
+            }
+
+            setEditedHoles(merged);
+            setExtractionConfidence(confByNum);
+            seedEditedTees();
+            setScorecardEditMode(true);
+            setExtractionMessage(`Filled from photo — review and save${data.tee ? ` (yardages from ${data.tee} tee)` : ""}`);
+            window.setTimeout(() => setExtractionMessage(null), 6000);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : "Extraction failed";
+            setExtractionMessage(msg);
+            window.setTimeout(() => setExtractionMessage(null), 4500);
+          } finally {
+            setExtractingScorecard(false);
+          }
+        }}
+      />}
+      {scorecardOpen && !scorecardEditMode && !uploadingScorecardPhoto && !extractingScorecard && !extractionMessage && (
+        <ScorecardSheet name={course.name} holes={holes.filter((h) => h.holeNumber <= (course.holeCount === 9 ? 9 : 18))} photo={course.scorecardImageUrl} onClose={() => setScorecardOpen(false)} onPhoto={() => scorecardPhotoRef.current?.click()}
+          tees={courseTees.filter((t) => t.slope != null || t.rating != null).map((t) => { const m = TEE_COLORS.find((c) => c.color === t.color); return { label: m?.label ?? t.color, swatch: m?.swatch ?? "#888", slope: t.slope, rating: t.rating }; })}
+          onEdit={() => {
+            setEditedHoles(holes.length > 0 ? [...holes] : Array.from({ length: course.holeCount === 9 ? 9 : 18 }, (_, i) => ({ id: `new-${i + 1}`, holeNumber: i + 1, par: 4, handicapRank: i + 1, yardage: null, imageUrl: null, description: null })));
+            seedEditedTees(); setScorecardEditMode(true);
+          }} />
+      )}
+      {/* Changing the numbers, or reading them off a photo */}
+      {scorecardOpen && (scorecardEditMode || uploadingScorecardPhoto || extractingScorecard || !!extractionMessage) && (
         <div onClick={() => { if (!scorecardEditMode) setScorecardOpen(false); }} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
           <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#0d2318", borderRadius: "20px 20px 0 0", padding: "20px 20px 40px", maxHeight: "90vh", overflowY: "auto" }}>
             <div style={{ width: 36, height: 4, background: "rgba(255,255,255,0.15)", borderRadius: 99, margin: "0 auto 20px" }} />
@@ -1593,21 +1620,6 @@ const [editDescription, setEditDescription] = useState("");
                 <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 900, color: "#fff", marginBottom: 2 }}>Scorecard</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)" }}>{course.name}</div>
               </div>
-              {scorecardView === "digital" && !scorecardEditMode && (
-                <button
-                  onClick={() => {
-                    const template = holes.length > 0 ? [...holes] :
-                      Array.from({ length: 18 }, (_, i) => ({ id: `new-${i + 1}`, holeNumber: i + 1, par: 4, handicapRank: i + 1, yardage: null, imageUrl: null, description: null }));
-                    setEditedHoles(template);
-                    seedEditedTees();
-                    setScorecardEditMode(true);
-                  }}
-                  style={{ display: "flex", alignItems: "center", gap: 5, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "7px 12px", fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.6)", cursor: "pointer" }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                  Edit
-                </button>
-              )}
               {scorecardEditMode && (
                 <div style={{ display: "flex", gap: 6 }}>
                   <button
@@ -1653,21 +1665,8 @@ const [editDescription, setEditDescription] = useState("");
               )}
             </div>
 
-            {/* Toggle */}
-            {!scorecardEditMode && (
-              <div style={{ display: "flex", background: "rgba(255,255,255,0.05)", borderRadius: 12, padding: 3, marginBottom: 20 }}>
-                {(["digital", "photo"] as const).map(v => (
-                  <button
-                    key={v}
-                    onClick={() => setScorecardView(v)}
-                    style={{ flex: 1, padding: "8px 0", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 600, background: scorecardView === v ? "rgba(77,168,98,0.2)" : "transparent", color: scorecardView === v ? "#4da862" : "rgba(255,255,255,0.4)", transition: "all 0.15s" }}
-                  >{v === "digital" ? "Digital" : "Photo"}</button>
-                ))}
-              </div>
-            )}
-
             {/* AI extraction banner */}
-            {(extractingScorecard || extractionMessage) && (
+            {(uploadingScorecardPhoto || extractingScorecard || extractionMessage) && (
               <div
                 role="status"
                 style={{
@@ -1703,140 +1702,8 @@ const [editDescription, setEditDescription] = useState("");
               </div>
             )}
 
-            {/* Hidden file input */}
-            <input
-              ref={scorecardPhotoRef}
-              type="file"
-              accept="image/*"
-              style={{ display: "none" }}
-              onChange={async e => {
-                const file = e.target.files?.[0];
-                if (!file || !course) return;
-                setUploadingScorecardPhoto(true);
-                const supabase = createClient();
-                const ext = file.name.split(".").pop();
-                const path = `scorecards/${course.id}/${Date.now()}.${ext}`;
-                const { error: upErr } = await supabase.storage.from("tour-it-photos").upload(path, file, { upsert: true });
-                let publicUrl: string | null = null;
-                if (!upErr) {
-                  publicUrl = supabase.storage.from("tour-it-photos").getPublicUrl(path).data.publicUrl;
-                  await fetch(`/api/courses/${course.id}/scorecard`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ scorecardImageUrl: publicUrl }),
-                  });
-                  setCourse(c => c ? { ...c, scorecardImageUrl: publicUrl } : c);
-                }
-                setUploadingScorecardPhoto(false);
-                e.target.value = "";
-
-                if (!publicUrl) return;
-
-                // Kick off AI extraction. Fill nulls on existing holes, full-fill new ones.
-                setExtractingScorecard(true);
-                setExtractionMessage("Tour It is reading your scorecard…");
-                try {
-                  const { data: { session } } = await supabase.auth.getSession();
-                  const token = session?.access_token;
-                  if (!token) throw new Error("Not signed in");
-
-                  const res = await fetch(`/api/courses/${course.id}/scorecard-extract`, {
-                    method: "POST",
-                    headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-                    body: JSON.stringify({ imageUrl: publicUrl }),
-                  });
-                  const data = await res.json();
-                  if (!res.ok || !data?.ok) {
-                    setExtractionMessage(data?.error ?? "Couldn't read that scorecard");
-                    window.setTimeout(() => setExtractionMessage(null), 12000);
-                    return;
-                  }
-
-                  const holeCount: number = data.holeCount === 9 ? 9 : 18;
-                  type ExtractedHole = { holeNumber: number; par: number | null; handicapRank: number | null; yardage: number | null; confidence?: { par?: string; yardage?: string; handicapRank?: string } };
-                  const byNum: Record<number, ExtractedHole> = {};
-                  const confByNum: Record<number, { par?: string; yardage?: string; handicapRank?: string }> = {};
-                  for (const h of (data.holes as ExtractedHole[])) {
-                    if (typeof h?.holeNumber !== "number" || h.holeNumber < 1 || h.holeNumber > 18) continue;
-                    byNum[h.holeNumber] = h;
-                    confByNum[h.holeNumber] = h.confidence ?? { par: "low", yardage: "low", handicapRank: "low" };
-                  }
-
-                  // Photo is treated as source of truth. AI-extracted values
-                  // overwrite existing scorecard data when present; existing
-                  // values are only preserved when AI returned null for that
-                  // field. User can still revert any cell in edit mode before
-                  // tapping Save.
-                  const merged: typeof editedHoles = [];
-                  for (let n = 1; n <= holeCount; n++) {
-                    const existing = holes.find(h => h.holeNumber === n);
-                    const ex = byNum[n];
-                    if (!existing) {
-                      merged.push({
-                        id: "__new__",
-                        holeNumber: n,
-                        par: typeof ex?.par === "number" ? ex.par : 4,
-                        yardage: typeof ex?.yardage === "number" ? ex.yardage : null,
-                        handicapRank: typeof ex?.handicapRank === "number" ? ex.handicapRank : (null as unknown as number),
-                        imageUrl: null,
-                        description: null,
-                      });
-                    } else {
-                      merged.push({
-                        ...existing,
-                        par: typeof ex?.par === "number" ? ex.par : existing.par,
-                        yardage: typeof ex?.yardage === "number" ? ex.yardage : existing.yardage,
-                        handicapRank: typeof ex?.handicapRank === "number" ? ex.handicapRank : existing.handicapRank,
-                      });
-                    }
-                  }
-
-                  setEditedHoles(merged);
-                  setExtractionConfidence(confByNum);
-                  seedEditedTees();
-                  setScorecardView("digital");
-                  setScorecardEditMode(true);
-                  setExtractionMessage(`Filled from photo — review and save${data.tee ? ` (yardages from ${data.tee} tee)` : ""}`);
-                  window.setTimeout(() => setExtractionMessage(null), 6000);
-                } catch (err) {
-                  const msg = err instanceof Error ? err.message : "Extraction failed";
-                  setExtractionMessage(msg);
-                  window.setTimeout(() => setExtractionMessage(null), 4500);
-                } finally {
-                  setExtractingScorecard(false);
-                }
-              }}
-            />
-
-            {/* Photo view */}
-            {scorecardView === "photo" && (
-              <div>
-                {course.scorecardImageUrl ? (
-                  <div>
-                    <img src={course.scorecardImageUrl} alt="Scorecard" style={{ width: "100%", borderRadius: 12, marginBottom: 12 }} />
-                    <button
-                      onClick={() => scorecardPhotoRef.current?.click()}
-                      disabled={uploadingScorecardPhoto}
-                      style={{ width: "100%", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "12px", fontFamily: "'Outfit', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.5)", cursor: "pointer" }}
-                    >{uploadingScorecardPhoto ? "Uploading..." : "Replace photo"}</button>
-                  </div>
-                ) : (
-                  <div style={{ textAlign: "center", padding: "40px 20px", border: "1.5px dashed rgba(255,255,255,0.1)", borderRadius: 16 }}>
-                    <div style={{ fontSize: 32, marginBottom: 12 }}>📷</div>
-                    <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.5)", marginBottom: 6 }}>Upload a photo of the scorecard</div>
-                    <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.35)", marginBottom: 16 }}>Tour It will read it and fill the digital scorecard for you</div>
-                    <button
-                      onClick={() => scorecardPhotoRef.current?.click()}
-                      disabled={uploadingScorecardPhoto}
-                      style={{ background: "#2d7a42", border: "none", borderRadius: 12, padding: "12px 28px", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: "#fff", cursor: "pointer" }}
-                    >{uploadingScorecardPhoto ? "Uploading..." : "Upload photo"}</button>
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* Digital edit mode */}
-            {scorecardView === "digital" && scorecardEditMode && (
+            {scorecardEditMode && (
               <div>
                 <style>{`.sc-input { width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 10px; font-family: 'Outfit', sans-serif; font-size: 14px; color: #fff; outline: none; text-align: center; } .sc-input:focus { border-color: rgba(77,168,98,0.5); }`}</style>
                 {[{ label: "Front 9", start: 0, end: 9 }, { label: "Back 9", start: 9, end: 18 }].map(({ label, start, end }) => {
@@ -1975,88 +1842,6 @@ const [editDescription, setEditDescription] = useState("");
               </div>
             )}
 
-            {/* Digital read mode */}
-            {scorecardView === "digital" && !scorecardEditMode && (
-              <>
-                {[{ label: "Front 9", start: 0, end: 9 }, { label: "Back 9", start: 9, end: 18 }].map(({ label, start, end }) => {
-                  const nine = holes.slice(start, end);
-                  if (nine.length === 0) return null;
-                  const totalPar = nine.reduce((s, h) => s + h.par, 0);
-                  const totalYards = nine.reduce((s, h) => s + (h.yardage || 0), 0);
-                  const hasYards = nine.some(h => h.yardage);
-                  const hasHcp = nine.some(h => h.handicapRank);
-                  return (
-                    <div key={label} style={{ marginBottom: 16 }}>
-                      <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 10, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.3)", marginBottom: 8 }}>{label}</div>
-                      <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 12, overflow: "hidden", border: "1px solid rgba(255,255,255,0.07)" }}>
-                        <div style={{ display: "flex", borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
-                          <div style={{ width: 36, padding: "8px 8px", fontFamily: "'Outfit', sans-serif", fontSize: 9, fontWeight: 600, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", flexShrink: 0 }}>Hole</div>
-                          {nine.map(h => <div key={h.holeNumber} style={{ flex: 1, padding: "8px 4px", textAlign: "center", fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.7)" }}>{h.holeNumber}</div>)}
-                          <div style={{ width: 30, padding: "8px 4px", textAlign: "center", fontFamily: "'Outfit', sans-serif", fontSize: 9, fontWeight: 700, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", flexShrink: 0 }}>{label === "Front 9" ? "Out" : "In"}</div>
-                        </div>
-                        {hasYards && (
-                          <div style={{ display: "flex", borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
-                            <div style={{ width: 36, padding: "8px 8px", fontFamily: "'Outfit', sans-serif", fontSize: 9, fontWeight: 600, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", flexShrink: 0 }}>Yds</div>
-                            {nine.map(h => <div key={h.holeNumber} style={{ flex: 1, padding: "8px 4px", textAlign: "center", fontFamily: "'Outfit', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.55)" }}>{h.yardage || "—"}</div>)}
-                            <div style={{ width: 30, padding: "8px 4px", textAlign: "center", fontFamily: "'Outfit', sans-serif", fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.55)", flexShrink: 0 }}>{totalYards || "—"}</div>
-                          </div>
-                        )}
-                        <div style={{ display: "flex", borderBottom: hasHcp ? "1px solid rgba(255,255,255,0.07)" : "none" }}>
-                          <div style={{ width: 36, padding: "9px 8px", fontFamily: "'Outfit', sans-serif", fontSize: 9, fontWeight: 600, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", flexShrink: 0 }}>Par</div>
-                          {nine.map(h => <div key={h.holeNumber} style={{ flex: 1, padding: "9px 4px", textAlign: "center", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: h.par === 3 ? "#6bcf7f" : h.par === 5 ? "#f0c55a" : "#fff" }}>{h.par}</div>)}
-                          <div style={{ width: 30, padding: "9px 4px", textAlign: "center", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: "#1a9e42", flexShrink: 0 }}>{totalPar}</div>
-                        </div>
-                        {hasHcp && (
-                          <div style={{ display: "flex" }}>
-                            <div style={{ width: 36, padding: "8px 8px", fontFamily: "'Outfit', sans-serif", fontSize: 9, fontWeight: 600, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", flexShrink: 0 }}>HCP</div>
-                            {nine.map(h => <div key={h.holeNumber} style={{ flex: 1, padding: "8px 4px", textAlign: "center", fontFamily: "'Outfit', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{h.handicapRank || "—"}</div>)}
-                            <div style={{ width: 30, flexShrink: 0 }} />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {holes.length > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", background: "rgba(26,158,66,0.1)", borderRadius: 12, border: "1px solid rgba(26,158,66,0.2)", marginTop: 4 }}>
-                    <div>
-                      <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.6)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Total</div>
-                      {holes.some(h => h.yardage) && (
-                        <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>{holes.reduce((s, h) => s + (h.yardage || 0), 0).toLocaleString()} yds · Championship tees</div>
-                      )}
-                    </div>
-                    <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 900, color: "#1a9e42" }}>Par {holes.reduce((s, h) => s + h.par, 0)}</span>
-                  </div>
-                )}
-                {holes.some(h => h.yardage) && (
-                  <div style={{ marginTop: 12, fontFamily: "'Outfit', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.25)", textAlign: "center", lineHeight: 1.5 }}>
-                    Yardages shown are from the championship (tips) tees.
-                  </div>
-                )}
-                {courseTees.some(t => t.slope != null || t.rating != null) && (
-                  <div style={{ marginTop: 16 }}>
-                    <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 10, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.3)", marginBottom: 8 }}>Tee Ratings</div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                      {courseTees.filter(t => t.slope != null || t.rating != null).map(t => {
-                        const meta = TEE_COLORS.find(c => c.color === t.color);
-                        return (
-                          <div key={t.color} style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, padding: "8px 12px" }}>
-                            <span style={{ width: 12, height: 12, borderRadius: "50%", background: meta?.swatch ?? "#888", border: "1px solid rgba(255,255,255,0.25)" }} />
-                            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.7)" }}>{meta?.label ?? t.color}</span>
-                            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{t.rating != null ? t.rating.toFixed(1) : "—"} / {t.slope ?? "—"}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {!scorecardEditMode && (
-              <button onClick={() => setScorecardOpen(false)} style={{ marginTop: 20, width: "100%", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "13px", fontFamily: "'Outfit', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.6)", cursor: "pointer" }}>Close</button>
-            )}
           </div>
         </div>
       )}

@@ -5,7 +5,7 @@
 // player live in the page itself.
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Bookmark, Camera, ChevronLeft, CirclePlay, ClipboardList, Globe, MapPin, Menu, NotebookText, Phone, Play, Plus, Send } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bookmark, ChevronLeft, CirclePlay, ClipboardList, Globe, MapPin, Menu, NotebookText, Phone, Play, Send } from "lucide-react";
 import { cdnImage } from "@/lib/cdnImage";
 import { usd } from "@/lib/group-trip/format";
 import type { NearTrip } from "@/lib/group-trip/near";
@@ -15,7 +15,7 @@ export type FaceCourse = {
   id: string; name: string; city: string; state: string; zipCode: string | null; courseType: "PUBLIC" | "PRIVATE" | "SEMI_PRIVATE" | null; yearEstablished: number | null; holeCount: number;
   coverImageUrl: string | null; logoUrl: string | null; isClaimed: boolean; websiteUrl?: string | null; phone?: string | null; latitude?: number | null; longitude?: number | null; nationalRank?: number | null;
 };
-export type FaceHole = { n: number; par: number | null; yards: number | null; image: string | null; clips: number };
+export type FaceHole = { n: number; par: number | null; yards: number | null; image: string | null; clips: number; /** There's something to open: a clip, a photo or a write-up. */ open: boolean };
 
 const KIND = { PUBLIC: "Public", SEMI_PRIVATE: "Semi-private", PRIVATE: "Private" };
 /** Only real web addresses become links. */
@@ -26,7 +26,7 @@ export function CourseFace({ course: c, cover, about, designer, holes, slope, ho
   /** False when we have nothing to put on a scorecard yet. */ holesKnown: boolean; caddieHoles: number; series: number;
   /** Course-wide and multi-hole clips. */ more: { id: string; image: string; label: string }[];
   official: ReactNode; /** A tournament that's on right now. */ badge: string | null; back: { label: string; go: () => void } | null; saved: boolean; shared: boolean; manager: boolean; missing: string[];
-  on: { hole: (n: number) => void; clip: (id: string) => void; series: () => void; scorecard: () => void; caddie: () => void; save: () => void; share: () => void; logo: () => void; contribute: () => void; upload: () => void; manage: () => void; round: () => void; loadMore: (() => void) | null; loading: boolean };
+  on: { hole: (n: number) => void; clip: (id: string) => void; series: () => void; scorecard: () => void; caddie: () => void; save: () => void; share: () => void; logo: () => void; contribute: () => void; manage: () => void; round: () => void; loadMore: (() => void) | null; loading: boolean };
 }) {
   const [trip, setTrip] = useState<NearTrip | null>(null);
   useEffect(() => {
@@ -107,7 +107,7 @@ export function CourseFace({ course: c, cover, about, designer, holes, slope, ho
                 <h3>{name}<small>{[hs.some((h) => h.par) && `Par ${hs.reduce((s, h) => s + (h.par ?? 0), 0)}`, hs.some((h) => h.yards) && `${hs.reduce((s, h) => s + (h.yards ?? 0), 0).toLocaleString("en-US")} yards`].filter(Boolean).join(", ")}</small></h3>
                 <ol>
                   {hs.map((h) => (
-                    <li key={h.n}><button type="button" data-pic={!!h.image} onClick={() => on.hole(h.n)} aria-label={`Hole ${h.n}${h.par ? `, par ${h.par}` : ""}${h.yards ? `, ${h.yards} yards` : ""}${h.clips ? `, ${h.clips} clips` : ""}`}>
+                    <li key={h.n}><button type="button" data-pic={!!h.image} disabled={!h.open} onClick={() => on.hole(h.n)} aria-label={`Hole ${h.n}${h.par ? `, par ${h.par}` : ""}${h.yards ? `, ${h.yards} yards` : ""}${h.clips ? `, ${h.clips} clips` : ""}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {h.image && <img src={cdnImage(h.image)} alt="" loading="lazy" />}
                       <b>{h.n}</b><span>{h.par ? `Par ${h.par}` : ""}<i>{h.yards ?? ""}</i></span>
@@ -129,13 +129,7 @@ export function CourseFace({ course: c, cover, about, designer, holes, slope, ho
           ))}</div>
         </section>}
 
-        <section className={css.help}>
-          <div><h2>{clips ? "Played here?" : "Be the first to show a hole"}</h2><p>{clips ? "Add a clip and a tip for the next group." : "One clip from the tee tells the next group more than any write-up."}</p></div>
-          <div>
-            <button type="button" className={css.btn} onClick={on.upload}><Camera size={20} aria-hidden="true" />Add a clip</button>
-            <button type="button" className={css.ghost} onClick={on.contribute}><Plus size={20} aria-hidden="true" />{missing.length ? `Add the ${missing.slice(0, 2).join(" and ")}` : "Fix something"}</button>
-          </div>
-        </section>
+        <p className={css.fix}>{missing.length ? `We're still missing the ${missing.slice(0, 2).join(" and ")}. ` : ""}<button type="button" className={css.link} onClick={on.contribute}>{missing.length ? "Send it to us" : "See something wrong? Fix it"}</button></p>
       </div>
     </div>
   );

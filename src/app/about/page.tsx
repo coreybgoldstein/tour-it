@@ -175,7 +175,7 @@ export default function AboutPage() {
             {isLoggedIn ? (
               <div style={{ display: "flex", gap: 12, width: "100%", flexWrap: "wrap" }}>
                 <button
-                  onClick={() => router.push("/upload")}
+                  onClick={() => router.push("/plan")}
                   style={{
                     flex: 1, minWidth: 160, padding: "14px 20px",
                     background: "#2d7a42", border: "none", borderRadius: 12,
@@ -183,7 +183,7 @@ export default function AboutPage() {
                     cursor: "pointer",
                   }}
                 >
-                  Upload your first clip
+                  Plan a trip
                 </button>
                 <button
                   onClick={() => router.push("/add-course")}

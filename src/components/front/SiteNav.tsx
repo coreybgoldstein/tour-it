@@ -12,7 +12,7 @@ export function SiteNav() {
   return (
     <nav className={css.nav} aria-label="Tour It">
       <Link href="/plan">Trips</Link>
-      <Link href="/scout">Courses</Link>
+      <Link href="/tour">Courses</Link>
       <Link href="/tee-up" className={css.navWide}>Games</Link>
       {me ? <Link href="/profile">Profile</Link> : <Link href="/login">Log in</Link>}
     </nav>

@@ -19,7 +19,7 @@ export function FrontNav() {
   }, [router]);
   return (
     <nav className={css.nav} aria-label="Tour It">
-      <Link href="/scout">Courses</Link>
+      <Link href="/tour">Courses</Link>
       <Link href="/tee-up">Games</Link>
       {me ? <Link href="/profile">Profile</Link> : <Link href="/login">Log in</Link>}
     </nav>

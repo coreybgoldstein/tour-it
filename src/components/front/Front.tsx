@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Clapperboard, History, Trophy } from "lucide-react";
+import { ArrowRight, CalendarDays, History, MapPinned, Trophy } from "lucide-react";
 import { HERO } from "@/lib/group-trip/photos";
 import { START_AT } from "@/lib/group-trip/startAt";
 import { Pic } from "@/components/group-trip/Reveal";
@@ -14,9 +14,10 @@ const STEPS = [
   ["Get it booked", "We ask golf travel companies to price your trip, and you compare what comes back. Or book it yourselves."],
 ];
 const MORE = [
-  { icon: Clapperboard, href: "/scout", title: "Scout a course", text: "Look up any course and watch clips of the holes before you play." },
-  { icon: Trophy, href: "/tee-up", title: "Run a game", text: "Set up the match, keep score and settle up at the end." },
-  { icon: History, href: "/trips", title: "Look back", text: "Your group's past trips, rounds and results." },
+  { icon: MapPinned, href: "/tour", when: "Before", title: "Know the courses", text: "Scorecards, photos and what makes each one worth the drive." },
+  { icon: CalendarDays, href: "/plan", when: "On the trip", title: "One page for everyone", text: "Tee times, flights, rides and the day by day, all behind one link." },
+  { icon: Trophy, href: "/tee-up", when: "On the trip", title: "Run a game", text: "Set up the match, keep score and settle up at the end." },
+  { icon: History, href: "/trips", when: "After", title: "Look back", text: "Your group's past trips, rounds and results." },
 ];
 
 /** touritgolf.com. Trips first, everything else after. */
@@ -56,9 +57,9 @@ export default function Front() {
         </section>
 
         <section>
-          <h2>Between trips</h2>
+          <h2>Before, during and after</h2>
           <div className={css.more}>
-            {MORE.map((m) => <Link key={m.href} href={m.href}><m.icon size={30} aria-hidden="true" /><h3>{m.title}</h3><p>{m.text}</p></Link>)}
+            {MORE.map((m) => <Link key={m.title} href={m.href}><m.icon size={30} aria-hidden="true" /><small>{m.when}</small><h3>{m.title}</h3><p>{m.text}</p></Link>)}
           </div>
         </section>
       </div>

@@ -56,7 +56,7 @@ export function organizationSchema() {
     name: SITE_NAME,
     url: CANONICAL_HOST,
     logo: `${CANONICAL_HOST}/icon.png`,
-    description: "Scout any golf course before you play. Real hole-by-hole clips from golfers who've been there.",
+    description: "Plan a golf trip your whole group wants to go on. Get four trips with real courses and prices, let everyone vote, and keep it all on one page.",
   };
 }
 
