@@ -30,6 +30,9 @@ const ABROAD: Record<string, (d: Destination) => boolean> = {
 };
 const inRegion = (r: string, d: Destination) => (d.abroad ? !!ABROAD[r]?.(d) : !!REGIONS[r]?.includes(d.state));
 
+/** The setup answer that covers a place. */
+export const regionOf = (d: Destination) => Object.keys(d.abroad ? ABROAD : REGIONS).find((r) => inRegion(r, d)) ?? null;
+
 const zoneOf = (d: Destination) => (!d.abroad ? "US" : d.state === "CAN" ? "CAN" : ["SCT", "IRL", "ENG", "WAL"].includes(d.state) ? "UKI" : ["ES", "PT", "EU"].includes(d.state) ? "EU" : "LATAM");
 const EUROPE = new Set("AL AD AT BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IT LV LT LU MT MC ME NL MK NO PL PT RO RS SK SI ES SE CH UA TR MA".split(" "));
 const LATIN = new Set("MX CR PA GT HN NI SV BZ CO VE EC PE DO JM BB BS TT KY CW AW PR CU HT".split(" "));

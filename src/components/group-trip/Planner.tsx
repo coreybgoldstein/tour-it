@@ -23,6 +23,7 @@ import { ReachForm, TellGroup, newReach, type ReachDraft } from "./Updates";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
 import SetupForm, { newGolfer, type Form, zoneHere } from "./SetupForm";
+import { PLACES } from "@/lib/group-trip/questions";
 import { FunList, FunNotes, HeadsUp, RoughNote, Rounds, sharedHeadsUp, TripCard, TripDetail, TripHero } from "./Trips";
 import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
@@ -115,12 +116,15 @@ export default function Planner({ slug }: { slug?: string }) {
         const d = read<Form>(DRAFT);
         const f = d?.golfers?.length && Array.isArray(d.windows) && d.answers ? d : blank();
         // Tapped a place on the front page. Keep whatever they'd already filled in.
-        const at = START_AT.find((x) => x.key === new URLSearchParams(window.location.search).get("start"));
+        const ask = new URLSearchParams(window.location.search), play = ask.get("play")?.slice(0, 120), where = ask.get("where");
+        // "Plan a trip here" on a course page. The server throws out anything that isn't a place we know.
+        const here = play || where ? { trip: "", answers: { ...(play ? { mustPlay: play } : {}), ...(where && PLACES.some((p) => p.options.some((o) => o.name === where)) ? { where: [where] } : {}) } } : null;
+        const at = here ?? START_AT.find((x) => x.key === ask.get("start"));
         if (at) {
           const rest = { ...f.answers };
           delete rest.where;
           const ours = !f.name.trim() || START_AT.some((x) => x.trip === f.name);
-          const g = { ...f, name: ours ? at.trip : f.name, answers: { ...rest, ...at.answers } };
+          const g = { ...f, name: ours && at.trip ? at.trip : f.name, answers: { ...rest, ...at.answers } };
           write(DRAFT, g); show(g);
           window.history.replaceState(null, "", window.location.pathname);
         } else show(f);

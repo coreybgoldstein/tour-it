@@ -28,3 +28,4 @@
   .places{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:20px calc(-1*max(16px,3vw)) 0;padding:0 max(16px,3vw) 6px;scrollbar-width:none}.places::-webkit-scrollbar{display:none}.place{flex:0 0 78%;aspect-ratio:4/3;scroll-snap-align:center}
 }
 @media(prefers-reduced-motion:reduce){.place img,.go{transition:none}}
+@media(max-width:480px){.navWide.navWide{display:none}}

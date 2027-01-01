@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import BottomNav from "@/components/BottomNav";
@@ -30,6 +31,9 @@ import CaddieBookIcon from "@/components/CaddieBookIcon";
 import { OfficialCourseBadge } from "@/components/course/OfficialCourseBadge";
 import ClaimCourseSheet from "@/components/course/ClaimCourseSheet";
 import FromTheCourseBlock from "@/components/course/FromTheCourseBlock";
+import { CourseFace, CourseWait, type FaceHole } from "@/components/course/CourseFace";
+import { Shell } from "@/components/group-trip/ui";
+import { SiteNav } from "@/components/front/SiteNav";
 import { type OfficialMedia } from "@/components/course/OfficialMediaCard";
 type Course = {
   id: string;
@@ -1182,46 +1186,11 @@ const [editDescription, setEditDescription] = useState("");
   }, []);
 
   if (loading) {
-    return (
-      <main style={{ minHeight: "100dvh", background: "#07100a", paddingLeft: isDesktop ? 72 : 0 }}>
-        {/* Hero skeleton */}
-        <div className="skeleton" style={{ width: "100%", height: 220 }} />
-        {/* Course name + meta */}
-        <div style={{ padding: "20px 20px 0" }}>
-          <div className="skeleton" style={{ width: 80, height: 11, marginBottom: 10, borderRadius: 99 }} />
-          <div className="skeleton" style={{ width: "65%", height: 26, marginBottom: 10 }} />
-          <div style={{ display: "flex", gap: 8 }}>
-            {[60, 72, 52].map(w => <div key={w} className="skeleton" style={{ width: w, height: 24, borderRadius: 99 }} />)}
-          </div>
-        </div>
-        {/* Action bar */}
-        <div style={{ display: "flex", gap: 8, padding: "18px 20px" }}>
-          {[90, 80, 100].map(w => <div key={w} className="skeleton" style={{ width: w, height: 40, borderRadius: 12 }} />)}
-        </div>
-        {/* 18-hole grid */}
-        <div style={{ padding: "0 16px", display: "flex", flexDirection: "column", gap: 24 }}>
-          {[0, 1].map(half => (
-            <div key={half}>
-              <div className="skeleton" style={{ width: 60, height: 12, marginBottom: 10, borderRadius: 99 }} />
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 5 }}>
-                {Array.from({ length: 9 }).map((_, i) => (
-                  <div key={i} className="skeleton" style={{ aspectRatio: "3/4", borderRadius: 10 }} />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        <BottomNav />
-      </main>
-    );
+    return <Shell nav={<SiteNav />} wide><CourseWait /><BottomNav light /></Shell>;
   }
 
   if (!course) {
-    return (
-      <main style={{ minHeight: "100dvh", background: "#07100a", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <button onClick={() => router.push("/tour")} style={{ background: "#2d7a42", border: "none", borderRadius: 99, padding: "10px 24px", fontFamily: "'Outfit', sans-serif", fontSize: 14, color: "#fff", cursor: "pointer" }}>Back to Search</button>
-      </main>
-    );
+    return <Shell nav={<SiteNav />}><h1>We can&apos;t find that course</h1><p style={{ marginTop: 14 }}><Link href="/tour">Look for another one</Link></p></Shell>;
   }
 
   const abbr = course.name.split(" ").filter((w: string) => w.length > 2).map((w: string) => w[0]).join("").slice(0, 3).toUpperCase();
@@ -1303,12 +1272,34 @@ const [editDescription, setEditDescription] = useState("");
       .finally(() => setCaddieLoading(false));
   };
 
+  const share = async () => {
+    const url = `${window.location.origin}/courses/${course.id}`;
+    try {
+      // Just the link. iMessage drops the preview card when there's text with it.
+      if (navigator.share) await navigator.share({ url });
+      else { await navigator.clipboard.writeText(url); setCourseShared(true); setTimeout(() => setCourseShared(false), 2000); }
+    } catch { /* They closed the share sheet. */ }
+  };
+  const photo = courseClips.find((c) => c.mediaType === "PHOTO");
+  const faceHoles: FaceHole[] = Array.from({ length: course.holeCount === 9 ? 9 : 18 }, (_, i) => {
+    const n = i + 1, h = holes.find((x) => x.holeNumber === n), clips = holeClipsMap[n] ?? [], top = clips[0];
+    return { n, par: h?.par || null, yards: h?.yardage || null, clips: clips.length, image: top ? getClipThumbnail(top.mediaType, top.mediaUrl, top.cloudflareVideoId) : h?.imageUrl ?? null };
+  });
+  const openHole = (n: number) => {
+    // No clips yet: the hole's own page has the photo, the write-up and a way to add one.
+    if (!holeClipsMap[n]?.length) { router.push(`/courses/${id}/holes/${n}`); return; }
+    setFeedStartHole(n); setFeedOpen(true);
+    if (!localStorage.getItem("ti-feed-hint")) { setShowFeedHint(true); setTimeout(() => { setShowFeedHint(false); localStorage.setItem("ti-feed-hint", "1"); }, 2800); }
+  };
+  const LENGTH: Record<string, string> = { FULL_ROUND: "Full 18", FRONT_NINE: "Front nine", BACK_NINE: "Back nine", THREE_HOLE: "Three holes" };
+
   return (
-    <main style={{ minHeight: "100dvh", background: "#07100a", color: "#fff", fontFamily: "'Outfit', sans-serif", paddingLeft: isDesktop ? 72 : 0 }}>
+    <>
       <style>{`
         
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: #07100a; }
+        body { background: #eef5ea; }
+        .course-sheets, .course-sheets *, .course-sheets *::before, .course-sheets *::after { box-sizing: border-box; }
+        .course-sheets :where(*) { margin: 0; padding: 0; }
         /* Outer feed (vertical between holes). overscroll-behavior: contain
            stops the rubber-band scroll past top/bottom from chaining out
            to the body. */
@@ -1338,106 +1329,25 @@ const [editDescription, setEditDescription] = useState("");
         .action-label { font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.95); }
         .bottom-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 0 16px 88px; z-index: 20; }
       `}</style>
-
-      {/* Hero — slightly shorter than before; course name overlay anchored
-          tight to the bottom so it sits closer to the hole-grid below. */}
-      <div style={{ position: "relative", width: "100%", minHeight: 200, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-        {course.coverImageUrl ? (
-          <img src={cdnImage(course.coverImageUrl)} alt={course.name} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-        ) : courseClips.find(c => c.mediaType === "PHOTO") ? (
-          <img src={cdnImage(courseClips.find(c => c.mediaType === "PHOTO")!.mediaUrl)} alt={course.name} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-        ) : (
-          <div style={{ position: "absolute", inset: 0, background: hero.gradient }} />
-        )}
-        <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)", backgroundSize: "18px 18px" }} />
-        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(7,16,10,0.85) 0%, rgba(7,16,10,0.35) 45%, rgba(0,0,0,0.08) 100%)" }} />
-
-        {/* Add cover photo prompt — only when no cover image */}
-        {!course.coverImageUrl && (
-          <button
-            onClick={openContribute}
-            style={{ position: "absolute", top: "calc(env(safe-area-inset-top, 0px) + 8px)", right: 16, zIndex: 10, display: "flex", alignItems: "center", gap: 5, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 99, padding: "7px 12px", cursor: "pointer" }}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, fontWeight: 600, color: "rgba(255,255,255,0.7)" }}>Add cover photo</span>
-          </button>
-        )}
-
-        {/* PGA Championship crest — top-right of hero during tournament week.
-            Mirrors the home-card treatment so the major announcement is
-            recognizable across surfaces. */}
-        {isHostingMajor && tournament && (
-          <div style={{ position: "absolute", top: "calc(env(safe-area-inset-top, 0px) + 8px)", right: 16, zIndex: 10, width: 58, height: 58, borderRadius: 12, background: "#fff", border: `1.5px solid ${PGA_GOLD}`, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", boxShadow: "0 4px 14px rgba(0,0,0,0.45), 0 0 16px rgba(212,160,23,0.25)" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={tournament.logoSrc}
-              alt={tournament.label}
-              style={{ width: "100%", height: "100%", objectFit: "contain", padding: 4 }}
-              onError={(e) => {
-                const el = e.currentTarget as HTMLImageElement;
-                const parent = el.parentElement;
-                if (parent && !parent.dataset.fallback) {
-                  parent.dataset.fallback = "1";
-                  parent.innerHTML = `<div style="font-family:'Outfit',sans-serif;font-weight:900;color:${PGA_GOLD};line-height:1;text-align:center"><div style="font-size:14px">PGA</div><div style="margin-top:3px;font-size:9px">2026</div></div>`;
-                }
-              }}
-            />
-          </div>
-        )}
-
-        {/* Back pill — shown when arrived from /map, a trip-idea page, or a feed clip */}
-        {(fromMap || fromTripIdea || fromFeed) && (
-          <button
-            onClick={() => {
-              if (fromTripIdea && tripIdeaSlug) {
-                router.push(`/trip-ideas/${tripIdeaSlug}`);
-              } else {
-                router.back();
-              }
-            }}
-            style={{ position: "absolute", top: "calc(env(safe-area-inset-top, 0px) + 8px)", left: 16, zIndex: 11, display: "flex", alignItems: "center", gap: 6, background: "rgba(7,16,10,0.85)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 99, padding: "8px 14px 8px 10px", cursor: "pointer", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: "#fff" }}>{fromTripIdea ? "Trip" : fromFeed ? "Video" : "Map"}</span>
-          </button>
-        )}
-
-        {/* Top left: course logo badge — tap to expand if logo exists, else go back.
-            Matches the crest treatment on home + profile thumbnails: white bg,
-            subtle white-18% border, classy drop shadow.
-            Position adjusts based on whether the back-to-Map pill is also
-            showing: when it is, the logo slots in BELOW the pill instead
-            of overlapping it. Beta tester reported this top-left stack
-            felt cluttered on the Stonebridge / Noonan courses. */}
-        <button
-          onClick={() => course.logoUrl ? setLogoLightboxOpen(true) : router.back()}
-          style={{ position: "absolute", top: (fromMap || fromTripIdea || fromFeed) ? "calc(env(safe-area-inset-top, 0px) + 58px)" : "calc(env(safe-area-inset-top, 0px) + 8px)", left: 16, zIndex: 10, width: 46, height: 46, borderRadius: 12, background: "#fff", border: "1.5px solid rgba(255,255,255,0.22)", boxShadow: "0 3px 10px rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", cursor: "pointer", padding: 0 }}
-        >
-          {course.logoUrl ? (
-            <img
-              src={cdnImage(course.logoUrl)}
-              alt={course.name}
-              style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center", borderRadius: 10, backgroundColor: "#fff" }}
-              onError={e => { (e.target as HTMLImageElement).style.display = "none"; (e.target as HTMLImageElement).nextElementSibling?.removeAttribute("style"); }}
-            />
-          ) : null}
-          <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 700, color: "#1a9e42", display: course.logoUrl ? "none" : "inline" }}>{abbr}</span>
-        </button>
-
-        {/* Manager hamburger — the in-app entry point to the manage
-            dashboard. Only rendered for the verified operator (or an
-            admin); standout green so it's unmistakable against the hero
-            imagery. Shifts left of the PGA badge when a major is hosting
-            so the two top-right elements don't overlap. */}
-        {isManager && (
-          <button
-            onClick={() => setManagerMenuOpen(true)}
-            aria-label="Course owner menu"
-            style={{ position: "absolute", top: (fromMap || fromTripIdea || fromFeed) ? "calc(env(safe-area-inset-top, 0px) + 58px)" : "calc(env(safe-area-inset-top, 0px) + 8px)", right: (isHostingMajor && tournament) ? 84 : 16, zIndex: 11, width: 46, height: 46, borderRadius: 12, background: "#2d7a42", border: "1.5px solid #4da862", boxShadow: "0 3px 12px rgba(45,122,66,0.55), 0 0 14px rgba(77,168,98,0.3)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          </button>
-        )}
+      <Shell nav={<SiteNav />} wide>
+        <CourseFace
+          course={course} cover={course.coverImageUrl ?? photo?.mediaUrl ?? null} about={(course.isClaimed && course.officialDescription ? null : course.description) ?? course.officialDescription ?? (hero.description || null)} designer={hero.designer}
+          holes={faceHoles} slope={courseTees.reduce<number | null>((m, t) => (t.slope != null && t.slope > (m ?? 0) ? t.slope : m), null)} holesKnown={holes.some((h) => h.par || h.yardage || h.imageUrl)}
+          caddieHoles={caddieBookRaw.length} series={extendedClips.filter((c) => !c.isOfficial).length}
+          more={extendedClips.map((c) => ({ id: c.id, image: getClipThumbnail(c.mediaType, c.mediaUrl, c.cloudflareVideoId), label: c.isOfficial ? "From the course" : LENGTH[c.shotType ?? ""] ?? "Several holes" }))}
+          official={course.isClaimed ? <FromTheCourseBlock courseId={course.id} officialDescription={null} teeSheetUrl={course.teeSheetUrl} membershipInquiryUrl={course.membershipInquiryUrl} /> : null}
+          badge={isHostingMajor && tournament ? tournament.pillText : null}
+          back={fromMap || fromTripIdea || fromFeed ? { label: fromTripIdea ? "Trip" : fromFeed ? "Video" : "Map", go: () => (fromTripIdea && tripIdeaSlug ? router.push(`/trip-ideas/${tripIdeaSlug}`) : router.back()) } : null}
+          saved={saved} shared={courseShared} manager={isManager}
+          missing={[!course.coverImageUrl && "cover photo", !course.logoUrl && "logo", !course.description && "description", !course.yearEstablished && "year"].filter((x): x is string => !!x)}
+          on={{
+            hole: openHole, clip: (x) => setExtendedClip(extendedClips.find((c) => c.id === x) ?? null), series: () => setExtendedClip(extendedClips.find((c) => !c.isOfficial) ?? null), scorecard: () => setScorecardOpen(true), caddie: openCaddieBook,
+            save: () => setShowPicker(!showPicker), share, logo: () => setLogoLightboxOpen(true), contribute: openContribute, upload: () => router.push(`/upload?courseId=${id}`), manage: () => setManagerMenuOpen(true), round: () => setPlanOpen(true),
+            loadMore: hasMoreClips ? loadMoreClips : null, loading: loadingMoreClips,
+          }}
+        />
+      </Shell>
+      <div className="course-sheets" style={{ color: "#fff", fontFamily: "'Outfit', sans-serif" }}>
 
         {/* Logo lightbox */}
         {logoLightboxOpen && course.logoUrl && (
@@ -1461,164 +1371,7 @@ const [editDescription, setEditDescription] = useState("");
         )}
 
 
-        <div style={{ position: "relative", padding: "0 20px 14px", zIndex: 10, marginTop: (fromMap || fromTripIdea || fromFeed) ? "calc(env(safe-area-inset-top, 0px) + 118px)" : "calc(env(safe-area-inset-top, 0px) + 68px)" }}>
-          {(() => {
-            // Universal Google Maps URL — WKWebView on iOS intercepts and
-            // offers "Open in Maps" / "Open in Google Maps." Constructed
-            // from name + city + state + zip so fuzzy resolution works
-            // even without lat/lng on the course row.
-            const mapsQuery = [course.name, course.city, course.state, course.zipCode].filter(Boolean).join(", ");
-            const mapsUrl = mapsQuery ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}` : null;
-            return (
-              <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 10, color: "rgba(255,255,255,0.7)", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.1em", display: "flex", alignItems: "center", gap: 6 }}>
-                {mapsUrl ? (
-                  <a href={mapsUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.85 }}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                    <span>{[[course.city, course.state].filter(s => s?.trim()).join(", "), course.courseType === "SEMI_PRIVATE" ? "Semi-Private" : course.courseType === "PRIVATE" ? "Private" : course.courseType === "PUBLIC" ? "Public" : ""].filter(Boolean).join(" · ")}</span>
-                  </a>
-                ) : (
-                  <span>{[[course.city, course.state].filter(s => s?.trim()).join(", "), course.courseType === "SEMI_PRIVATE" ? "Semi-Private" : course.courseType === "PRIVATE" ? "Private" : course.courseType === "PUBLIC" ? "Public" : ""].filter(Boolean).join(" · ")}</span>
-                )}
-                {(course.description || hero.description) && (
-                  <button onClick={() => setAboutOpen(true)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center" }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="12.01" r="0.1" fill="rgba(255,255,255,0.85)" stroke="rgba(255,255,255,0.85)" strokeWidth="3"/></svg>
-                  </button>
-                )}
-              </div>
-            );
-          })()}
-          {isHostingMajor && tournament && (
-            <div style={{ display: "inline-flex", alignItems: "center", background: PGA_GOLD, borderRadius: 99, padding: "3px 10px", marginBottom: 8 }}>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 10, fontWeight: 800, color: "#0a1d10", letterSpacing: "0.06em", whiteSpace: "nowrap" }}>
-                {tournament.pillText}
-              </span>
-            </div>
-          )}
-          <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 26, fontWeight: 900, color: "#fff", lineHeight: 1.05, marginBottom: 6, textShadow: "0 2px 12px rgba(0,0,0,0.5)" }}>
-            {course.name}
-          </div>
-          {/* "Managed by course" badge — shown ONLY when the course
-              has been claimed + verified. The dashed Claim CTA was
-              removed from this slot 2026-05-30 per UX feedback —
-              the claim entry now lives inside the Contribute sheet
-              ("Are you the course?" row) so it's discoverable but
-              doesn't compete with the rest of the header for
-              attention. */}
-          {course.isClaimed && (
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
-              <OfficialCourseBadge />
-            </div>
-          )}
-          <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: "rgba(255,255,255,0.75)", marginBottom: 12, display: "flex", alignItems: "center", gap: 5 }}>
-            {holes.length > 0 && holes.some(h => h.par) && <span>Par {holes.reduce((s, h) => s + (h.par || 0), 0)}</span>}
-            {holes.length > 0 && holes.some(h => h.yardage) && <><span style={{ color: "rgba(255,255,255,0.35)" }}>·</span><span>{holes.reduce((s, h) => s + (h.yardage || 0), 0).toLocaleString()} yds</span></>}
-            {(() => {
-              const rated = courseTees.filter(t => t.slope != null);
-              if (rated.length === 0) return null;
-              const tips = rated.reduce((a, b) => ((b.slope ?? 0) > (a.slope ?? 0) ? b : a));
-              return <><span style={{ color: "rgba(255,255,255,0.35)" }}>·</span><span>Slope {tips.slope}</span></>;
-            })()}
-            {/* "X clips" removed 2026-05-24 — the hero meta line was
-                getting too busy alongside Par + yards + pills below.
-                Clip count is still surfaced inside each hole tile. */}
-          </div>
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", position: "relative" }}>
-            {/* Est. {year} pill removed from the hero on 2026-05-23 —
-                it competed for attention with Directions / Plan Round /
-                Save / SEND IT. The year now lives in the course info
-                line further down ("Designed by X · Est. YYYY"). */}
-            {(course.city || course.state || course.zipCode) && (() => {
-              const mapsQuery = [course.name, course.city, course.state, course.zipCode].filter(Boolean).join(", ");
-              const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
-              return (
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, fontWeight: 600, color: "#4da862", background: "rgba(77,168,98,0.1)", border: "1px solid rgba(77,168,98,0.35)", borderRadius: 99, padding: "4px 10px", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5, textDecoration: "none" }}
-                >
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#4da862" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-                  </svg>
-                  Directions
-                </a>
-              );
-            })()}
-            {/* Plan Round — opens the dual-path planning sheet */}
-            <button
-              onClick={() => setPlanOpen(true)}
-              style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, fontWeight: 600, color: "#4da862", background: "rgba(77,168,98,0.1)", border: "1px solid rgba(77,168,98,0.35)", borderRadius: 99, padding: "4px 10px", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5 }}
-            >
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#4da862" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-              </svg>
-              Plan Round
-            </button>
-            {/* Save button — bottom right of hero */}
-            <button
-              onClick={() => setShowPicker(!showPicker)}
-              style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, background: saved ? "rgba(26,158,66,0.2)" : "rgba(255,255,255,0.06)", border: `1px solid ${saved ? "rgba(26,158,66,0.5)" : "rgba(255,255,255,0.1)"}`, borderRadius: 99, padding: "4px 10px", cursor: "pointer", display: "flex", alignItems: "center", gap: 5, marginLeft: "auto" }}
-            >
-              <svg width="11" height="11" viewBox="0 0 24 24" fill={saved ? "#1a9e42" : "none"} stroke={saved ? "#1a9e42" : "rgba(255,255,255,0.6)"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-              <span style={{ color: saved ? "#1a9e42" : "rgba(255,255,255,0.5)" }}>{saved ? "Saved" : "Save"}</span>
-            </button>
-            {/* Share pill — paper-airplane icon (the universal share
-                glyph) so the affordance reads instantly without copy.
-                Opens the native share sheet; falls back to clipboard
-                with a green "Sent" state when navigator.share
-                is unavailable. The recipient's link preview is driven
-                by the per-course Open Graph image we already generate
-                at /courses/[id]/opengraph-image — iMessage / WhatsApp /
-                Slack all fetch that automatically when the URL unfurls. */}
-            <button
-              onClick={async () => {
-                if (!course) return;
-                const url = `${window.location.origin}/courses/${course.id}`;
-                try {
-                  // Share JUST the url (no text/title). When iMessage gets
-                  // a URL bundled with body text it sometimes drops the
-                  // rich Open Graph preview and renders the URL as plain
-                  // text — and the OG card is the whole point. Sending
-                  // url-only lets iMessage cleanly unfurl into the
-                  // course preview card we render at
-                  // /courses/[id]/opengraph-image.
-                  if (typeof navigator !== "undefined" && (navigator as Navigator & { share?: (data: ShareData) => Promise<void> }).share) {
-                    await (navigator as Navigator & { share: (data: ShareData) => Promise<void> }).share({ url });
-                  } else {
-                    await navigator.clipboard.writeText(url);
-                    setCourseShared(true);
-                    setTimeout(() => setCourseShared(false), 2000);
-                  }
-                } catch {
-                  // User cancelled the share sheet — no-op.
-                }
-              }}
-              aria-label="Share this course"
-              style={{
-                fontFamily: "'Outfit', sans-serif",
-                fontSize: 11,
-                background: courseShared ? "rgba(26,158,66,0.2)" : "rgba(255,255,255,0.06)",
-                border: `1px solid ${courseShared ? "rgba(26,158,66,0.5)" : "rgba(255,255,255,0.1)"}`,
-                borderRadius: 99,
-                padding: "4px 10px",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 5,
-              }}
-            >
-              {courseShared ? (
-                <>
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#1a9e42" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span style={{ color: "#1a9e42", fontWeight: 600 }}>Sent</span>
-                </>
-              ) : (
-                <>
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-                  <span style={{ color: "rgba(255,255,255,0.5)" }}>Share</span>
-                </>
-              )}
-            </button>
+        
             {/* Save picker — bottom sheet. Portaled so it escapes the
                 course-hero's stacking context (transforms on parent
                 blocks were trapping the sheet under the BottomNav). */}
@@ -1661,24 +1414,6 @@ const [editDescription, setEditDescription] = useState("");
                 </div>
               </SheetPortal>
             )}
-          </div>
-        </div>
-      </div>
-
-      {/* "From the course" official-info block — rendered only when
-          the course has been claimed + verified. Sits ABOVE the UGC
-          feed but never replaces it; UGC clips remain the primary
-          scrolling experience below. The block self-hides if there's
-          no operator content yet (officialDescription empty + no
-          staff + no teeSheetUrl). */}
-      {course.isClaimed && (
-        <FromTheCourseBlock
-          courseId={course.id}
-          officialDescription={course.officialDescription}
-          teeSheetUrl={course.teeSheetUrl}
-          membershipInquiryUrl={course.membershipInquiryUrl}
-        />
-      )}
 
       {/* Claim sheet — entry lives in the Contribute sheet now
           ("Are you the course?" row). Closed by default; opens via
@@ -1718,357 +1453,7 @@ const [editDescription, setEditDescription] = useState("");
         </>
       )}
 
-{/* Course-completion nudge — shows when key fields are still null so users
-    know there's something useful (and points-earning) they can do. Counts
-    logo, cover, description, year, and zip as the "completion" set; one
-    pill per missing field collapses into a single summary at >=3 missing. */}
-{(() => {
-  const missing: string[] = [];
-  if (!course.logoUrl) missing.push("logo");
-  if (!course.coverImageUrl) missing.push("cover photo");
-  if (!course.description) missing.push("description");
-  if (!course.yearEstablished) missing.push("year");
-  if (!course.zipCode) missing.push("zip");
-  if (missing.length === 0) return null;
-  const label = missing.length >= 3
-    ? `Help complete this course profile — ${missing.length} fields missing`
-    : `Add the ${missing.join(" & ")} to complete this profile`;
-  // Earnable points per the points config: cover/logo/year/zip/desc each
-  // grant a course-field action (10-25 pts). Conservatively cite the
-  // ballpark for the visible missing count.
-  const ptsEstimate = missing.length * 15;
-  return (
-    <button
-      onClick={openContribute}
-      style={{ width: "calc(100% - 40px)", margin: "0 20px 10px", display: "flex", alignItems: "center", gap: 10, background: "rgba(212,160,23,0.08)", border: "1px solid rgba(212,160,23,0.35)", borderRadius: 12, padding: "9px 12px", cursor: "pointer", textAlign: "left" }}
-    >
-      <div style={{ width: 24, height: 24, borderRadius: "50%", background: "rgba(212,160,23,0.18)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#d4a017" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12.5, fontWeight: 600, color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: 1.25 }}>{label}</div>
-        <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 10.5, color: "rgba(212,160,23,0.85)", marginTop: 1, letterSpacing: "0.01em" }}>Earn up to {ptsEstimate} pts</div>
-      </div>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><polyline points="9 18 15 12 9 6"/></svg>
-    </button>
-  );
-})()}
 
-{/* Action bar — compact horizontal pills (icon + label on one row) */}
-<div style={{ padding: "10px 20px 12px", display: "flex", gap: 8 }}>
-  <button
-    onClick={() => setScorecardOpen(true)}
-    style={{ flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, padding: "7px 10px", fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.8)", cursor: "pointer", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}
-  >
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/><line x1="15" y1="9" x2="15" y2="21"/></svg>
-    <span>Scorecard</span>
-  </button>
-  <button
-    onClick={() => router.push(`/upload?courseId=${id}`)}
-    style={{ flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "7px 10px", fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.8)", cursor: "pointer", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}
-  >
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-    <span>Upload</span>
-  </button>
-  <button
-    onClick={openContribute}
-    style={{ flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "7px 10px", fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.8)", cursor: "pointer", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}
-  >
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-    <span>Contribute</span>
-  </button>
-</div>
-
-      {/* Series card — only when real multi-hole UGC content exists.
-          Operator course-level media also lives in extendedClips but is
-          surfaced by the Extended Play rail below, not counted as a
-          "playthrough" here. */}
-      {(() => {
-        const seriesClips = extendedClips.filter(c => !c.isOfficial);
-        if (seriesClips.length === 0) return null;
-        return (
-        <div style={{ padding: "0 16px 16px" }}>
-          <button
-            onClick={() => setExtendedClip(seriesClips[0])}
-            style={{ width: "100%", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left" }}
-          >
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(77,168,98,0.12)", border: "1px solid rgba(77,168,98,0.2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4da862" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: "#fff" }}>Multi-hole series</div>
-              <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 1 }}>{seriesClips.length} playthrough{seriesClips.length !== 1 ? "s" : ""}</div>
-            </div>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </div>
-        );
-      })()}
-
-      {/* Caddie Book — course-wide intel digest: seeded per-hole overviews
-          plus golfers' written scout notes, condensed by /api/caddie-book.
-          Entry point lives above the hole grid so it reads as the "whole
-          course at a glance" before drilling into individual holes. Only
-          surfaced once there's intel (a description or notes) to synthesize. */}
-      {caddieBookRaw.length > 0 && (
-        <div style={{ padding: "0 16px 16px" }}>
-          <button
-            onClick={openCaddieBook}
-            style={{ width: "100%", background: "linear-gradient(135deg, rgba(45,122,66,0.16) 0%, rgba(13,35,24,0.6) 100%)", border: "1px solid rgba(77,168,98,0.3)", borderRadius: 14, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left" }}
-          >
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(77,168,98,0.12)", border: "1px solid rgba(77,168,98,0.2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <CaddieBookIcon size={26} />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 15, fontWeight: 800, color: "#fff" }}>Caddie Book</div>
-              <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.45)", marginTop: 1 }}>
-                Course intel across {caddieBookRaw.length} hole{caddieBookRaw.length !== 1 ? "s" : ""}
-              </div>
-            </div>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </div>
-      )}
-
-      {/* Holes grid — Front 9 always; Back 9 only on 18-hole courses.
-          Show the grid whenever EITHER there are user clips OR we've seeded
-          hole imagery (Aronimink during PGA week, etc). Generic empty state
-          only fires when the course is truly blank. */}
-      {(() => {
-        const hasHoleImagery = holes.some(h => h.imageUrl);
-        const isEmpty = courseClips.length === 0 && !hasHoleImagery;
-        return (
-      <div style={{ padding: "0 16px", maxWidth: isDesktop ? 600 : undefined }}>
-        {isEmpty ? (
-          <div style={{ textAlign: "center", padding: "28px 20px 20px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-            {/* Flag-on-pin icon — replaces the ⛳ emoji that was rendering
-                as a bright red iOS flag. Stroke-style SVG in the Tour It
-                green palette so it sits inside the rest of the app's
-                visual language. Subtle circular green-tinted backdrop
-                gives it presence without dominating the empty state. */}
-            <div style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(77,168,98,0.08)", border: "1px solid rgba(77,168,98,0.18)", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#4da862" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                {/* Pin */}
-                <line x1="7" y1="3" x2="7" y2="22" />
-                {/* Flag */}
-                <path d="M7 4 L17 4 L14.5 7.5 L17 11 L7 11" fill="rgba(77,168,98,0.25)" />
-                {/* Ground line + dot at base */}
-                <line x1="3.5" y1="21" x2="14" y2="21" strokeWidth="1.2" />
-                <circle cx="7" cy="21" r="1" fill="#4da862" stroke="none" />
-              </svg>
-            </div>
-            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 19, fontWeight: 900, color: "#fff", marginBottom: 8, lineHeight: 1.2 }}>No intel on this course yet.</div>
-            <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.38)", lineHeight: 1.65, marginBottom: 20, maxWidth: 270 }}>Every golfer who plays here knows something the next one needs to know. Be the first to put it on record.</div>
-            <button onClick={() => router.push(`/upload?courseId=${id}`)} style={{ background: "#2d7a42", border: "none", borderRadius: 12, padding: "13px 28px", fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: "#fff", cursor: "pointer", boxShadow: "0 2px 14px rgba(45,122,66,0.35)" }}>
-              Post the first clip
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            {(course.holeCount === 9
-              ? [{ label: "9 Holes", nineHoles: [1,2,3,4,5,6,7,8,9] }]
-              : [{ label: "Front 9", nineHoles: [1,2,3,4,5,6,7,8,9] }, { label: "Back 9", nineHoles: [10,11,12,13,14,15,16,17,18] }]
-            ).map(({ label, nineHoles }) => {
-              const scoutedCount = nineHoles.filter(h => holeClipsMap[h]?.length > 0).length;
-              return (
-                <div key={label}>
-                  {/* Section header */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                    <div style={{ width: 3, height: 14, background: "#4da862", borderRadius: 1, flexShrink: 0 }} />
-                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, fontWeight: 500, color: "#4da862", letterSpacing: "1.6px", textTransform: "uppercase" }}>{label}</span>
-                    <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.07)" }} />
-                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.45)" }}>{scoutedCount} holes scouted</span>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-                    {nineHoles.map(holeNum => {
-                      const clips = holeClipsMap[holeNum];
-                      const hasClips = clips && clips.length > 0;
-                      const clipCount = clips?.length || 0;
-                      const holeData = holes.find(h => h.holeNumber === holeNum);
-                      const topClip = clips?.[0];
-                      const hasBg = hasClips || !!holeData?.imageUrl;
-                      return (
-                        <div
-                          key={holeNum}
-                          onClick={() => {
-                            if (hasClips) {
-                              setFeedStartHole(holeNum);
-                              setFeedOpen(true);
-                              if (!localStorage.getItem("ti-feed-hint")) { setShowFeedHint(true); setTimeout(() => { setShowFeedHint(false); localStorage.setItem("ti-feed-hint", "1"); }, 2800); }
-                            } else {
-                              // No clips yet → land on the hole detail page so the
-                              // seeded photo + description show, then user can choose
-                              // to upload from there. Don't blast straight to upload.
-                              router.push(`/courses/${id}/holes/${holeNum}`);
-                            }
-                          }}
-                          style={{ aspectRatio: "3/4", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", cursor: "pointer", position: "relative", overflow: "hidden", background: hasBg ? "#0e1a13" : "#0a120d", border: `1px solid ${hasClips ? "rgba(77,168,98,0.2)" : hasBg ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.04)"}` }}
-                        >
-                          {/* Background thumbnail. Prefer the top user clip
-                              when one exists; otherwise fall back to the
-                              official hole photo seeded on the Course (so
-                              majors/featured courses look rich before clips
-                              start landing). */}
-                          {hasClips && topClip ? (
-                            <>
-                              {/* Static thumbnail, not a mounted player — this
-                                  is a grid hero tile; mounting HlsVideo here
-                                  loads the manifest + first segment per tile. */}
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={getClipThumbnail(topClip.mediaType, topClip.mediaUrl, topClip.cloudflareVideoId)} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-                              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(7,16,10,0.45) 0%, rgba(7,16,10,0.25) 40%, rgba(7,16,10,0.5) 100%)" }} />
-                            </>
-                          ) : holeData?.imageUrl ? (
-                            <>
-                              <img src={cdnImage(holeData.imageUrl)} alt={`Hole ${holeNum}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-                              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(7,16,10,0.55) 0%, rgba(7,16,10,0.35) 40%, rgba(7,16,10,0.7) 100%)" }} />
-                            </>
-                          ) : null}
-                          {/* Content */}
-                          <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", height: "100%" }}>
-                            {/* Top row — Par pill (color-coded by par)
-                                + Yardage with "YDS" suffix. Brand-green
-                                bias on empty tiles so the page reads as
-                                Tour It even before any clips land. */}
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
-                              {holeData?.par ? (
-                                <span style={{
-                                  fontFamily: "'Outfit', sans-serif",
-                                  fontSize: 9,
-                                  fontWeight: 800,
-                                  letterSpacing: "0.1em",
-                                  textTransform: "uppercase",
-                                  padding: "2px 7px",
-                                  borderRadius: 99,
-                                  color: holeData.par === 3 ? "#d4a017" : holeData.par === 5 ? "#fbbf24" : "#4da862",
-                                  // Solid dark base so the par text + colored
-                                  // border read clearly against any tile bg
-                                  // (clip thumbnail, course-hole photo, or the
-                                  // empty dark fill). Previous tinted-only
-                                  // background was too faint to register at
-                                  // 9px — user reported "make the pill
-                                  // background darker so you can see it."
-                                  background: "rgba(7,16,10,0.78)",
-                                  border: `1px solid ${holeData.par === 3 ? "rgba(212,160,23,0.55)" : holeData.par === 5 ? "rgba(251,191,36,0.55)" : "rgba(77,168,98,0.55)"}`,
-                                  boxShadow: hasBg && !hasClips ? "0 1px 3px rgba(0,0,0,0.45)" : undefined,
-                                }}>
-                                  PAR {holeData.par}
-                                </span>
-                              ) : <span />}
-                              {holeData?.yardage ? (
-                                <span style={{
-                                  fontFamily: "'Outfit', sans-serif",
-                                  fontSize: 10,
-                                  fontWeight: 700,
-                                  letterSpacing: "0.04em",
-                                  color: hasBg ? "rgba(255,255,255,0.78)" : "rgba(255,255,255,0.55)",
-                                  textShadow: hasBg && !hasClips ? "0 1px 3px rgba(0,0,0,0.65)" : undefined,
-                                  display: "inline-flex",
-                                  alignItems: "baseline",
-                                  gap: 2,
-                                }}>
-                                  {holeData.yardage}
-                                  <span style={{ fontSize: 8, fontWeight: 600, color: hasBg ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.3)" }}>YDS</span>
-                                </span>
-                              ) : null}
-                            </div>
-                            {/* Center: hole number — brand green with
-                                soft glow so even an empty hole tile feels
-                                alive. Stays white when a clip thumbnail
-                                is the background (the glow would clash
-                                with the live video). */}
-                            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <span style={{
-                                fontFamily: "'Playfair Display', serif",
-                                fontSize: holeNum <= 9 ? 52 : 46,
-                                fontWeight: 700,
-                                color: hasClips ? "#ffffff" : "#4da862",
-                                letterSpacing: "-1px",
-                                lineHeight: 1,
-                                textShadow: hasClips
-                                  ? "0 2px 8px rgba(0,0,0,0.6)"
-                                  : "0 0 14px rgba(77,168,98,0.55), 0 0 28px rgba(77,168,98,0.28), 0 1px 4px rgba(0,0,0,0.5)",
-                              }}>{holeNum}</span>
-                            </div>
-                            {/* Bottom: clip indicator — only when there
-                                ARE clips. Aggregate likes/comments
-                                pills removed 2026-05-24 to keep the
-                                hole grid clean; per-clip engagement
-                                still lives on user profile thumbnails. */}
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-                              {hasClips ? (
-                                <div style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                                  <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#4da862", flexShrink: 0 }} />
-                                  <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 11, fontWeight: 500, color: "#4da862" }}>{clipCount} clip{clipCount !== 1 ? "s" : ""}</span>
-                                </div>
-                              ) : <span />}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-        );
-      })()}
-
-      {/* Extended Play — horizontal scroll row */}
-      {extendedClips.length > 0 && (
-        <div style={{ marginTop: 20, paddingBottom: 4 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 14px", marginBottom: 10 }}>
-            <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.07)" }} />
-            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.45)", letterSpacing: "0.06em" }}>Extended Play</div>
-            <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.07)" }} />
-          </div>
-          <div style={{ display: "flex", gap: 8, overflowX: "auto", padding: "0 14px 2px", scrollbarWidth: "none" }}>
-            {extendedClips.map(clip => (
-              <div
-                key={clip.id}
-                onClick={() => setExtendedClip(clip)}
-                style={{ position: "relative", width: 110, flexShrink: 0, aspectRatio: "9/16", borderRadius: 8, overflow: "hidden", background: "#0d2318", cursor: "pointer" }}
-              >
-                {/* Grid tile: static thumbnail, not a mounted HLS player. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={getClipThumbnail(clip.mediaType, clip.mediaUrl, clip.cloudflareVideoId)} alt="clip" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 50%)" }} />
-                {clip.isOfficial && (
-                  <div style={{ position: "absolute", top: 6, left: 6, display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 6px", background: "rgba(7,16,10,0.78)", border: "1px solid rgba(126,200,140,0.7)", borderRadius: 99 }}>
-                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#7ed28b" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V8l7-5 7 5v13" /><path d="M9 21v-6h6v6" /></svg>
-                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 7.5, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#7ed28b" }}>Course</span>
-                  </div>
-                )}
-                <div style={{ position: "absolute", bottom: 6, right: 6 }}>
-                  <div style={{ background: "#1a5c30", border: "1px solid rgba(255,255,255,0.45)", borderRadius: 3, padding: "2px 6px 3px", display: "inline-flex", alignItems: "center" }}>
-                    <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 9, fontWeight: 700, color: "#fff" }}>
-                      {clip.isOfficial ? "Course" : clip.shotType === "FULL_ROUND" ? "Full 18" : clip.shotType === "FRONT_NINE" ? "Front 9" : clip.shotType === "BACK_NINE" ? "Back 9" : clip.shotType === "THREE_HOLE" ? "3 Holes" : "Extended"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Load more clips */}
-      {hasMoreClips && (
-        <div style={{ padding: "8px 16px 16px", display: "flex", justifyContent: "center" }}>
-          <button
-            onClick={loadMoreClips}
-            disabled={loadingMoreClips}
-            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "11px 28px", fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: loadingMoreClips ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.7)", cursor: loadingMoreClips ? "default" : "pointer" }}
-          >
-            {loadingMoreClips ? "Loading…" : "Load more clips"}
-          </button>
-        </div>
-      )}
-
-      <div style={{ height: 100 }} />
 
 {/* Contribute link */}
 
@@ -3397,7 +2782,7 @@ const [editDescription, setEditDescription] = useState("");
         </SheetPortal>
       )}
 
-      {!feedOpen && <BottomNav />}
+      {!feedOpen && <BottomNav light />}
 
       {/* "Who liked this" sheet — opens from the like-count tap on any
           FeedCard. Page-level mount so it works from inside the feed
@@ -3408,6 +2793,7 @@ const [editDescription, setEditDescription] = useState("");
         onClose={() => setLikesUploadId(null)}
       />
 
-    </main>
+      </div>
+    </>
   );
 }

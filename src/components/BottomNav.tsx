@@ -8,7 +8,8 @@ import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
 import { cdnImage } from "@/lib/cdnImage";
 import { homePath } from "@/lib/homePath";
 
-export default function BottomNav() {
+/** `light` matches the trip pages: white bar on a phone, and nothing on a computer, where the page has its own header. */
+export default function BottomNav({ light }: { light?: boolean } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -48,6 +49,7 @@ export default function BottomNav() {
   // deliberate slide-down rather than a 1-frame backdrop flash.
   const hideMobileNav = !isDesktop && keyboardOpen;
 
+  const idle = light ? "#3f5a49" : "rgba(255,255,255,0.85)", lit = light ? "#2d7a42" : "#4da862";
   const navItems = [
     {
       label: "Home",
@@ -61,7 +63,7 @@ export default function BottomNav() {
         }
       },
       icon: (active: boolean) => (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active ? "#4da862" : "rgba(255,255,255,0.85)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active ? lit : idle} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
         </svg>
       ),
@@ -86,7 +88,7 @@ export default function BottomNav() {
         }
       },
       icon: (active: boolean) => {
-        const c = active ? "#4da862" : "rgba(255,255,255,0.85)";
+        const c = active ? lit : idle;
         return (
           // Pin flag planted on a green — the universal "golf course" mark.
           // Pennant + flagstick + a soft green contour at the base.
@@ -116,7 +118,7 @@ export default function BottomNav() {
       active: isTeeUp,
       onClick: () => router.push("/tee-up"),
       icon: (active: boolean) => {
-        const c = active ? "#4da862" : "rgba(255,255,255,0.85)";
+        const c = active ? lit : idle;
         return (
           // Golf ball on a tee — ball gets a few scattered dimples so it reads
           // unmistakably as a golf ball at small sizes
@@ -141,7 +143,7 @@ export default function BottomNav() {
       isProfile: true,
       icon: (active: boolean) => (
         <div style={{ position: "relative", width: isDesktop ? 28 : 24, height: isDesktop ? 28 : 24 }}>
-          <div style={{ width: "100%", height: "100%", borderRadius: "50%", overflow: "hidden", border: `1.8px solid ${active ? "#4da862" : "rgba(255,255,255,0.85)"}`, background: "rgba(77,168,98,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ width: "100%", height: "100%", borderRadius: "50%", overflow: "hidden", border: `1.8px solid ${active ? lit : idle}`, background: "rgba(77,168,98,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             {avatarUrl
               ? <img src={cdnImage(avatarUrl)} alt="profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               : <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={active ? "#4da862" : "rgba(255,255,255,0.8)"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -159,6 +161,7 @@ export default function BottomNav() {
 
   // ── Desktop left sidebar ──────────────────────────────────────
   if (isDesktop) {
+    if (light) return null;
     return (
       <nav style={{
         position: "fixed", top: 0, left: 0, bottom: 0, width: 72, zIndex: 110,
@@ -206,13 +209,13 @@ export default function BottomNav() {
       // nav bar up a little") — reclaims ~12px of vertical real
       // estate on every page that uses the nav.
       padding: "6px 4px calc(10px + env(safe-area-inset-bottom))",
-      background: "rgba(4,12,6,0.98)",
+      background: light ? "#fff" : "rgba(4,12,6,0.98)",
       // Backdrop blur is dropped while hiding so the brief residual frame
       // during keyboard-open doesn't show a frosted gradient through the
       // rising keyboard.
       backdropFilter: hideMobileNav ? "none" : "blur(16px)",
       WebkitBackdropFilter: hideMobileNav ? "none" : "blur(16px)",
-      borderTop: "1px solid rgba(77,168,98,0.25)",
+      borderTop: light ? "1px solid #cfdccf" : "1px solid rgba(77,168,98,0.25)",
       // Slide down + fade when the keyboard is up. 180ms ease-out feels
       // intentional next to iOS's own keyboard rise (~250ms cubic-bezier).
       // pointer-events: none stops the hidden nav from intercepting taps.
@@ -251,7 +254,7 @@ export default function BottomNav() {
           )}
           <span style={{
             fontSize: "9px",
-            color: item.active ? "#4da862" : "rgba(255,255,255,0.8)",
+            color: item.active ? lit : light ? idle : "rgba(255,255,255,0.8)",
             fontFamily: "'Outfit', sans-serif",
             // Truncate long labels (e.g. "Leaderboards") so they never overflow
             // the per-button slot and push the icon column off-center.
