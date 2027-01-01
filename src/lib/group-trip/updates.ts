@@ -102,10 +102,10 @@ export const welcomeCaptain = (to: string, slug: string, link: string) => send({
 /** The first email a golfer gets. Most have never heard of us, so it says who we are before it asks for anything. */
 const welcomeGolfer = (link: string, picked: boolean) => [
   "Your group is planning a golf trip on Tour It, and now you're in the loop. We get golf trips out of the group chat and onto the first tee.", link,
-  "What we do for your group:",
-  "1. Find trips that fit everyone, with real courses and a ballpark price.\n2. Let you all vote. No account, no app.\n3. Ask golf travel companies to send quotes on the winner.\n4. Keep tee times, flights and who owes who on one page, right through the last putt.",
+  "We look after the whole trip, before you go and while you're there:",
+  "1. Find the trip. Courses that fit your group, a ballpark price, and a vote so everyone gets a say.\n2. Get you a better price. Golf travel companies compete for your group, so you're not stuck with the first quote.\n3. Coordinate all of it. Tee times, where you're staying, rides, flights and who owes who, on one page.\n4. Help while you're away. Need a dinner spot, a rainy day plan or one more round? Reply to any of our emails and we'll find you some ideas.",
   picked ? "Your trip is already picked, so have a look at the plan. Once you book your flights, add them so everyone knows when you land." : "All we need from you is which dates work and which trips you like best. It takes about a minute.",
-  "It's free for you. If your group books with a company we found, they may pay us a referral fee.",
+  "If your group books with a company we found, they may pay us a referral fee.",
   "We'll only email when there's something worth knowing. If this wasn't you, turn these off on your trip page, or just reply and tell us.", "Corey\nTour It",
 ].join("\n\n");
 
