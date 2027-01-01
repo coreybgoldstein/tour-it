@@ -11,7 +11,7 @@ const STEPS = [
   ["Tell us about your group", "Who's coming, when you'd like to go and the golf you love to play."],
   ["Review your trips", "Courses, lodging and pricing, selected for your group and priced from each golfer's home city."],
   ["Decide together", "Share one private link. Everyone ranks their favorites, and you make the final call."],
-  ["Book your trip", "Golf travel specialists compete for your trip. Choose the offer you like best."],
+  ["Book your trip", "Choose the offer you like, and we'll coordinate the details."],
 ];
 const MORE = [
   { icon: MapPinned, href: "/tour", when: "Before", title: "Course guides", text: "Scorecards, photos and what to expect from each round." },

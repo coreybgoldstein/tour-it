@@ -56,7 +56,7 @@ export function organizationSchema() {
     name: SITE_NAME,
     url: CANONICAL_HOST,
     logo: `${CANONICAL_HOST}/icon.png`,
-    description: "Golf trips, arranged for your group. Tell us who's coming, choose from trips selected for you, and compare offers from golf travel specialists.",
+    description: "Golf trips, arranged for your group. Tell us who's coming, choose from trips selected for you, and keep every detail in one place.",
   };
 }
 

@@ -198,7 +198,7 @@ export default function GroupVote({ slug }: { slug: string }) {
         <div className={css.ballotTop}><Pic path={top?.path ?? HERO.kapalua.path} alt="" sizes="(max-width: 600px) 100vw, 560px" priority low={!!top} /><span>{top?.name ?? `${HERO.kapalua.name}, ${HERO.kapalua.where}`}{topAt && top?.path.startsWith("/") && <PhotoCredit slug={topAt} />}</span></div>
         <h1>{trip.me ? trip.name : `${captain} invited you to ${trip.name}`}</h1>
         <p className={css.hint}>{count ? "Select your name, share your dates and rank your favorites." : "Select your name and share your details."}{trip.voteDeadline ? ` Please reply by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
-        {!trip.me && <p className={css.whoWeAre}><b>About Tour It.</b> We arrange golf trips for groups. Once yours chooses a trip, golf travel specialists compete to offer the best price, and we coordinate the details before you go and while you&apos;re there.</p>}
+        {!trip.me && <p className={css.whoWeAre}><b>About Tour It.</b> We arrange golf trips for groups. Once yours chooses a trip, we find you the best price we can and coordinate the details, before you go and while you&apos;re there.</p>}
 
         {trip.updates.length > 0 && <div className={css.latest}><h2>Latest from {captain}</h2><UpdateList list={trip.updates.slice(0, 3)} from={captain} /></div>}
         {trip.me && trip.me.votes.length > 0 && <div id="standings" className={css.stand}>

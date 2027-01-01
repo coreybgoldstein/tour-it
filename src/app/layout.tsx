@@ -33,7 +33,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(CANONICAL_HOST),
   title: { default: "Tour It | Plan a golf trip with your group", template: "%s | Tour It" },
-  description: "Golf trips, arranged for your group. Tell us who's coming, choose from trips selected for you, and compare offers from golf travel specialists.",
+  description: "Golf trips, arranged for your group. Tell us who's coming, choose from trips selected for you, and keep every detail in one place.",
   alternates: { canonical: CANONICAL_HOST },
   icons: {
     icon: "/icon.png",
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Tour It | Plan a golf trip with your group",
-    description: "Golf trips, arranged for your group. Tell us who's coming, choose from trips selected for you, and compare offers from golf travel specialists.",
+    description: "Golf trips, arranged for your group. Tell us who's coming, choose from trips selected for you, and keep every detail in one place.",
     url: CANONICAL_HOST,
     siteName: "Tour It",
     type: "website",
@@ -61,7 +61,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Tour It | Plan a golf trip with your group",
-    description: "Golf trips, arranged for your group. Tell us who's coming, choose from trips selected for you, and compare offers from golf travel specialists.",
+    description: "Golf trips, arranged for your group. Tell us who's coming, choose from trips selected for you, and keep every detail in one place.",
     images: [DEFAULT_OG_IMAGE],
   },
 };

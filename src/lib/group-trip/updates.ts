@@ -94,7 +94,7 @@ export const welcomeCaptain = (to: string, slug: string, link: string) => send({
   to, subject: "Your golf trip is saved", look: { title: "Your trip is underway", over: "Welcome to Tour It", why: "You started a golf trip on Tour It." },
   text: [
     `Thank you for planning with Tour It. Your trip is saved. ${link.includes("#key=") ? "This private link opens it on any device, so please keep it to yourself." : "Sign in to Tour It to open it on any device."}`, link, "What happens next:",
-    "1. Share the group link below.\n2. Your group confirms their dates and ranks the trips.\n3. You choose the trip, and golf travel specialists compete to offer the best price.\n4. We bring tee times, lodging, flights and daily plans together in one itinerary.",
+    "1. Share the group link below.\n2. Your group confirms their dates and ranks the trips.\n3. You choose the trip, and we find the best price we can.\n4. We bring tee times, lodging, flights and daily plans together in one itinerary.",
     `Your group link, ready to share:\n${SITE()}/t/${slug}`, "If you need anything at all, reply to this email. It comes directly to me.", "Corey\nTour It",
   ].join("\n\n"),
 });
@@ -103,7 +103,7 @@ export const welcomeCaptain = (to: string, slug: string, link: string) => send({
 const welcomeGolfer = (link: string, picked: boolean) => [
   "Your group is planning a golf trip with Tour It, and we'll keep you informed from here. We arrange golf trips for groups, from the first idea to the final putt.", link,
   "What we take care of:",
-  "1. The right trip. Courses, lodging and travel selected around your group.\n2. The best price we can find. Golf travel specialists compete for your booking, and your captain compares their offers.\n3. The details. Tee times, lodging, rides and flights in one shared itinerary.\n4. Support while you're away. If you'd like a dinner recommendation, a rainy day plan or another round, reply to any of our emails.",
+  "1. The right trip. Courses, lodging and travel selected around your group.\n2. The price. We look for the best one we can find, and your captain chooses the offer.\n3. The details. Tee times, lodging, rides and flights in one shared itinerary.\n4. Support while you're away. If you'd like a dinner recommendation, a rainy day plan or another round, reply to any of our emails.",
   picked ? "Your trip has been chosen, and the plan is ready to view. Once your flights are booked, please add them so we can help coordinate arrivals." : "To begin, please share the dates that work for you and rank your favorite trips.",
   "We only write when there's something you need to know. If you received this by mistake, you can turn off updates on your trip page or reply and let us know.",
   "Tour It may receive a referral fee from the company your group books with.", "Corey\nTour It",
