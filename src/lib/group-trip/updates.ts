@@ -91,22 +91,22 @@ export async function tellCaptain(t: { id: string; slug: string; contactEmail: s
 
 /** The first email a captain gets. `link` opens the trip. No typed-in words, so nobody can use it to send their own message. */
 export const welcomeCaptain = (to: string, slug: string, link: string) => send({
-  to, subject: "Your golf trip is saved", look: { title: "You're the captain", over: "Welcome to Tour It", why: "You started a golf trip on Tour It." },
+  to, subject: "Your golf trip is saved", look: { title: "Your trip is underway", over: "Welcome to Tour It", why: "You started a golf trip on Tour It." },
   text: [
-    `Tour It gets golf trips out of the group chat and onto the first tee, and yours is saved. ${link.includes("#key=") ? "This link opens it on any phone or computer, so keep it to yourself." : "Open it from any phone or computer. Just sign in to Tour It."}`, link, "Here's how it goes:",
-    "1. Send the group link to your group chat. Nobody needs an account.\n2. Everyone says which dates work and ranks the trips.\n3. You lock in the winner, and we ask golf travel companies to compete on price.\n4. Flights, tee times and the day by day all land on one page.",
-    `This is your group link, the one for the group chat:\n${SITE()}/t/${slug}`, "Stuck on anything? Reply to this email. It comes straight to me.", "Corey\nTour It",
+    `Thank you for planning with Tour It. Your trip is saved. ${link.includes("#key=") ? "This private link opens it on any device, so please keep it to yourself." : "Sign in to Tour It to open it on any device."}`, link, "What happens next:",
+    "1. Share the group link below.\n2. Your group confirms their dates and ranks the trips.\n3. You choose the trip, and golf travel specialists compete to offer the best price.\n4. We bring tee times, lodging, flights and daily plans together in one itinerary.",
+    `Your group link, ready to share:\n${SITE()}/t/${slug}`, "If you need anything at all, reply to this email. It comes directly to me.", "Corey\nTour It",
   ].join("\n\n"),
 });
 
 /** The first email a golfer gets. Most have never heard of us, so it says who we are before it asks for anything. */
 const welcomeGolfer = (link: string, picked: boolean) => [
-  "Your group is planning a golf trip on Tour It, and now you're in the loop. We get golf trips out of the group chat and onto the first tee.", link,
-  "We look after the whole trip, before you go and while you're there:",
-  "1. Find the trip. Courses that fit your group, a ballpark price, and a vote so everyone gets a say.\n2. Get you a better price. Golf travel companies compete for your group, so you're not stuck with the first quote.\n3. Coordinate all of it. Tee times, where you're staying, rides, flights and who owes who, on one page.\n4. Help while you're away. Need a dinner spot, a rainy day plan or one more round? Reply to any of our emails and we'll find you some ideas.",
-  picked ? "Your trip is already picked, so have a look at the plan. Once you book your flights, add them so everyone knows when you land." : "All we need from you is which dates work and which trips you like best. It takes about a minute.",
-  "If your group books with a company we found, they may pay us a referral fee.",
-  "We'll only email when there's something worth knowing. If this wasn't you, turn these off on your trip page, or just reply and tell us.", "Corey\nTour It",
+  "Your group is planning a golf trip with Tour It, and we'll keep you informed from here. We arrange golf trips for groups, from the first idea to the final putt.", link,
+  "What we take care of:",
+  "1. The right trip. Courses, lodging and travel selected around your group.\n2. The best price we can find. Golf travel specialists compete for your booking, and your captain compares their offers.\n3. The details. Tee times, lodging, rides and flights in one shared itinerary.\n4. Support while you're away. If you'd like a dinner recommendation, a rainy day plan or another round, reply to any of our emails.",
+  picked ? "Your trip has been chosen, and the plan is ready to view. Once your flights are booked, please add them so we can help coordinate arrivals." : "To begin, please share the dates that work for you and rank your favorite trips.",
+  "We only write when there's something you need to know. If you received this by mistake, you can turn off updates on your trip page or reply and let us know.",
+  "Tour It may receive a referral fee from the company your group books with.", "Corey\nTour It",
 ].join("\n\n");
 
 /** What the captain typed, to everyone but the captain. */
@@ -135,7 +135,7 @@ export async function setReach(t: TripBits & Pick<TripRow, "status">, g: GolferR
   const link = `${SITE()}/t/${t.slug}`;
   try {
     if (phone) await sendText(phone, `Tour It: You're signed up for updates on your golf trip. A few texts per trip. Msg and data rates may apply. Reply STOP to end, HELP for help. ${link}`);
-    else await send({ to: email!, subject: "You're on the golf trip", look: { title: "You're on the trip", over: "Welcome to Tour It", why: "You signed up for updates on a golf trip." }, text: welcomeGolfer(link, t.status === "LOCKED") });
+    else await send({ to: email!, subject: "Your golf trip with Tour It", look: { title: "We'll take it from here", over: "Welcome to Tour It", why: "You signed up for updates on a golf trip." }, text: welcomeGolfer(link, t.status === "LOCKED") });
   } catch (e) {
     ok(await forget(g.id));
     if (e instanceof OptedOut) throw new ApiError(409, "That number opted out of our texts before. Text START to the number that texted you, then try again. Or use your email.");

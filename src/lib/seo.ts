@@ -56,7 +56,7 @@ export function organizationSchema() {
     name: SITE_NAME,
     url: CANONICAL_HOST,
     logo: `${CANONICAL_HOST}/icon.png`,
-    description: "Plan a golf trip your whole group wants to go on. Get four trips with real courses and prices, let everyone vote, and keep it all on one page.",
+    description: "Golf trips, arranged for your group. Tell us who's coming, choose from trips selected for you, and compare offers from golf travel specialists.",
   };
 }
 

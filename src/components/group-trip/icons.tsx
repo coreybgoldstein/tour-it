@@ -1,7 +1,7 @@
 import {
   Backpack, BadgeDollarSign, Ban, Baseball, Basketball, Bed, BedSingle, Beef, Beer, Binoculars, BoxingGlove, Bus, Cake, Landmark, Globe, Briefcase, Building2, CalendarClock, CalendarDays, Car, CarFront, ChefHat,
   Dices, Drama, Fish, Flag, Flame, Flower2, FootballHelmet, Footprints, Gem, GolfBall, Guitar, Heart, Hotel, House, IceHockey,
-  LandPlot, Leaf, Luggage, Martini, Moon, Mountain, PartyPopper, Plane, PlaneLanding, Repeat2, Route, Sailboat, Shuffle, Smartphone,   Sprout, Sun, Sunrise, Sunset, Target, Tent, ThumbsDown, ThumbsUp, Ticket, TreePalm, Trees, TrendingUp, Trophy, User, Users, UtensilsCrossed, Van, Waves, Wheat,
+  LandPlot, Leaf, Luggage, Martini, Moon, Mountain, PartyPopper, Plane, PlaneLanding, Repeat2, Route, Sailboat, Shuffle, Smartphone,   Sprout, Sun, Sunrise, Sunset, Target, Tent, ThumbsDown, ThumbsUp, Ticket, TreePalm, Trees, Trophy, User, Users, UtensilsCrossed, Van, Waves, Wheat,
   createLucideIcon, type LucideIcon,
 } from "lucide-react";
 import { DESTINATIONS } from "@/lib/group-trip/destinationTags";
@@ -56,7 +56,6 @@ export const FunIcon = ({ kind }: { kind: string }) => { const I = FUN[kind] ?? 
 const ANSWER: Record<string, LucideIcon> = {
   "Buddies trip": Users, "Annual trip": CalendarDays, "Bachelor party": PartyPopper, "Bachelorette party": Martini, Birthday: Cake, Couples: Heart, Family: House, "Work group": Briefcase,
   "Play the day we land": PlaneLanding, "Land and settle in": Luggage, "People arrive on different days": CalendarClock, Flexible: Shuffle,
-  "Hard ceiling": Ban, "Stretch for something special": TrendingUp, "Money is not the issue": Gem,
   "Bucket list courses": Trophy, "Hidden gems": Gem, "Big views": Binoculars, "Best value": BadgeDollarSign, "Short drives": Route, "Fun off the course": Martini,
   "Bring it on": Flame, "If it helps": Repeat2, "No thanks": Ban,
   Links: Flag, Ocean: Waves, Desert: Sun, Mountain, Parkland: Trees, "Open to anything": Shuffle,

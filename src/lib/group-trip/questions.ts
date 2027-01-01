@@ -52,51 +52,50 @@ const PLACE_NAMES = [ANYWHERE, ...PLACES.flatMap((p) => p.options.map((o) => o.n
 const abroad = (slug: string, where: string): Photo => ({ path: tripPhoto(slug, [])!.path, name: tripPhoto(slug, [])!.name, where });
 
 export const STEPS: Step[] = [
-  { title: "Where", headline: "Where to?", photo: abroad("st-andrews", "Scotland"), screens: [[
-    { kind: "places", key: "where", label: "Pick a place, or a few", hint: "Skip it and we'll stay close to home." },
-    { kind: "range", key: "fly", label: "Longest trip there", min: 1, max: 25, step: 1, ticks: [2, 6, 12, 18], unit: "hours", hint: "Door to door, one way, for whoever lives farthest away." },
-    { kind: "text", key: "mustPlay", label: "A course you have to play", hint: "We build around it.", placeholder: "Example: Lahinch" },
-    { kind: "text", key: "played", label: "Courses you've already done", hint: "Separate with commas and we'll leave them out.", placeholder: "Example: Harbour Town, Caledonia", more: true },
+  { title: "Where", headline: "Where would you like to play?", photo: abroad("st-andrews", "Scotland"), screens: [[
+    { kind: "places", key: "where", label: "Choose one or more destinations" },
+    { kind: "range", key: "fly", label: "Longest travel time", min: 1, max: 25, step: 1, ticks: [2, 6, 12, 18], unit: "hours", hint: "One way, for the golfer coming farthest." },
+    { kind: "text", key: "mustPlay", label: "A course you'd love to play", hint: "We'll plan the trip around it.", placeholder: "Example: Lahinch" },
+    { kind: "text", key: "played", label: "Courses you've already played", hint: "We'll leave these out. Separate them with commas.", placeholder: "Example: Harbour Town, Caledonia", more: true },
   ]] },
-  { title: "Crew", headline: "Who's in?", photo: HERO.paynes, screens: [[
+  { title: "Crew", headline: "Who's joining you?", photo: HERO.paynes, screens: [[
     { kind: "crew" },
     { kind: "chips", key: "type", label: "What's the occasion?", options: ["Buddies trip", "Annual trip", "Bachelor party", "Bachelorette party", "Birthday", "Couples", "Family", "Work group"], multi: true },
-    { kind: "chips", key: "level", label: "How good is the group?", options: ["Single digits", "Mid handicaps", "High handicaps", "New to golf"], multi: true, hint: "Tap everyone who's coming. We'll point out the big courses that play tough and offer an easier one." },
-    { kind: "chips", key: "non", label: "Anyone coming who doesn't golf?", options: ["One or two", "Half the group"], more: true },
+    { kind: "chips", key: "level", label: "What level does your group play at?", options: ["Single digits", "Mid handicaps", "High handicaps", "New to golf"], multi: true, hint: "Choose all that apply." },
+    { kind: "chips", key: "non", label: "Is anyone joining who doesn't golf?", options: ["One or two", "Half the group"], more: true },
   ]] },
-  { title: "Dates", headline: "When are we going?", photo: HERO.rams, screens: [[
+  { title: "Dates", headline: "When would you like to go?", photo: HERO.rams, screens: [[
     { kind: "windows" },
     { kind: "chips", key: "arr", label: "Arrival day", options: ["Play the day we land", "Land and settle in", "People arrive on different days", "Flexible"], multi: true, solo: ["Flexible"] },
     { kind: "availability", more: true },
-    { kind: "chips", key: "must", label: "Anyone the trip can't happen without?", options: "crew", multi: true, hint: "We steer clear of dates they can't make.", more: true },
+    { kind: "chips", key: "must", label: "Who do the dates depend on?", options: "crew", multi: true, hint: "We'll avoid dates they can't make.", more: true },
   ]] },
-  { title: "Golf", headline: "What are we playing?", photo: HERO.streamsong, screens: [[
-    { kind: "count", key: "rounds", label: "How many rounds?", min: 1, max: 8, hint: "We'll go with 3 if you skip this." },
-    { kind: "chips", key: "double", label: "Up for 36 in a day?", options: ["Bring it on", "If it helps", "No thanks"], when: { key: "rounds", min: 3 } },
-    { kind: "chips", key: "prio", label: "What matters most?", options: ["Bucket list courses", "Hidden gems", "Big views", "Best value", "Short drives", "Fun off the course"], multi: true, hint: "Pick your top two or three." },
-    { kind: "chips", key: "style", label: "What kind of golf?", options: ["Links", "Ocean", "Desert", "Mountain", "Parkland", "Open to anything"], multi: true, solo: ["Open to anything"] },
+  { title: "Golf", headline: "Your golf", photo: HERO.streamsong, screens: [[
+    { kind: "count", key: "rounds", label: "How many rounds?", min: 1, max: 8, hint: "We'll plan on three if you're not sure." },
+    { kind: "chips", key: "double", label: "Open to 36 holes in a day?", options: ["Bring it on", "If it helps", "No thanks"], when: { key: "rounds", min: 3 } },
+    { kind: "chips", key: "prio", label: "What matters most?", options: ["Bucket list courses", "Hidden gems", "Big views", "Best value", "Short drives", "Fun off the course"], multi: true, hint: "Choose two or three." },
+    { kind: "chips", key: "style", label: "What style of golf?", options: ["Links", "Ocean", "Desert", "Mountain", "Parkland", "Open to anything"], multi: true, solo: ["Open to anything"] },
     { kind: "chips", key: "walk", label: "Walk or ride?", options: ["Walk", "Ride", "Mix", "Caddies please"], multi: true },
     { kind: "chips", key: "tee", label: "Tee times", options: ["First off", "Mid morning", "Afternoon", "Flexible"], multi: true, solo: ["Flexible"] },
     { kind: "range", key: "between", label: "Longest drive between courses", min: 10, max: 125, step: 5, ticks: [10, 45, 90], unit: "minutes", more: true },
-    { kind: "chips", key: "guest", label: "Courses that make you stay at the resort?", options: ["Fine if it's worth it", "Skip them"], hint: "Pinehurst No. 2 and Shadow Creek work this way.", more: true },
+    { kind: "chips", key: "guest", label: "Courses that require a resort stay", options: ["Fine if it's worth it", "Skip them"], hint: "Pinehurst No. 2 and Shadow Creek, for example.", more: true },
   ]] },
-  { title: "Extras", headline: "Everything but the golf.", photo: HERO.kiawah, screens: [
+  { title: "Extras", headline: "Beyond the golf", photo: HERO.kiawah, screens: [
     [
-      { kind: "range", key: "target", label: "All in, per person", min: 500, max: 10000, step: 50, stops: BUDGET, ticks: [500, 1500, 3000, 5000, 10000], unit: "usd", hint: "In US dollars. Golf, lodging, food and getting there. Everyone sets their own private max later, and you never see whose is whose." },
-      { kind: "chips", key: "ceil", label: "How hard is that number?", options: ["Hard ceiling", "Stretch for something special", "Money is not the issue"], when: { key: "target", min: 1 } },
-      { kind: "chips", key: "stay", label: "Where do you want to sleep?", options: ["Split a house", "Hotel", "Resort on the course", "Cheapest that works"], multi: true },
-      { kind: "chips", key: "share", label: "Room setup", options: ["Own room", "Two to a room", "Whatever"] },
+      { kind: "range", key: "target", label: "Budget per person", min: 500, max: 10000, step: 50, stops: BUDGET, ticks: [500, 1500, 3000, 5000, 10000], unit: "usd", hint: "In US dollars, including golf, lodging, meals and travel. If a trip runs slightly over, we'll show you by how much." },
+      { kind: "chips", key: "stay", label: "Where would you like to stay?", options: ["Split a house", "Hotel", "Resort on the course", "Cheapest that works"], multi: true },
+      { kind: "chips", key: "share", label: "Rooms", options: ["Own room", "Two to a room", "Whatever"] },
       { kind: "chips", key: "car", label: "Getting around", options: ["Resort shuttles", "Rental cars", "One big van", "Rideshare", "Flexible"], multi: true, solo: ["Flexible"], only: { "Resort shuttles": { key: "stay", any: ["Resort on the course"] } } },
     ],
     [
-      { kind: "chips", key: "fun", label: "What else do you want to do?", multi: true, hint: "We look for places that have it, put it on your day by day, and ask golf companies to work it into their quotes.",
+      { kind: "chips", key: "fun", label: "What else would you enjoy?", multi: true, hint: "We'll plan for these and ask golf companies to include them.",
         options: ["Great restaurants", "Group dinner", "Nights out", "Breweries and distilleries", "Casino", "Beach", "Spa", "Boat day", "Fishing charter", "Short course", "Hikes and outdoors", "Quiet nights", "Private chef"], only: { "Private chef": { key: "stay", any: ["Split a house"] } } },
-      { kind: "text", key: "food", label: "Any food allergies or diets?", hint: "We pass this to the golf company if you ask for quotes, and remind you when it's time to book dinners. The group doesn't see it. Skip the names.", placeholder: "Example: one dairy allergy, one vegetarian", max: 200 },
-      { kind: "chips", key: "event", label: "Catch a game or a show?", options: ["NFL", "College football", "NBA", "College hoops", "MLB", "NHL", "Concert", "Comedy or a show", "PGA Tour event", "Horse racing", "UFC or boxing", "Racing"], multi: true, hint: "We'll favor places that have it during your dates.", more: true },
-      { kind: "text", key: "eventWho", label: "Any team or artist in mind?", placeholder: "Example: Eagles game, Zach Bryan", when: { key: "event", any: ["NFL", "College football", "NBA", "College hoops", "MLB", "NHL", "Concert", "Comedy or a show"] }, more: true },
-      { kind: "chips", key: "no", label: "Deal breakers", options: ["No red-eyes", "No connecting flights", "No sharing beds", "No walking-only courses", "No splitting the group"], multi: true, more: true },
-      { kind: "text", key: "notes", label: "Anything else we should know?", hint: "Bad knees, someone who needs a cart, a 60th birthday. Only you see this, and we use it to pick your trips.", placeholder: "Write it like you'd text it", max: 900 },
-      { kind: "deadline", label: "Vote by", hint: "The group sees this date. You decide when to close the vote.", more: true },
+      { kind: "text", key: "food", label: "Any food allergies or diets?", hint: "Shared with the golf company when you request quotes, and noted on your dinners. Your group won't see it. Please leave out names.", placeholder: "Example: one dairy allergy, one vegetarian", max: 200 },
+      { kind: "chips", key: "event", label: "Would you like to see a game or a show?", options: ["NFL", "College football", "NBA", "College hoops", "MLB", "NHL", "Concert", "Comedy or a show", "PGA Tour event", "Horse racing", "UFC or boxing", "Racing"], multi: true, hint: "We'll favor places with one during your dates.", more: true },
+      { kind: "text", key: "eventWho", label: "Do you have a team or artist in mind?", placeholder: "Example: Eagles game, Zach Bryan", when: { key: "event", any: ["NFL", "College football", "NBA", "College hoops", "MLB", "NHL", "Concert", "Comedy or a show"] }, more: true },
+      { kind: "chips", key: "no", label: "Anything to avoid?", options: ["No red-eyes", "No connecting flights", "No sharing beds", "No walking-only courses", "No splitting the group"], multi: true, more: true },
+      { kind: "text", key: "notes", label: "Anything else we should know?", hint: "A bad knee, someone who needs a cart, a 60th birthday. Your group won't see it.", placeholder: "Tell us in your own words", max: 900 },
+      { kind: "deadline", label: "When should everyone vote by?", hint: "We'll include this date when you share the trips. Leave it blank and we'll give them five days." },
     ],
   ] },
 ];

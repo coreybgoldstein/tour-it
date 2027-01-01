@@ -70,7 +70,17 @@ export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, bu
   const back = () => go(sub > 0 ? [step, sub - 1] : [step - 1, STEPS[step - 1].screens.length - 1], -1);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  /** One tap answers it, so bring up the next question. Changing an answer later stays put. */
+  const glide = (key: string) => {
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      const all = [...document.querySelectorAll<HTMLElement>("[data-q]")], to = all[all.findIndex((x) => x.dataset.q === key) + 1];
+      to?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    }, 320);
+  };
+
   const set: Set = (key, v, single) => {
+    const first = form.answers[key] == null;
     const answers = { ...form.answers };
     if (v == null || v === "" || (Array.isArray(v) && !v.length)) delete answers[key]; else answers[key] = v;
     // A follow-up that no longer applies takes its answer with it.
@@ -88,7 +98,7 @@ export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, bu
     if (single && v != null && !last && !moved.current.has(`${at}`) && !extra.length && visible.every((q) => answered(q, f))) {
       moved.current.add(`${at}`);
       timer.current = window.setTimeout(next, 550);
-    }
+    } else if (single && first && v != null) glide(key);
   };
 
   return (
@@ -114,13 +124,13 @@ export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, bu
         <div key={`${at}`} className={css.screen} data-dir={dir} onKeyDown={(e) => {
           if (e.key === "Enter" && e.target instanceof HTMLInputElement && e.target.type === "text" && !e.defaultPrevented) { e.preventDefault(); next(); }
         }}>
-          {step === 0 && status === "NEW" && <p className={css.lead}>About two minutes. Skip anything you don&apos;t know yet.</p>}
-          {visible.map((q, i) => <Field key={"key" in q ? q.key : q.kind + i} q={q} form={form} change={change} set={set} onRemoveGolfer={onRemoveGolfer} />)}
+          {step === 0 && status === "NEW" && <p className={css.lead}>This takes about two minutes. Skip anything you&apos;re not sure of.</p>}
+          {visible.map((q, i) => <div key={"key" in q ? q.key : q.kind + i} data-q={"key" in q ? q.key : q.kind} className={css.slot}><Field q={q} form={form} change={change} set={set} onRemoveGolfer={onRemoveGolfer} /></div>)}
           {extra.length > 0 && <div className={css.more}>
             <button type="button" aria-expanded={open} onClick={() => setOpened((o) => ({ ...o, [`${at}`]: !open }))}><ChevronDown size={22} strokeWidth={2.4} aria-hidden="true" />{open ? "Fewer options" : "More options"}<small>{open ? "" : extra.map((q) => MORE[("key" in q ? q.key : q.kind)] ?? "").filter(Boolean).join(", ")}</small></button>
-            {open && extra.map((q, i) => <Field key={"key" in q ? q.key : q.kind + i} q={q} form={form} change={change} set={set} onRemoveGolfer={onRemoveGolfer} />)}
+            {open && extra.map((q, i) => <div key={"key" in q ? q.key : q.kind + i} data-q={"key" in q ? q.key : q.kind} className={css.slot}><Field q={q} form={form} change={change} set={set} onRemoveGolfer={onRemoveGolfer} /></div>)}
           </div>}
-          {!last && <button type="button" className={`${css.link} ${css.skipHere}`} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "Skip to my trips"}</button>}
+          {!last && <button type="button" className={`${css.link} ${css.skipHere}`} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "See my trips"}</button>}
         </div>
       </section>
       <div className={css.dock}>
@@ -130,8 +140,8 @@ export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, bu
             <p aria-live="polite">{fit ? (fit.places ? <><b key={fit.places}>{fit.places}</b> golf {fit.places === 1 ? "area fits" : "areas fit"}<span className={css.wideOnly}> so far, with {fit.courses.toLocaleString("en-US")} courses</span></> : <>Nothing fits. Try adding a place.</>) : " "}</p>
             <div className={css.meter} role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={total} aria-valuenow={index + 1}><i style={{ width: `${((index + 1) / total) * 100}%` }} /></div>
           </div>
-          {!last && <button type="button" className={`${css.link} ${css.skipAll}`} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "Skip to my trips"}</button>}
-          <button type="button" className={css.hero} data-ready={started || last} disabled={busy} onClick={next}>{last ? (busy ? "Finding trips" : "Find our trips") : started ? "Next" : "Skip"}<ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" /></button>
+          {!last && <button type="button" className={`${css.link} ${css.skipAll}`} disabled={busy} onClick={onSeeTrips}>{busy ? "Finding trips" : "See my trips"}</button>}
+          <button type="button" className={css.hero} data-ready={started || last} disabled={busy} onClick={next}>{last ? (busy ? "Finding trips" : "See our trips") : started ? "Next" : "Skip"}<ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" /></button>
         </div>
       </div>
     </div>
@@ -142,8 +152,8 @@ function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Fo
   if (q.kind === "crew") return <Crew form={form} change={change} onRemoveGolfer={onRemoveGolfer} />;
   if (q.kind === "windows") return (
     <div className={css.q}>
-      <h2 className={css.lb}>Tap the days on the calendar</h2>
-      <p className={css.hint}>Not sure what works for everyone? Add a few. Your group will say which ones they can do, and can suggest their own.</p>
+      <h2 className={css.lb}>Choose your dates</h2>
+      <p className={css.hint}>Add a few options if you&apos;re unsure. Your group will tell you which ones work.</p>
       <RangeCalendar windows={form.windows} onChange={(windows) => change({ ...form, windows })} />
     </div>
   );
@@ -165,7 +175,7 @@ function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Fo
         <div className={css.chips}>
           {opts.map((o) => (
             <button key={o} type="button" aria-pressed={on.includes(o)}
-              onClick={() => (q.multi ? set(q.key, on.includes(o) ? on.filter((x) => x !== o) : q.solo?.includes(o) ? [o] : [...on.filter((x) => !q.solo?.includes(x)), o]) : set(q.key, on.includes(o) ? undefined : [o], true))}><AnswerIcon name={o} />{o}</button>
+              onClick={() => (q.multi ? set(q.key, on.includes(o) ? on.filter((x) => x !== o) : q.solo?.includes(o) ? [o] : [...on.filter((x) => !q.solo?.includes(x)), o]) : set(q.key, on.includes(o) ? undefined : [o], true))}><AnswerIcon name={o} />{SAY[o] ?? o}</button>
           ))}
         </div>
       </div>
@@ -176,7 +186,7 @@ function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Fo
     return (
       <div className={css.q} role="group" aria-label={q.label}>
         <h2 className={css.lb}>{q.label}</h2>{q.hint && <p className={css.hint}>{q.hint}</p>}
-        <div className={css.counts}>{Array.from({ length: q.max - q.min + 1 }, (_, i) => q.min + i).map((n) => <button key={n} type="button" aria-pressed={v === n} onClick={() => set(q.key, v === n ? undefined : n)}>{n}</button>)}</div>
+        <div className={css.counts}>{Array.from({ length: q.max - q.min + 1 }, (_, i) => q.min + i).map((n) => <button key={n} type="button" aria-pressed={v === n} onClick={() => set(q.key, v === n ? undefined : n, true)}>{n}</button>)}</div>
       </div>
     );
   }
@@ -192,8 +202,15 @@ function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Fo
   );
 }
 
+/** How an answer reads on screen. The saved answer keeps its old name, so older trips still match. */
+const SAY: Record<string, string> = {
+  "Bring it on": "Yes", "If it helps": "If needed", "No thanks": "No", Whatever: "No preference", "Cheapest that works": "Best value", "Split a house": "Private house",
+  "First off": "Early morning", "Play the day we land": "Play on arrival", "Land and settle in": "Settle in first", "People arrive on different days": "Staggered arrivals",
+  "Caddies please": "With caddies", "Fine if it's worth it": "Happy to stay", "Skip them": "Leave them out", "One big van": "Group van",
+};
+
 /** What's behind "More options", in a word or two. */
-const MORE: Record<string, string> = { played: "courses you've done", non: "non-golfers", availability: "who can't make it", must: "must-have people", between: "drive times", guest: "resort courses", event: "games and shows", no: "deal breakers", deadline: "a vote deadline" };
+const MORE: Record<string, string> = { played: "courses you've played", non: "non-golfers", availability: "who can't make it", must: "key people", between: "drive times", guest: "resort courses", event: "games and shows", no: "things to avoid" };
 
 /** Counts what's left as they tap, so every answer does something you can see. */
 function useFit(form: Form) {
@@ -216,8 +233,8 @@ function Places({ q, on, set }: { q: Extract<Question, { kind: "places" }>; on: 
   const put = (v: string[]) => set(v.length ? v : undefined), any = on.includes(ANYWHERE), picked = on.filter((x) => x !== ANYWHERE);
   return (
     <div className={css.q} role="group" aria-label={q.label}>
-      <h2 className={css.lb}>{q.label}</h2><p className={css.hint}>{q.hint}</p>
-      <button type="button" className={css.anywhere} aria-pressed={any} onClick={() => put(any ? [] : [ANYWHERE])}><Globe size={26} strokeWidth={2} aria-hidden="true" /><span><b>Anywhere in the world</b><small>Show us the best four, wherever they are</small></span></button>
+      <h2 className={css.lb}>{q.label}</h2>{q.hint && <p className={css.hint}>{q.hint}</p>}
+      <button type="button" className={css.anywhere} aria-pressed={any} onClick={() => put(any ? [] : [ANYWHERE])}><Globe size={26} strokeWidth={2} aria-hidden="true" /><span><b>Anywhere in the world</b><small>Our best matches, wherever they are</small></span></button>
       {groups.map((g) => {
         const names = g.options.map((o) => o.name), all = names.every((n) => picked.includes(n));
         return (
@@ -295,7 +312,7 @@ function Crew({ form, change, onRemoveGolfer }: { form: Form; change: (f: Form) 
       </div>
       <div className={css.q}>
         <h2 className={css.lb}>Who&apos;s coming?</h2>
-        <p className={css.hint}>Put yourself first. Cities anywhere in the world work, and your group can fill in their own later.</p>
+        <p className={css.hint}>Start with yourself. Your group can add their own details later.</p>
         <div className={css.crew}>
           <div className={`${css.golfer} ${css.golferHead}`} aria-hidden="true"><span>Name</span><span>Coming from</span><span /></div>
           {form.golfers.map((g, i) => {
@@ -329,8 +346,8 @@ function Availability({ form, change }: { form: Form; change: (f: Form) => void 
   };
   return (
     <div className={css.q}>
-      <h2 className={css.lb}>Know anyone who&apos;s already out?</h2>
-      <p className={css.hint}>Tap the dates they can&apos;t make. They can also do this from the group link.</p>
+      <h2 className={css.lb}>Is anyone unavailable?</h2>
+      <p className={css.hint}>Select the dates they can&apos;t make. They can also do this themselves.</p>
       <div className={css.avail}>
         {named(form).map((g) => (
           <div key={g.id}><b>{g.name}</b>

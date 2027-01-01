@@ -50,7 +50,7 @@ export default function PlannerCTA({
             Plan a golf trip
           </div>
           <div style={{ fontSize: 11, opacity: 0.85, lineHeight: 1.3, marginTop: 1 }}>
-            Four trips with prices. Your group votes.
+            Selected and priced for your group.
           </div>
         </div>
         <ChevronRight />
@@ -84,7 +84,7 @@ export default function PlannerCTA({
           Plan a golf trip
         </div>
         <div style={{ fontSize: 12, opacity: 0.88, lineHeight: 1.4 }}>
-          Tell us who&apos;s coming. Get four trips with prices, then let the group vote.
+          Tell us who&apos;s coming and we&apos;ll select trips for your group to choose from.
         </div>
       </div>
       <ChevronRight />

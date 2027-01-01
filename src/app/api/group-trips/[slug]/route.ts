@@ -98,7 +98,9 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
   switch (b.action) {
     case "send":
       await sendOptions(t, b);
-      await autoTell(t, { key: `ballot:${t.id}:${todayIn()}`, subject: "Your golf trips are ready to vote on", text: "The trips are in. Rank your favorites, it takes a minute.", who: notCaptain });
+      // Everyone gets a date to answer by, even when the captain skipped it.
+      if (!t.voteDeadline || voteClosed(t.voteDeadline)) { t.voteDeadline = shiftDay(todayIn(), 5); ok(await db().from("GroupTrip").update({ voteDeadline: t.voteDeadline, updatedAt: now() }).eq("id", t.id)); }
+      await autoTell(t, { key: `ballot:${t.id}:${todayIn()}`, subject: "Your trip options are ready", text: `Your trip options are ready. Please rank your favorites by ${day(t.voteDeadline!, { weekday: "long", month: "long", day: "numeric" })}.`, who: notCaptain });
       break;
     case "reopen": // Scrap the ballot and go back to choosing trips.
       ok(await db().from("GroupTrip").update({ status: "SETUP", pickedOptionId: null, lockedAt: null, updatedAt: now() }).eq("id", t.id));
@@ -117,7 +119,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
         o.startDate = w.start; o.endDate = w.end;
       }
       ok(await db().from("GroupTrip").update({ status: "LOCKED", pickedOptionId: id, lockedAt: now(), updatedAt: now() }).eq("id", t.id));
-      await autoTell(t, { key: `lock:${t.id}:${id}`, subject: `It's on: ${o.destName}`, more: `The courses:\n\n${o.courses.map((c, i) => `${i + 1}. ${c.name}`).join("\n")}`, text: `It's on! ${o.destName}, ${span(o.startDate, o.endDate)}. See the plan and say what you'd change.`, who: notCaptain });
+      await autoTell(t, { key: `lock:${t.id}:${id}`, subject: `Your trip is confirmed: ${o.destName}`, more: `The courses:\n\n${o.courses.map((c, i) => `${i + 1}. ${c.name}`).join("\n")}`, text: `Your group is going to ${o.destName}, ${span(o.startDate, o.endDate)}. View the itinerary and share any suggestions.`, who: notCaptain });
       break;
     }
     case "addDates": { // The captain thinks of another week after the vote went out.
@@ -132,7 +134,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
     case "unlock":
       if (t.status !== "LOCKED") break;
       ok(await db().from("GroupTrip").update({ status: "VOTING", pickedOptionId: null, lockedAt: null, updatedAt: now() }).eq("id", t.id));
-      if (!voteClosed(t.voteDeadline)) await autoTell(t, { key: `unlock:${t.id}:${todayIn()}`, subject: "Voting is open again", text: "Plans changed, so voting is open again. Check your picks.", who: notCaptain });
+      if (!voteClosed(t.voteDeadline)) await autoTell(t, { key: `unlock:${t.id}:${todayIn()}`, subject: "Voting is open again", text: "Plans have changed, and voting has reopened. Please review your choices.", who: notCaptain });
       break;
     case "resetGolfer": // Wrong person tapped the name. Budget and phone go too, so the next person never sees it.
       ok(await db().from("GroupTripVote").delete().eq("golferId", id).eq("tripId", t.id));
@@ -166,7 +168,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       const days = typeof b.days === "number" && Number.isInteger(b.days) ? Math.min(14, Math.max(1, b.days)) : 2;
       const until = shiftDay(todayIn(), days), voted = new Set((await loadBallot(t.id)).votes.map((v) => v.golferId));
       ok(await db().from("GroupTrip").update({ voteDeadline: until, updatedAt: now() }).eq("id", t.id));
-      await autoTell(t, { key: `extend:${t.id}:${until}`, subject: "You've got more time to vote", text: `You've got until ${day(until, { weekday: "long", month: "long", day: "numeric" })} to vote. We still need yours.`, who: (g) => !g.isCaptain && !voted.has(g.id) });
+      await autoTell(t, { key: `extend:${t.id}:${until}`, subject: "More time to vote", text: `Voting now closes on ${day(until, { weekday: "long", month: "long", day: "numeric" })}. We'd still like to have yours.`, who: (g) => !g.isCaptain && !voted.has(g.id) });
       break;
     }
     case "tellGroup":

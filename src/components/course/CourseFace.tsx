@@ -78,7 +78,7 @@ export function CourseFace({ course: c, cover, about, designer, holes, slope, ho
 
           <div className={css.side}><aside className={css.trip}>
             <h2>{c.courseType === "PRIVATE" ? "Golf you can play nearby" : "Make a trip of it"}</h2>
-            <p>{!trip ? "Tell us who's coming and we'll build four trips for your group to vote on."
+            <p>{!trip ? "Tell us who's coming and we'll select trips for your group to choose from."
               : trip.play ? `It's on our ${trip.area.name} trips. We'll build one around it and your group votes.`
                 : c.courseType === "PRIVATE" ? `This is a private club, so you'd need a member. ${trip.area.name} ${trip.area.miles > 5 ? `is about ${Math.round(trip.area.miles / 5) * 5} miles away and` : "is right here and"} has plenty you can book.`
                   : `We build trips around ${trip.area.name}${trip.area.miles > 5 ? `, about ${Math.round(trip.area.miles / 5) * 5} miles away` : ""}.`}</p>

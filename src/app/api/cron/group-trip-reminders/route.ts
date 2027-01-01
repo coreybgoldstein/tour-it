@@ -54,8 +54,8 @@ export async function GET(req: NextRequest) {
 
       if (t.voteDeadline === tomorrow) {
         const others = golfers.filter((x) => !x.isCaptain && !voted.has(x.id)).map((x) => x.name);
-        const chat = others.length ? `Still need votes from ${names(others)} for ${t.name}. Voting closes ${by}. Takes a minute, no login: ${group}` : "";
-        await autoTell(t, { key: `vote:${t.id}:${t.voteDeadline}`, subject: "Voting closes tomorrow", text: "Voting closes tomorrow and we still need yours. It takes a minute.", who: (g) => !g.isCaptain && !voted.has(g.id) });
+        const chat = others.length ? `${t.name}: we're waiting on ${names(others)}. Please rank your favorites by ${by}.\n${group}` : "";
+        await autoTell(t, { key: `vote:${t.id}:${t.voteDeadline}`, subject: "Voting closes tomorrow", text: "Voting closes tomorrow, and we'd like to have yours. Please rank your favorites when you have a moment.", who: (g) => !g.isCaptain && !voted.has(g.id) });
         if (await tellCaptain(t, {
           short: `Voting on ${t.name} closes tomorrow. ${out.length ? `Still waiting on ${names(out)}.` : "Everyone's in."} See the votes:`,
           subject: `${t.name}: voting closes ${by}`,
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
             `Voting on ${t.name} closes ${by}. ${voted.size} of ${golfers.length} have voted so far.`,
             out.length ? `Still waiting on ${names(out)}.` : "Everyone's in.",
             points[0]?.pts ? `${tie ? "It's tied at the top right now." : `${points[0].name} is in front.`}` : "",
-            chat ? `Here's a message you can paste in the group chat:\n\n${chat}` : "",
+            chat ? `Here's a message you can share with your group:\n\n${chat}` : "",
             `Open your trip:\n${page}`,
             "Corey\nTour It",
           ].filter(Boolean).join("\n\n"),
@@ -75,8 +75,8 @@ export async function GET(req: NextRequest) {
           text: [
             `Voting on ${t.name} closed ${by}. ${voted.size} of ${golfers.length} voted.`,
             !points[0]?.pts ? "Nobody voted, so it's your call." : tie ? `It's a tie between ${points[0].name} and ${points[1].name}, so it's your call.` : `${points[0].name} won with ${points[0].pts} points.`,
-            `Lock it in from your trip page and everyone sees the pick, plus where to book:\n${page}`,
-            "If someone still needs to vote, you can give the group 2 more days from the same page.",
+            `Confirm it on your trip page and we'll share the plan with your group:\n${page}`,
+            "If someone still needs to vote, you can extend voting by two days from the same page.",
             "Corey\nTour It",
           ].join("\n\n"),
         })) sent++;
@@ -100,10 +100,10 @@ export async function GET(req: NextRequest) {
     const first = (ok(tees) as { title: string; day: string; times: string[] }[])[0], added = new Set((ok(legs) as { golferId: string }[]).map((x) => x.golferId));
     const tee = first?.times?.length ? ` First tee time is ${clock([...first.times].sort()[0])} ${first.day === o.startDate ? "" : `${day(first.day, { weekday: "long" })} `}at ${first.title}.` : "";
     const key = `${last ? "day" : "week"}:${t.id}:${o.startDate}`, subject = last ? `${o.destName} tomorrow` : `One week to ${o.destName}`;
-    if (last) { sent += await autoTell(t, { key, subject, text: `${o.destName} tomorrow!${tee} Everything's on your trip page.` }); continue; }
-    const week1 = `One week to go! ${o.destName} starts ${day(o.startDate, { weekday: "long" })}.${tee}`;
-    sent += await autoTell(t, { key, subject, text: `${week1} Check the day by day before you pack.`, who: (g) => added.has(g.id) });
-    sent += await autoTell(t, { key: `${key}:how`, subject, text: `${week1} Add when you get in, so nobody's left at the airport.`, who: (g) => !added.has(g.id) });
+    if (last) { sent += await autoTell(t, { key, subject, text: `Your trip to ${o.destName} begins tomorrow.${tee} Your full itinerary is on your trip page. Safe travels.` }); continue; }
+    const week1 = `Your trip to ${o.destName} begins next ${day(o.startDate, { weekday: "long" })}.${tee}`;
+    sent += await autoTell(t, { key, subject, text: `${week1} Please review the itinerary before you pack.`, who: (g) => added.has(g.id) });
+    sent += await autoTell(t, { key: `${key}:how`, subject, text: `${week1} Please add your arrival time so rides can be arranged.`, who: (g) => !added.has(g.id) });
   }
   // Home yesterday: settle up, say how it went, and Corey chases the referral fee.
   const back = ok(await db().from("GroupTripOption").select("id,tripId,destName").eq("endDate", yesterday)) as { id: string; tripId: string; destName: string }[];
@@ -114,11 +114,11 @@ export async function GET(req: NextRequest) {
       const key = `home:${t.id}:${o.id}`;
       // The key stops a second run on the same day from asking everyone twice.
       if (ok(await db().from("GroupTripUpdate").select("id").eq("key", key).limit(1))?.length) continue;
-      sent += await autoTell(t, { key, subject: "How was it?", text: `Hope ${o.destName} was a good one. Add any last scores and see who owes who on your trip page.`, who: (g) => !g.isCaptain });
+      sent += await autoTell(t, { key, subject: "How was it?", text: `We hope you enjoyed ${o.destName}. Add any final scores and settle up on your trip page.`, who: (g) => !g.isCaptain });
       const page = `${SITE()}/plan/${t.slug}`;
       if (await tellCaptain(t, {
-        short: `Welcome home! Settle up and close out ${t.name} here:`, subject: `How was ${o.destName}?`,
-        text: `Welcome home. Two quick things and this trip is in the books.\n\n1. Add any scores you're missing and see who owes who.\n2. Reply and tell me what worked and what didn't. I read every one.\n\n${page}\n\nAlready thinking about the next one? The same page has a button that starts next year's trip with the same crew.\n\nCorey\nTour It`,
+        short: `Welcome home. Settle up and finish ${t.name} here:`, subject: `How was ${o.destName}?`,
+        text: `Welcome home. We hope the trip was everything you wanted. Two small things to finish:\n\n1. Add any final scores and settle up with your group.\n2. Reply and tell me how we did. I read every note.\n\n${page}\n\nWhen you're ready for the next one, you can start next year's trip with the same group from that page.\n\nCorey\nTour It`,
       })) sent++;
       const q = ok(await db().from("GroupTripQuote").select("brief,offer,partner:TripPartner(name)").eq("tripId", t.id).eq("optionId", o.id).eq("status", "CHOSEN").maybeSingle()) as unknown as { brief: { golfers: number }; offer: { price: number; fee?: number | null } | null; partner: { name: string } } | null;
       if (q?.offer) {
@@ -135,7 +135,7 @@ export async function GET(req: NextRequest) {
   for (const id of new Set(fresh.filter((x) => x.trip.status === "LOCKED" && x.trip.pickedOptionId === x.optionId).map((x) => x.tripId))) {
     const mine = fresh.filter((x) => x.tripId === id), has = (k: string) => mine.some((x) => x.kind === k);
     const what = names([has("tee") && "tee times", has("stay") && "where you're staying", has("ride") && "rides"].filter((x): x is string => !!x));
-    sent += await autoTell(mine[0].trip, { key: `new:${id}:${today}`, subject: "Your trip just got more real", text: `New on your trip page: ${what}.`, who: (g) => !g.isCaptain });
+    sent += await autoTell(mine[0].trip, { key: `new:${id}:${today}`, subject: "Your itinerary has been updated", text: `New on your itinerary: ${what}.`, who: (g) => !g.isCaptain });
   }
   return NextResponse.json({ ok: true, today, matched: trips.length + soon.length, sent });
 }

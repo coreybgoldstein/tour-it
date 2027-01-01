@@ -75,7 +75,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
   if (added.length) {
     ok(await db().from("GroupTrip").update({ windows: t.windows, updatedAt: now() }).eq("id", t.id));
     const when = added.map((w) => span(w.start, w.end)).join(" and ");
-    await tellCaptain(t, { short: `${byName} suggested ${when}.`, subject: "New dates for your golf trip", text: `${byName} can do ${when}, so we added it to the list. Everyone can say if it works for them.\n\n${req.nextUrl.origin}/plan/${t.slug}\n\nTour It` }).catch((e) => console.error("[group-trips] dates note", e));
+    await tellCaptain(t, { short: `${byName} suggested ${when}.`, subject: "New dates for your golf trip", text: `${byName} suggested ${when}, and we've added it to the list. Your group can now confirm whether it works for them.\n\n${req.nextUrl.origin}/plan/${t.slug}\n\nTour It` }).catch((e) => console.error("[group-trips] dates note", e));
   }
   if (options.length) {
     ok(await db().from("GroupTripVote").delete().eq("golferId", id));

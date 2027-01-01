@@ -55,7 +55,7 @@ function reasons(o: { budgetFit: { fits: number; of: number } | null; canMakeIt:
   if (o.start && o.canMakeIt < crew) out.push(`${people(crew - o.canMakeIt)} can't make ${span(o.start, o.end)}`);
   const ranked = o.courses.filter((c) => c.rank).length;
   if (ranked) out.push(ranked === 1 ? "One nationally ranked course" : `${ranked} nationally ranked courses`);
-  if (extra && extra.longest > 0) out.push(`About ${Math.max(1, Math.round(extra.longest))} ${Math.round(extra.longest) > 1 ? "hours" : "hour"} door to door for whoever's farthest away${extra.limit && Math.round(extra.longest) > extra.limit ? ", more than you wanted" : ""}`);
+  if (extra && extra.longest > 0) out.push(`About ${Math.max(1, Math.round(extra.longest))} ${Math.round(extra.longest) > 1 ? "hours" : "hour"} of travel for the golfer coming farthest${extra.limit && Math.round(extra.longest) > extra.limit ? ", more than you wanted" : ""}`);
   if (o.courses.some((c) => c.guest)) out.push("You'd stay at the resort to play at least one of these");
   if (extra && !extra.inSeason) out.push("It isn't peak season, so the weather could go either way");
   return out;
@@ -349,16 +349,16 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, traded, onSw
   const said = sharedHeadsUp(m.picks.map((x) => (x.ai ?? x.plain).headsUp));
   return (
     <>
-      <h1>{["One trip", "Two trips", "Three trips", "Four trips"][m.picks.length - 1]} for {trip.name}</h1>
+      <h1>Selected for {trip.name}</h1>
       {m.summary && <p className={css.lead} style={{ color: "var(--ink)" }}>{m.summary}</p>}
-      <p className={css.lead}>We went through {m.compared.toLocaleString("en-US")} ways to do this trip in {m.destinations} {m.destinations === 1 ? "place" : "places"}. {m.ai ? "These are the ones that fit what you told us. Everyone's budget stays private." : "These fit your answers best."}</p>
+      <p className={css.lead}>Chosen from {m.compared.toLocaleString("en-US")} combinations across {m.destinations} {m.destinations === 1 ? "destination" : "destinations"}.</p>
       {!m.ai && !!(trip.answers.notes || trip.answers.eventWho) && <p className={css.warn}>We haven&apos;t read the notes you typed in yet, so these only go by the answers you tapped. <button type="button" className={css.link} onClick={onAgain}>Try again</button></p>}
       {m.nearby.length > 0 && <p className={css.warn}>{listNames((trip.answers.where as string[]) ?? [])} only {((trip.answers.where as string[]) ?? []).length > 1 ? "have" : "has"} {m.picks.length - m.nearby.length === 1 ? "one golf area" : `${["no", "one", "two", "three"][m.picks.length - m.nearby.length]} golf areas`} that {m.picks.length - m.nearby.length === 1 ? "fits" : "fit"}, so we added {listNames(m.nearby)}, {m.nearby.length > 1 ? "the closest ones" : "the closest one"} to it.</p>}
       {m.mustPlayMissing && <p className={css.warn}>We don&apos;t have {String(trip.answers.mustPlay)} in our trip areas yet, so these don&apos;t include it.</p>}
       {said && <HeadsUp>{said}</HeadsUp>}
       <div className={css.opts} data-n={m.picks.length}>
         {m.picks.map((x, j) => (
-          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai ?? x.plain} writing={m.ai && !x.ai} said={said} dates={trip.windows} fun={x.fun} on={j === i} index={j} deal={deal} onPick={() => setSel(j)} easier={{ at: x.easier, go: (to, from) => onEasier(j, to, from), undo: traded[j] && { name: traded[j]!.name, go: () => onEasier(j, traded[j]!.swap) } }}
+          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai ?? x.plain} over={typeof trip.answers.target === "number" ? Math.round((x.avgCost - trip.answers.target) / 25) * 25 : 0} writing={m.ai && !x.ai} said={said} dates={trip.windows} fun={x.fun} on={j === i} index={j} deal={deal} onPick={() => setSel(j)} easier={{ at: x.easier, go: (to, from) => onEasier(j, to, from), undo: traded[j] && { name: traded[j]!.name, go: () => onEasier(j, traded[j]!.swap) } }}
             why={reasons(x, crew, { longest: x.longestHours, inSeason: x.inSeason, limit }, roundsOf(trip))}>
             <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
             <button type="button" className={css.link} disabled={x.variants < 2} onClick={() => onSwap(j)}>Swap courses</button>
@@ -371,7 +371,7 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, traded, onSw
       <TripDetail key={p.destSlug} trip={{ slug: p.destSlug, courses: p.courses, start: p.start, end: p.end }} destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
       <div className={css.dock} data-hero="true">
         <div className={css.dockIn}>
-          <p className={css.wideOnly}><b>Happy with these?</b> Your group ranks them{trip.windows.length > 1 ? " and tells you which dates work" : ""}. You make the final call.</p>
+          <p className={css.wideOnly}><b>Ready to share?</b> Your group ranks them{trip.windows.length > 1 ? " and confirms dates" : ""}. You make the final call.</p>
           <button type="button" className={css.hero} data-ready="true" disabled={busy} onClick={onSend}><Send size={24} strokeWidth={2.5} aria-hidden="true" />{busy ? "Sending" : "Send to the group"}</button>
         </div>
       </div>
@@ -425,15 +425,15 @@ function Group({ trip, captainKey, busy, onLock, onDates, onUnlock, onReset, onT
   const picked = trip.options.find((o) => o.id === trip.pickedOptionId);
   const best = Math.max(0, ...trip.options.map((o) => o.points));
   const leaders = trip.options.filter((o) => best > 0 && o.points === best);
-  const by = trip.voteDeadline && !trip.voteClosed ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "short", day: "numeric" })}.` : "";
+  const by = trip.voteDeadline && !trip.voteClosed ? ` by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}` : "";
   const text = picked
-    ? `${trip.name} is on: ${picked.destName}, ${span(picked.start, picked.end)}. Here's the plan. Tell me what you'd change: ${link}`
+    ? `${trip.name} is confirmed: ${picked.destName}, ${span(picked.start, picked.end)}. The full itinerary is here:\n${link}`
     : trip.options.length
-      ? `${trip.name}: ${trip.options.map((o) => `${o.destName} (${about(o.avgCost)})`).join(", ")}. Tell us which dates work, then rank them.${by} No login: ${link}`
-      : `${trip.name}: tell me where you're coming from, which dates work and your budget (only you see it). Takes a minute, no login: ${link}`;
+      ? `${trip.name}: here are our options, with estimated cost per person.\n\n${trip.options.map((o) => `${o.destName}, ${about(o.avgCost)}`).join("\n")}\n\nPlease share your dates and rank your favorites${by}.\n${link}`
+      : `${trip.name}: please add where you're traveling from, the dates that work and your budget, which stays private.\n${link}`;
   const waiting = trip.golfers.filter((g) => !g.isCaptain && (trip.options.length ? !g.voted : !g.answered)).map((g) => g.name);
   const nudge = waiting.length
-    ? `Still need ${trip.options.length ? "votes" : "answers"} from ${listNames(waiting)} for ${trip.name}. Takes a minute, no login.${by} ${link}`
+    ? `${trip.name}: we're waiting on ${listNames(waiting)}. Please ${trip.options.length ? "rank your favorites" : "add your details"}${by}.\n${link}`
     : "";
   const share = async (t: string) => {
     if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e instanceof DOMException && e.name === "AbortError") return; } }
@@ -470,8 +470,8 @@ function Group({ trip, captainKey, busy, onLock, onDates, onUnlock, onReset, onT
   return (
     <>
       {picked ? <TripHero slug={picked.destSlug} courses={picked.courses} title={`It's ${picked.destName}`} sub={`${span(picked.start, picked.end)}, ${about(picked.avgCost)} a person`} /> : <>
-            <h1>{trip.options.length ? `${voted} of ${crew} have voted` : "Get the group in"}</h1>
-      <p className={css.lead}>{trip.options.length ? `One link for the group chat. Nobody downloads anything or makes an account.${trip.voteDeadline && !trip.voteClosed ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Send the link now to collect cities, dates and private budgets. When you're ready, pick your trips and the same link becomes the vote."}</p>
+            <h1>{trip.options.length ? `${voted} of ${crew} have voted` : "Invite your group"}</h1>
+      <p className={css.lead}>{trip.options.length ? `Share one link with your group.${trip.voteDeadline && !trip.voteClosed ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}` : "Share the link to gather cities, dates and private budgets. Once you've chosen your trips, the same link opens the vote."}</p>
       </>}
       {trip.play && <WrapUp play={trip.play} crew={mates}><button type="button" className={css.btn} disabled={busy} onClick={onBack}>Run it back next year</button></WrapUp>}
       {!picked && trip.voteClosed && (
@@ -485,9 +485,9 @@ function Group({ trip, captainKey, busy, onLock, onDates, onUnlock, onReset, onT
       )}
       {!picked && !trip.voteClosed && trip.options.length > 0 && (
         <ol className={css.how}>
-          <li><h3>Send the link</h3><p>It opens right to the vote. No login, no app.</p><button type="button" className={css.btn} onClick={send}><Send size={18} strokeWidth={2.4} aria-hidden="true" />Share the link</button></li>
-          <li><h3>Everyone votes</h3><p>Dates that work, then their favorite trips. That includes you.</p><Link className={css.btn} href={`/t/${trip.slug}`}><ListOrdered size={18} strokeWidth={2.4} aria-hidden="true" />{trip.golfers.some((g) => g.isCaptain && g.voted) ? "Change my vote" : "Cast my vote"}</Link></li>
-          <li><h3>You make the call</h3><p>Lock in the winner and the dates.</p><button type="button" className={css.btn} onClick={() => document.getElementById("votes")?.scrollIntoView({ behavior: "smooth", block: "start" })}><Lock size={18} strokeWidth={2.4} aria-hidden="true" />See the votes</button></li>
+          <li><h3>Share the link</h3><p>It opens straight to the vote.</p><button type="button" className={css.btn} onClick={send}><Send size={18} strokeWidth={2.4} aria-hidden="true" />Share the link</button></li>
+          <li><h3>Everyone votes</h3><p>Dates first, then favorites. That includes you.</p><Link className={css.btn} href={`/t/${trip.slug}`}><ListOrdered size={18} strokeWidth={2.4} aria-hidden="true" />{trip.golfers.some((g) => g.isCaptain && g.voted) ? "Change my vote" : "Cast my vote"}</Link></li>
+          <li><h3>You decide</h3><p>Confirm the trip and the dates.</p><button type="button" className={css.btn} onClick={() => document.getElementById("votes")?.scrollIntoView({ behavior: "smooth", block: "start" })}><Lock size={18} strokeWidth={2.4} aria-hidden="true" />See the votes</button></li>
         </ol>
       )}
       <div className={css.links}>
@@ -504,7 +504,7 @@ function Group({ trip, captainKey, busy, onLock, onDates, onUnlock, onReset, onT
       {picked && <CaptainBooking trip={trip} picked={picked} busy={busy} onWay={onWay} onAsk={onAsk} onChoose={onChoose} onSay={onSay} />}
       {picked && !trip.booked.length && !trip.inbox.length && booked}
       {picked && <Travel golfers={trip.golfers.map((g) => ({ id: g.id, name: g.name, free: true }))} legs={trip.travel} me={trip.golfers.find((g) => g.isCaptain)?.id ?? null} captain address={trip.address} days={days} overnight={landsNextDay(trip.plan)} airport={picked.destAirport} busy={busy}
-        onSave={onTravel} onAsk={(w) => share(`${trip.name}: when do you get in, ${listNames(w)}? Add it here so we know who can share a ride. No login: ${link}`)} />}
+        onSave={onTravel} onAsk={(w) => share(`${trip.name}: ${listNames(w)}, please add your arrival times so we can arrange rides.\n${link}`)} />}
       {picked && trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain="You" food={foodNeeds(trip.answers)} onPlan={onPlan} onBooked={setBooking} />}
       {picked && trip.play && <Play play={trip.play} crew={mates} me={trip.golfers.find((g) => g.isCaptain)?.id ?? null} captain busy={busy} start={picked.start} deposit={won?.offer?.deposit ? { title: `Deposit to ${won.company}`, amount: won.offer.deposit } : null} onPlay={onPlay} />}
       {!picked && trip.options.length > 0 && <TellGroup golfers={trip.golfers} updates={trip.updates} busy={busy} onTell={onTell} onShare={(t) => share(`${trip.name}: ${t} ${link}`)} />}

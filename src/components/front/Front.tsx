@@ -8,16 +8,16 @@ import { FrontNav, YourTrips } from "./FrontNav";
 import css from "./front.module.css";
 
 const STEPS = [
-  ["Tell us who's coming", "Names and cities are enough. Add dates, budget and must-play courses if you know them."],
-  ["Get four trips", "Each one has courses, a place to stay and a price for every golfer from where they live."],
-  ["Let the group vote", "Drop one link in the group chat. Everyone ranks the trips, and nobody needs an account."],
-  ["Get it booked", "We ask golf travel companies to price your trip, and you compare what comes back. Or book it yourselves."],
+  ["Tell us about your group", "Who's coming, when you'd like to go and the golf you love to play."],
+  ["Review your trips", "Courses, lodging and pricing, selected for your group and priced from each golfer's home city."],
+  ["Decide together", "Share one private link. Everyone ranks their favorites, and you make the final call."],
+  ["Book your trip", "Golf travel specialists compete for your trip. Choose the offer you like best."],
 ];
 const MORE = [
-  { icon: MapPinned, href: "/tour", when: "Before", title: "Know the courses", text: "Scorecards, photos and what makes each one worth the drive." },
-  { icon: CalendarDays, href: "/plan", when: "On the trip", title: "One page for everyone", text: "Tee times, flights, rides and the day by day, all behind one link." },
-  { icon: Trophy, href: "/tee-up", when: "On the trip", title: "Run a game", text: "Set up the match, keep score and settle up at the end." },
-  { icon: History, href: "/trips", when: "After", title: "Look back", text: "Your group's past trips, rounds and results." },
+  { icon: MapPinned, href: "/tour", when: "Before", title: "Course guides", text: "Scorecards, photos and what to expect from each round." },
+  { icon: CalendarDays, href: "/plan", when: "On the trip", title: "Your itinerary", text: "Tee times, flights and daily plans, shared with the whole group." },
+  { icon: Trophy, href: "/tee-up", when: "On the trip", title: "Matches and scoring", text: "Set the format, keep score and settle up at the end." },
+  { icon: History, href: "/trips", when: "After", title: "Trip history", text: "Past trips and results, ready for when you plan the next one." },
 ];
 
 /** touritgolf.com. Trips first, everything else after. */
@@ -27,10 +27,9 @@ export default function Front() {
       <section className={css.hero}>
         <Pic path={HERO.kiawah.path} alt="" sizes="100vw" priority low />
         <div className={css.heroIn}>
-          <h1>Plan a golf trip your whole group wants to go on</h1>
-          <p>Tell us who&apos;s coming. We&apos;ll find four trips with real courses and ballpark prices, and your group picks the winner.</p>
-          <Link href="/plan" className={css.go}>Plan a trip<ArrowRight size={26} strokeWidth={2.6} aria-hidden="true" /></Link>
-          <small>Free. No login, no app.</small>
+          <h1>Golf trips, arranged for your group</h1>
+          <p>From the first idea to the final putt.</p>
+          <Link href="/plan" className={css.go}>Start planning<ArrowRight size={26} strokeWidth={2.6} aria-hidden="true" /></Link>
         </div>
         <span className={css.credit}>{HERO.kiawah.name}, {HERO.kiawah.where}</span>
       </section>
@@ -44,8 +43,8 @@ export default function Front() {
         </section>
 
         <section>
-          <h2>Got a place in mind?</h2>
-          <p className={css.lead}>Start there. We&apos;ll build a trip around it and show you two others to compare.</p>
+          <h2>Start with a destination</h2>
+          <p className={css.lead}>Choose a favorite and we&apos;ll plan around it.</p>
           <div className={css.places}>
             {START_AT.map((p) => (
               <Link key={p.key} href={`/plan?start=${p.key}`} className={css.place}>
@@ -57,7 +56,7 @@ export default function Front() {
         </section>
 
         <section>
-          <h2>Before, during and after</h2>
+          <h2>With you the whole way</h2>
           <div className={css.more}>
             {MORE.map((m) => <Link key={m.title} href={m.href}><m.icon size={30} aria-hidden="true" /><small>{m.when}</small><h3>{m.title}</h3><p>{m.text}</p></Link>)}
           </div>

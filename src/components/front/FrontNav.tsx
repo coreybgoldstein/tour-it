@@ -38,7 +38,7 @@ export function YourTrips() {
   if (!trips.length) return null;
   return (
     <section className={css.yours}>
-      <h2>Pick up where you left off</h2>
+      <h2>Your trips</h2>
       <div>{trips.map((t) => <Link key={t.slug} href={`/plan/${t.slug}`}><b>{t.name}</b><ArrowRight size={22} strokeWidth={2.4} aria-hidden="true" /></Link>)}</div>
     </section>
   );

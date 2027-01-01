@@ -11,9 +11,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     const t = await loadTrip((await params).slug);
     const captain = (await loadGolfers(t.id)).find((g) => g.isCaptain)?.name;
-    title = t.status === "LOCKED" ? `${t.name} is on` : captain ? `${captain} wants you on ${t.name}` : t.name;
+    title = t.status === "LOCKED" ? `${t.name} is on` : captain ? `${captain} invited you: ${t.name}` : t.name;
   } catch {}
-  const description = "Pick your dates, set a private budget and vote. No login, no app.";
+  const description = "See the trips, share your dates and rank your favorites.";
   return {
     title: { absolute: title }, description, robots: { index: false, follow: false }, referrer: "same-origin",
     openGraph: { title, description, siteName: "Tour It", type: "website", images: [{ url: DEFAULT_OG_IMAGE, width: 780, height: 370, alt: "Tour It" }] },

@@ -9,7 +9,7 @@ import { dimples } from "./golfBall";
 import { playCup, setSoundOn, soundOn, unlockSound } from "./sound";
 import css from "./groupTrip.module.css";
 
-const LINES = ["Reading everyone's answers", "Checking dates, flights and drive times", "Lining up the best courses", "Finding something to do after 18", "Down to the final four"];
+const LINES = ["Reviewing your preferences", "Checking dates and travel times", "Selecting your courses", "Planning evenings off the course", "Finalizing your trips"];
 // Everything below is in the green's own 1000 x 190 units.
 const CUP = 800, LIP = 122, R = 23, START = 60, STRIPS = 26, FLAG_W = 118, FLAG_H = 84, FLAG_Y = -78;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

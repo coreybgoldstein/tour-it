@@ -107,9 +107,12 @@ export function sharedHeadsUp(notes: (string | null | undefined)[]) {
 const without = (note: string, said: string | null) => { const up = lines(said ?? ""); return lines(note).filter((l) => !up.includes(l)).join(" ") || null; };
 export const HeadsUp = ({ children }: { children: ReactNode }) => <p className={css.heads}><AlertTriangle size={17} strokeWidth={2.4} aria-hidden="true" /><span>{children}</span></p>;
 
+/** How a label reads on the card. Saved picks keep the old names. */
+const TAG: Record<string, string> = { "Best fit for this crew": "Our top choice", "Easiest on the wallet": "Best value", "Another good one": "Also recommended", "One more to look at": "Also recommended", "Worth a look": "Also recommended", "Your must-play": "Your course" };
+
 /** Every card has the same rows in the same order, so four of them line up and read across. */
-export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, writing, said, dates = [], fun, on, index = 0, deal, onPick, easier, children }: {
-  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; writing?: boolean; /** Already said above the cards. */ said?: string | null; /** Dates still on the table. */ dates?: { start: string; end: string }[]; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; /** Lets the captain trade a tough course for the easier one. */ easier?: { at: Record<string, number>; go: (swap: number, from: string) => void; /** Puts the big one back. */ undo?: { name: string; go: () => void } }; children?: ReactNode;
+export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, over = 0, writing, said, dates = [], fun, on, index = 0, deal, onPick, easier, children }: {
+  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; /** Dollars past the budget the captain gave. Captain only. */ over?: number; writing?: boolean; /** Already said above the cards. */ said?: string | null; /** Dates still on the table. */ dates?: { start: string; end: string }[]; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; /** Lets the captain trade a tough course for the easier one. */ easier?: { at: Record<string, number>; go: (swap: number, from: string) => void; /** Puts the big one back. */ undo?: { name: string; go: () => void } }; children?: ReactNode;
 }) {
   const many = rounds > courses.length;
   // The passport line is already above the cards, so only say what's extra here. The full version is under Getting there.
@@ -120,8 +123,9 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
       // Anywhere on the card picks it. Links and buttons still do their own thing.
       onClick={onPick && ((e) => { if (!(e.target as HTMLElement).closest("a,button,summary")) onPick(); })}
       style={{ "--i": index } as React.CSSProperties}>
-      <TripPhoto slug={slug} courses={courses} name={name} sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 320px"><span className={css.flag}>{tag}</span></TripPhoto>
+      <TripPhoto slug={slug} courses={courses} name={name} sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 320px"><span className={css.flag}>{TAG[tag] ?? tag}</span></TripPhoto>
       <div className={css.priceRow}><span className={css.price}>{about(avg)}</span><span>a person<br />{likely(avg)}</span></div>
+      {over > 0 && <p className={css.overBudget}>{about(over)} over your budget</p>}
       <p className={css.when}><b>{whenText(dates, start, end)}</b>{many ? `, ${rounds} rounds` : `, ${courses.length} ${courses.length === 1 ? "round" : "rounds"}`}</p>
       <TripTags slug={slug} max={3} />
       <div className={css.pitch} aria-live="polite">{writing ? <><p className={css.mut}>Checking this one against your answers</p><i className={css.wait} /><i className={css.wait} /></> : ai && <><p>{ai.why}</p>{watch && <HeadsUp>{watch}</HeadsUp>}</>}</div>

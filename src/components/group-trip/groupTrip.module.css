@@ -365,3 +365,6 @@
 .card>.undo{padding:0 16px}
 .page .foodNeed{display:flex;gap:8px;font-size:15px;line-height:1.4;color:var(--warm);margin:4px 0 0}.foodNeed svg{flex:none;margin-top:2px}
 .page .whoWeAre{margin:16px 0 22px;padding:14px 16px;background:#eef5ea;border-radius:10px;font-size:16px;line-height:1.45}
+/* Each question sits in its own slot, so one tap can glide to the next. */
+.slot{scroll-margin-top:12px}.slot+.slot{border-top:1px solid var(--line)}
+.page .overBudget{margin:6px 0 0;font-size:16px;font-weight:700;color:var(--warm)}

@@ -180,7 +180,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
   const maxBetween = num(a, "between") ?? 60;
   const mustPlay = text(a, "mustPlay");
   const played = text(a, "played").split(",").map((s) => s.trim()).filter((s) => s.length > 3);
-  const regions = list(a, "where"), anywhere = regions.includes("Anywhere"), near = closeToHome(golfers, a), prio = list(a, "prio"), ceil = list(a, "ceil")[0];
+  const regions = list(a, "where"), anywhere = regions.includes("Anywhere"), near = closeToHome(golfers, a), prio = list(a, "prio");
   const style = list(a, "style").filter((s) => s !== "Open to anything").map((s) => s.toLowerCase());
   const noChange = list(a, "no").includes("No connecting flights");
   const off = list(a, "fun").map((o) => OFF_TAG[o]).filter(Boolean);
@@ -229,7 +229,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
         const canMake = w ? golfers.filter((g) => g.canMake[w.id] !== false).length : golfers.length;
         const missing = !!w && golfers.some((g) => must.has(g.name) && g.canMake[w.id] === false);
         const fits = golfers.filter((g, i) => g.maxBudget != null && totals[i] <= g.maxBudget).length;
-        const slack = ceil === "Hard ceiling" ? 0.15 : ceil === "Money is not the issue" ? 1.5 : 0.45;
+        const slack = 0.3;
         const targetFit = target ? Math.max(0, 1 - Math.max(0, avg - target) / (target * slack)) : Math.max(0, 1 - avg / 3900);
 
         const score =
@@ -309,7 +309,7 @@ const headliners = (courses: TripCourse[]) => {
 const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 /** Why this trip and what to watch for, straight from the numbers. Used when AI hasn't written one. */
 export function plainNote(c: Candidate, input: MatchInput): AiNote {
-  const a = input.answers, target = num(a, "target"), hard = list(a, "ceil")[0] === "Hard ceiling";
+  const a = input.answers, target = num(a, "target");
   const fun = funFor(c.d.slug, c.w?.start ?? "", c.w?.end ?? "", wantedFun(a));
   const got = fun.filter((x) => x.wanted).slice(0, 2).map((x) => x.text), around = fun[0]?.text;
   const style = list(a, "style").filter((s) => c.d.tags.includes(s.toLowerCase()));
@@ -330,11 +330,10 @@ export function plainNote(c: Candidate, input: MatchInput): AiNote {
   const limit = num(a, "fly") ?? (c.d.abroad ? 11 : 6);
   const rides = list(a, "walk").includes("Ride") || list(a, "no").includes("No walking-only courses") || /\b(cart|knee|hip|bad back|can't walk)/.test(text(a, "notes"));
   const first = [
-    target && c.avg > target * 1.03 && (hard ? "It goes over your hard limit." : "It goes over what you wanted to spend."),
     rides && c.d.tags.includes("walking") && "Some courses here are walking only, so check before you book.",
     out.length && `${said(out)} can't make these dates.`,
     c.w && !c.inSeason && `${month} isn't the best time of year here, so the weather could go either way.`,
-    c.longest > limit && `It's about ${Math.round(c.longest)} hours door to door for whoever's farthest away.`,
+    c.longest > limit && `It's about ${Math.round(c.longest)} hours of travel for the golfer coming farthest.`,
     c.guest && "You'd have to stay at the resort to play at least one of these.",
     fun.some((x) => x.wanted && x.shaky) && "Baseball is in a lockout, so those games might not happen.",
     missing.length && `No ${said(missing)} here on your dates.`,
@@ -410,6 +409,8 @@ export function matchTrips(input: MatchInput, spot: number[] = [], swap: number[
   const used: Candidate[][] = [];
   const clear = (gap: number) => (b: Candidate[]) => !used.some((u) => milesBetween(u[0].d, b[0].d) < gap);
   const top = byDest[0]?.[0].score ?? 0;
+  // A little over budget is fine, and the card says by how much. Anything past that waits until nothing else fits.
+  const cap = (num(input.answers, "target") ?? Infinity) * 1.1;
 
   type Slot = { label: string; found?: Candidate[]; first?: Candidate; ai: SavedPick | null };
   const slots: Slot[] = [];
@@ -434,6 +435,9 @@ export function matchTrips(input: MatchInput, spot: number[] = [], swap: number[
   const world = list(input.answers, "where").includes("Anywhere");
   for (const [label, rate] of formula.slice(slots.length)) {
     let pool = MIN_MILES_APART.map((gap) => byDest.filter(clear(gap))).find((p) => p.length) ?? [];
+    // Nothing in budget? Then the least expensive ones, not just anything.
+    const limit = Math.max(cap, 1.25 * Math.min(...pool.map((b) => b[0].avg)));
+    pool = pool.filter((b) => b[0].avg <= limit);
     if (world && used.length && (label === "Best golf" || label === "Something different")) {
       const seen = new Set(used.map((u) => zoneOf(u[0].d))), fresh = pool.filter((b) => !seen.has(zoneOf(b[0].d)) && b[0].inSeason);
       if (fresh.length) pool = fresh;
@@ -460,8 +464,6 @@ export function matchTrips(input: MatchInput, spot: number[] = [], swap: number[
   }
   // Every spot not already on screen, best first. Each slot steps through
   // its own share of the list so two slots never land on the same place.
-  // With a hard ceiling, everything under it comes before anything over it.
-  const cap = list(input.answers, "ceil")[0] === "Hard ceiling" ? (num(input.answers, "target") ?? Infinity) * 1.03 : Infinity;
   const rest = byDest.filter(clear(MIN_MILES_APART[0])).sort((x, y) => +(x[0].avg > cap) - +(y[0].avg > cap));
   /** What's on screen in each slot, for writing it up. */
   const chosen: (Candidate | null)[] = [];
