@@ -239,7 +239,7 @@ export function TripDetail({ destName, destAirport, airportMin, base, costs, gol
               </tbody>
             </table>
           </div>
-          <div className={css.promise}><p><b>We&apos;ll do everything we can to get you the best price.</b> These numbers are our best estimate, so you can compare trips. Once you lock one in, we can have golf travel companies compete for your group and bring you real quotes.</p>
+          <div className={css.promise}><p><b>We&apos;ll do everything we can to get you the best price.</b> These numbers are our best estimate, so you can compare trips. Once your group chooses, we&apos;ll confirm the final price with you before anything is booked.</p>
             <p>Golf is based on posted rates, travel on how far everyone&apos;s coming, and food on how you like to eat.{costs ? " Tips, caddies and event tickets are extra." : " This vote went out before we added food, so meals and drinks are extra."}</p></div>
         </div>
       </div>

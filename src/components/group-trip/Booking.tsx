@@ -44,7 +44,7 @@ function Flights({ plan, children }: { plan: Plan; children: ReactNode }) {
 }
 
 const WAYS: { by: BookBy; icon: typeof Flag; title: string; text: string; points: string[] }[] = [
-  { by: "company", icon: Handshake, title: "Have a golf travel company do it", text: "You pay one price and they book it all.", points: ["Tee times, place to stay and rides, all in the quote", "Companies compete, you compare them side by side", "Free to ask, and you can say no to all of them"] },
+  { by: "company", icon: Handshake, title: "Have a golf travel company do it", text: "You pay one price and they book it all.", points: ["Tee times, place to stay and rides, all in the quote", "Every quote laid out side by side", "Free to ask, and you can say no to all of them"] },
   { by: "self", icon: Wrench, title: "Book it ourselves", text: "You book each piece and split it up.", points: ["Reserve the hotel or house yourself", "Book each tee time with the course", "More work, but you control every piece"] },
 ];
 

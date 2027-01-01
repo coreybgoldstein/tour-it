@@ -191,8 +191,8 @@ export default function GroupVote({ slug }: { slug: string }) {
   const noName = !f.golferId || (f.golferId === NEW && !f.newName.trim());
   const next: { say: string; label: string; ready: boolean; run: () => void } =
     noName ? { say: `Step 1 of ${steps}`, label: f.golferId === NEW ? "Add your name" : "Select your name", ready: false, run: () => go("who") }
-    : needDates ? { say: `Step 2 of ${steps}`, label: "Pick your dates", ready: false, run: () => go("when") }
     : sv && !f.homeAirport ? { say: `Step 1 of ${steps}`, label: "Add your city", ready: false, run: () => go("who") }
+    : needDates ? { say: `Step 2 of ${steps}`, label: "Pick your dates", ready: false, run: () => go("when") }
     : sv && !f.maxBudget && !f.noBudget ? { say: `Step 3 of ${steps}`, label: "Add your budget", ready: false, run: () => go("budget") }
     : sv?.askWhere && !f.survey.where.length ? { say: `Step 4 of ${steps}`, label: "Choose destinations", ready: false, run: () => go("where") }
     : sv && !f.survey.prio.length ? { say: `Step ${steps - 1} of ${steps}`, label: "What matters most", ready: false, run: () => go("prio") }
@@ -283,7 +283,7 @@ export default function GroupVote({ slug }: { slug: string }) {
         </section> : sv ? <>
           <section id="budget" className={css.step}>
             <StepHead n={3} done={!!f.maxBudget || f.noBudget} title="What would you like to spend?" />
-            <p className={css.hint}>The most you&apos;d be comfortable with for everything: golf, lodging, meals and travel. Only you can see this number.</p>
+            <p className={css.hint}>The most you&apos;d be comfortable with for everything: golf, lodging, meals and travel. Your captain and group never see this number.</p>
             <div className={css.row} style={{ marginTop: 12 }}>
               <input id="max" className={css.in} style={{ maxWidth: 190 }} aria-label="Your budget in US dollars" inputMode="numeric" autoComplete="off" placeholder="$2,500" value={f.maxBudget ? usd(f.maxBudget) : ""} onChange={(e) => set({ maxBudget: parseInt(e.target.value.replace(/\D/g, "").slice(0, 5), 10) || null, noBudget: false })} />
               <div className={css.chips} style={{ marginTop: 0, display: "flex" }}><button type="button" aria-pressed={f.noBudget} onClick={() => set({ noBudget: !f.noBudget, maxBudget: null })}>I&apos;d rather not say</button></div>
