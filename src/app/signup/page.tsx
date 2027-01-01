@@ -314,7 +314,7 @@ function SignUpPageInner() {
 
       <div className="card">
         <img src="/tour-it-logo-full.png" alt="Tour It" style={{ height: 48, width: "auto", maxWidth: "100%", marginBottom: 4 }} />
-        <p className="tagline">Scout every hole before you play it.</p>
+        <p className="tagline">Golf trips, start to finish.</p>
 
         <h1 className="title">Create your account</h1>
         <p className="subtitle">Join the community. Start scouting.</p>

@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/rateLimit";
-import { place } from "./places";
+import { place, withAirports } from "./places";
 import { DESTINATIONS } from "./allDestinations";
 import { budgetFit } from "./engine";
 import { cleanAnswers, upgrade } from "./questions";
@@ -267,7 +267,7 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
 
 export const cleanName = (v: unknown, max = 40) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 /** A city ("Hoboken, NJ") or one airport ("JFK"). */
-export const cleanHome = (v: unknown) => (typeof v === "string" && v.length < 100 && place(v) ? v : null);
+export const cleanHome = (v: unknown) => { const p = typeof v === "string" && v.length < 100 ? place(v) : null; return p ? withAirports(v as string, p.airports) : null; };
 export const cleanHandicap = (v: unknown) =>
   typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(54, Math.max(-10, v)) * 10) / 10 : null;
 export const cleanBudget = (v: unknown) =>

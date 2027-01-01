@@ -238,7 +238,7 @@ function LoginPageInner() {
 
       <div className="card">
         <img src="/tour-it-logo-full.png" alt="Tour It" style={{ height: 48, width: "auto", maxWidth: "100%", marginBottom: 4 }} />
-        <p className="tagline">Scout every hole before you play it.</p>
+        <p className="tagline">Golf trips, start to finish.</p>
 
         <h1 className="title">Welcome back</h1>
         <p className="subtitle">Log in to your Tour It account.</p>
