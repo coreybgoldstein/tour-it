@@ -6,7 +6,7 @@ import css from "./groupTrip.module.css";
 
 type Dot = { x: number; y: number; tx: number; ty: number; r: number; kind: "golf" | "base" | "port" | "gate"; label: string };
 
-/** The trip up close: the airport, where you're staying and every course, with the drives listed underneath. */
+/** The trip up close: the airport, roughly where you'd stay and every course, with the drives listed underneath. */
 export default function TripMap({ g }: { g: Ground }) {
   const a = AREAS[g.d.slug], at = (p: { lat: number; lng: number }) => [(p.lng - a[0]) * a[2], (a[1] - p.lat) * a[3]] as const;
   const core = [...g.stops.map((s) => at(s.c)), at(g.base), at(g.port)], gate = g.gate && at(g.gate);
@@ -17,7 +17,7 @@ export default function TripMap({ g }: { g: Ground }) {
   const w = Math.min(1200, wide(b) * 1.42), h = w / 1.5, x0 = Math.min(Math.max(0, (b[0] + b[2]) / 2 - w / 2), 1200 - w), y0 = Math.min(Math.max(0, (b[1] + b[3]) / 2 - h / 2), 800 - h), u = w / 100;
   const dots: Dot[] = [
     ...g.stops.map((s, i): Dot => { const [x, y] = at(s.c); return { x, y, tx: x, ty: y, r: 2.7 * u, kind: "golf", label: String(i + 1) }; }),
-    (() => { const [x, y] = at(g.base); return { x, y, tx: x, ty: y, r: 2.9 * u, kind: "base" as const, label: g.base.name }; })(),
+    (() => { const [x, y] = at(g.base); return { x, y, tx: x, ty: y, r: 2.9 * u, kind: "base" as const, label: `${g.base.name} area` }; })(),
     (() => { const [x, y] = at(g.port); return { x, y, tx: x, ty: y, r: 3.6 * u, kind: "port" as const, label: g.port.code }; })(),
   ];
   let arrow: number | null = null;
@@ -53,6 +53,8 @@ export default function TripMap({ g }: { g: Ground }) {
         <svg viewBox={`${x0} ${y0} ${w} ${h}`} role="img" aria-label={`Map of ${g.d.name}: ${g.base.name}, ${g.port.city} airport and ${g.stops.map((s) => s.c.name).join(", ")}`}>
           <image href={`/trips/areas/${g.d.slug}.svg`} x={0} y={0} width={1200} height={800} />
           {towns.map(([name, x, y]) => <g key={name}><circle cx={x} cy={y} r={0.7 * u} fill="#fff" /><text x={x + 1.5 * u} y={y + u} fontSize={2.7 * u} fill="#fff" stroke="#2f7a42" strokeWidth={0.6 * u} paintOrder="stroke">{name}</text></g>)}
+          {/* We don't know the hotel yet, so it's an area, not an address. */}
+          <circle cx={home.tx} cy={home.ty} r={8.5 * u} fill="#ffcf33" fillOpacity={0.24} stroke="#ffcf33" strokeWidth={0.4 * u} strokeDasharray={`${1.2 * u} ${0.9 * u}`} />
           <path d={`M${from.x} ${from.y}L${home.x} ${home.y}`} stroke="#ffcf33" strokeWidth={0.7 * u} strokeDasharray={`${1.6 * u} ${1.2 * u}`} fill="none" />
           {dots.map((p, i) => Math.hypot(p.x - p.tx, p.y - p.ty) > 0.8 * u && !(p.kind === "gate" && arrow != null) && <path key={`l${i}`} d={`M${p.x} ${p.y}L${p.tx} ${p.ty}`} stroke="#0d2b1a" strokeWidth={0.3 * u} />)}
           {dots.map((p, i) => p.kind === "port" || p.kind === "gate" ? (
@@ -70,9 +72,9 @@ export default function TripMap({ g }: { g: Ground }) {
         </svg>
       </div>
       <figcaption>
-        <b>Drives from {g.base.name}</b>
+        <b>Drives from the {g.base.name} area</b>
         <ol>{g.stops.map((s, i) => <li key={s.c.id}><i>{i + 1}</i><span>{s.c.name}</span><b>{minutes(s.min)}</b></li>)}</ol>
-        <small>Our estimates, each way. Check them before you set tee times.</small>
+        <small>Where you&apos;d stay is our best guess, so these are estimates, each way. They&apos;ll shift a little once you pick a place.</small>
       </figcaption>
     </figure>
   );

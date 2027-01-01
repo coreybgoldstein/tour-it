@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, ChevronDown, Flag as FlagIcon, Plane } from "lucide-react";
+import { AlertTriangle, ChevronDown, Flag as Plane } from "lucide-react";
 import { about, likely, near25, nightsBetween, span, usd } from "@/lib/group-trip/format";
 import { sayOdds, type FunItem } from "@/lib/group-trip/fun";
 import { tripPhoto } from "@/lib/group-trip/photos";
@@ -101,14 +101,14 @@ function PortInfo({ p, g, best }: { p: Port; g: Ground; best: boolean }) {
       <Plane size={20} aria-hidden="true" />
       <p><b>{p.city} ({p.code})</b>{best ? "" : ", the closest airport"}<br />
         {p.small ? (g.abroad ? "You'd connect on the way from the US." : "It's a smaller airport, so most people connect.") : g.abroad ? "Some US cities fly there direct." : "A big airport, so there are plenty of flights."}<br />
-        About {minutes(p.toBase)} by car to {g.base.name}.</p>
+        About {minutes(p.toBase)} by car to the {g.base.name} area, where you&apos;d likely stay.</p>
     </div>
   );
 }
 
 /** What's behind each line of the price. */
 function More({ kind, amount, g, nights, rounds }: { kind: CostLine["kind"] | "there"; amount: number; g: Ground; nights: number; rounds: number | null }) {
-  const near = (min: number) => (min < 8 ? `right by ${g.base.name}` : `${minutes(min)} from ${g.base.name}`);
+  const near = (min: number) => (min < 8 ? `right by ${g.base.name}` : `about ${minutes(min)} from ${g.base.name}`);
   if (kind === "golf") return (
     <>
       <ul className={css.moreList}>{g.stops.map(({ c, min }) => <li key={c.id}><span><b>{c.name}</b><small>{c.rough ? "Rough guess at the price" : c.est ? "Our estimate" : "Published rate"}, {near(min)}{c.guest ? ". You have to stay at the resort to play it" : ""}</small></span><b>{about(c.fee)}</b></li>)}</ul>
@@ -116,14 +116,13 @@ function More({ kind, amount, g, nights, rounds }: { kind: CostLine["kind"] | "t
       {g.stops.some((s) => s.c.est || s.c.rough) && <p>A quote replaces the estimates with real prices.</p>}
     </>
   );
-  if (kind === "stay") return <><p><b>{g.d.stay}.</b></p><p>{g.gate ? `About ${minutes(g.gate.toBase)} from ${g.gate.city} airport, or ${minutes(g.port.toBase)} from ${g.port.city}` : `About ${minutes(g.port.toBase)} from the airport`}. Your courses are {g.stops.length > 1 ? `${minutes(Math.min(...g.stops.map((s) => s.min)))} to ${minutes(g.longest.min)}` : minutes(g.longest.min)} away.</p></>;
+  if (kind === "stay") return <><p><b>{g.d.stay}.</b></p><p>That&apos;s our best guess at the area until you pick a place. It&apos;s {g.gate ? `about ${minutes(g.gate.toBase)} from ${g.gate.city} airport, or ${minutes(g.port.toBase)} from ${g.port.city}` : `about ${minutes(g.port.toBase)} from the airport`}. Your courses are about {g.stops.length > 1 ? `${minutes(Math.min(...g.stops.map((s) => s.min)))} to ${minutes(g.longest.min)}` : minutes(g.longest.min)} away.</p></>;
   if (kind === "food") return <p>Works out to about {usd(Math.round(amount / (nights + 1) / 5) * 5)} a day each. It&apos;s a ballpark for this area, based on how you said you&apos;d eat.</p>;
   if (kind === "around") return <><p>Your longest drive is <b>{g.longest.c.name}</b>, about {minutes(g.longest.min)} each way.</p><p>All the driving adds up to about {Math.max(1, Math.round(g.total / 60))} {Math.round(g.total / 60) > 1 ? "hours" : "hour"} over the trip, airport included.{g.total > 480 ? " That's a lot of time in the car, so a van with a driver is worth pricing." : ""}</p></>;
   return (
     <>
       {g.gate && <PortInfo p={g.gate} g={g} best />}
       <PortInfo p={g.port} g={g} best={!g.gate} />
-      <div className={css.port}><FlagIcon size={20} aria-hidden="true" /><p><b>First round: {g.first.c.name}</b><br />About {minutes(g.first.min)} from {g.base.name}. An easy start while you shake off the flight.</p></div>
       {g.d.abroad?.know && <p>{g.d.abroad.know}</p>}
     </>
   );
