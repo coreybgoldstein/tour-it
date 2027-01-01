@@ -15,15 +15,27 @@ export default function TermsPage() {
         {/* Intro */}
         <div style={{ marginBottom: 36 }}>
           <div style={{ fontSize: 22, fontWeight: 700, color: "#fff", fontFamily: "'Playfair Display', serif", marginBottom: 8 }}>Tour It</div>
-          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", lineHeight: 1.6 }}>Last updated: April 2026</div>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", lineHeight: 1.6 }}>Last updated: January 2027</div>
           <div style={{ marginTop: 16, fontSize: 14, color: "rgba(255,255,255,0.65)", lineHeight: 1.7 }}>
-            These Terms of Service govern your use of Tour It, a golf course scouting platform operated by Tour It Golf. By creating an account or using the app, you agree to these terms.
+            These Terms of Service govern your use of Tour It, a golf trip planning and course scouting platform operated by Tour It Golf. By creating an account or using the app, you agree to these terms.
           </div>
         </div>
 
         <Section title="The platform">
           <div style={{ fontSize: 14, color: "rgba(255,255,255,0.65)", lineHeight: 1.7 }}>
             Tour It lets golfers upload short video clips of golf holes and share course intel with other players. The platform is free to use and is supported by advertising.
+          </div>
+        </Section>
+
+        <Section title="Golf trips">
+          <div style={{ fontSize: 14, color: "rgba(255,255,255,0.65)", lineHeight: 1.7 }}>
+            Tour It helps groups plan golf trips, vote on them and collect quotes. Golf travel companies, hotels and courses sell and run the trips, and your booking is with them under their own terms. Prices on Tour It are estimates until a company quotes you. Companies may pay Tour It a referral fee when you book.
+          </div>
+        </Section>
+
+        <Section title="Text message (SMS) terms">
+          <div style={{ fontSize: 14, color: "rgba(255,255,255,0.65)", lineHeight: 1.7 }}>
+            Tour It trip texts are optional. If you sign up with your number and tick the box, Tour It texts you about your golf trip: voting reminders, changes and what&apos;s coming up. Message frequency varies by trip. Message and data rates may apply. Reply STOP to end them or HELP for help, or email corey@touritgolf.com. Carriers aren&apos;t liable for delayed or undelivered messages. See <a href="/texts" style={{ color: "#4da862" }}>how trip texts work</a> and our <a href="/privacy" style={{ color: "#4da862" }}>Privacy Policy</a>.
           </div>
         </Section>
 

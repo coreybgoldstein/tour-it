@@ -29,6 +29,7 @@ const HIDDEN_EXACT = new Set<string>([
   "/trip-ideas",
   // Group trip planner renders its own header.
   "/plan",
+  "/texts",
   // So does the front page.
   "/",
 ]);
