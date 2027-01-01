@@ -35,6 +35,10 @@
     {
       "path": "/api/cron/loop-check",
       "schedule": "30 12 * * *"
+    },
+    {
+      "path": "/api/cron/course-pages",
+      "schedule": "15 6 * * *"
     }
   ]
 }

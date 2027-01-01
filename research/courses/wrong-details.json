@@ -1,0 +1,701 @@
+[
+ {
+  "id": "9ae9bc16-a75d-4087-92e3-ca5e09469b5d",
+  "name": "Harborside International Golf Center (Starboard)",
+  "field": "year",
+  "have": 1995,
+  "found": 1996,
+  "source": "https://www.harborsidegolf.com/starboard-course/",
+  "note": "Our year is 1995, which is when the Port Course opened the facility. The club says Starboard was added in 1996. The logo is only 118 px wide, the largest on the site."
+ },
+ {
+  "id": "02cc9821-9444-4896-99f8-13f12502104f",
+  "name": "Cantigny Golf",
+  "field": "web",
+  "have": "http://www.cantignygolf.org/",
+  "found": "https://www.cantignygolf.com/",
+  "source": "https://www.cantignygolf.com/",
+  "note": "Under renovation by Todd Quitno. The club says all 27 holes are scheduled to reopen in August 2027, so the photos show the course before the work. Our saved link cantignygolf.org is the old address. Photos are 1995 x 580 and the logo 200 px, the best on the site. City should be Wheaton, we have DuPage County."
+ },
+ {
+  "id": "a781e8f3-a709-44ff-a618-78bde79e37b4",
+  "name": "Sherrill Park Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.sherrillparkgolf.com/"
+ },
+ {
+  "id": "9d0875df-fcd9-41f1-8838-5d5000bcb721",
+  "name": "Soldier Hollow Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://stateparks.utah.gov/parks/wasatch-mountain/soldier-hollow-golf-course/"
+ },
+ {
+  "id": "c5a3ab4e-673b-407a-9e09-927f048156f2",
+  "name": "Wasatch Mountain State Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://stateparks.utah.gov/parks/wasatch-mountain/wasatch-mountain-golf-course/"
+ },
+ {
+  "id": "f036dfe3-dce9-41d6-80c7-53b792a78da6",
+  "name": "Sleepy Hollow Country Club",
+  "field": "zip",
+  "have": "10510",
+  "found": "10591",
+  "source": "https://sleepyhollowcc.org/",
+  "note": "Our zip 10510 is the club mailing address (PO Box in Scarborough). The street address is 777 Albany Post Rd, Sleepy Hollow, NY 10591. 1911 is the founding of the club, golf.com dates the course to 1913. Logo is 183 px wide."
+ },
+ {
+  "id": "13ed6e19-c83b-434b-ad48-2394a6b4daf6",
+  "name": "McCall Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://www.mccall.id.us/165/Golf-Course"
+ },
+ {
+  "id": "8dfd4317-f4f4-428a-97d4-2a46df78a3f5",
+  "name": "White Cloud Nine at Sun Valley",
+  "field": "holes",
+  "have": 18,
+  "found": 9,
+  "source": "https://www.sunvalley.com/things-to-do/Golf/White-Clouds"
+ },
+ {
+  "id": "d1421163-0cb3-44ef-b113-125af4c4bc34",
+  "name": "Bayside Golf Club",
+  "field": "holes",
+  "have": 9,
+  "found": 18,
+  "source": "https://www.golfpass.com/travel-advisor/resorts/nebraska/bayside-golf-club"
+ },
+ {
+  "id": "3613a590-d42d-4e20-b4b0-ac2c723a6b33",
+  "name": "Foster Golf Links",
+  "field": "access",
+  "have": "PRIVATE",
+  "found": "PUBLIC",
+  "source": "https://www.seattlesouthside.com/media/press-releases/foster-golf-links-celebrates-100-years-with-centennial-event-series-in-tukwila/",
+  "note": "WRONG ON FILE: we list it as PRIVATE, it is a public city course. Logo and photos were not missing, these are options."
+ },
+ {
+  "id": "80b94f4e-c620-486d-afb4-49df3646cdfb",
+  "name": "Bobby Jones Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 9,
+  "source": "https://www.bobbyjonesgc.com/"
+ },
+ {
+  "id": "9ee4bbf2-6b1d-4f5c-9ee6-dc1a5d2b8446",
+  "name": "Jekyll Island Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 54,
+  "source": "https://www.jekyllisland.com/activities/golf/courses/"
+ },
+ {
+  "id": "6f413103-9866-48da-a07d-2b7bdb30a4b2",
+  "name": "May River Golf Course",
+  "field": "web",
+  "have": "https://www.palmettobluff.com/",
+  "found": "https://www.montage.com/palmettobluff/experiences/golf/",
+  "source": null,
+  "note": "We have 2004; Palmetto Bluff says it opened in 2005 (golfpass says 2004). Access: part of the private Palmetto Bluff Club, but the Montage resort sells rounds, so PUBLIC under the resort rule; treat as resort guests and members. Only logo is a 192px resort tree, so none given."
+ },
+ {
+  "id": "6f413103-9866-48da-a07d-2b7bdb30a4b2",
+  "name": "May River Golf Course",
+  "field": "year",
+  "have": 2004,
+  "found": 2005,
+  "source": "https://www.palmettobluff.com/experience/golf/",
+  "note": "We have 2004; Palmetto Bluff says it opened in 2005 (golfpass says 2004). Access: part of the private Palmetto Bluff Club, but the Montage resort sells rounds, so PUBLIC under the resort rule; treat as resort guests and members. Only logo is a 192px resort tree, so none given."
+ },
+ {
+  "id": "f61131ff-e47c-4c33-901d-134d554b6bb8",
+  "name": "Charleston Municipal Golf Course",
+  "field": "web",
+  "have": "https://www.charlestonmunicipal.com",
+  "found": "https://www.charleston-sc.gov/644/Golf",
+  "source": null,
+  "note": "charlestonmunicipal.com does not connect; the city page is official. We have 1927; the city says it opened July 8, 1929. Yards is my sum of the 18 hole yardages on the city page. No course photos on the city site, and no open-licence one found. The Friends of the Muni nonprofit has photos but is not the operator."
+ },
+ {
+  "id": "f61131ff-e47c-4c33-901d-134d554b6bb8",
+  "name": "Charleston Municipal Golf Course",
+  "field": "year",
+  "have": 1927,
+  "found": 1929,
+  "source": "https://www.charleston-sc.gov/3475/History",
+  "note": "charlestonmunicipal.com does not connect; the city page is official. We have 1927; the city says it opened July 8, 1929. Yards is my sum of the 18 hole yardages on the city page. No course photos on the city site, and no open-licence one found. The Friends of the Muni nonprofit has photos but is not the operator."
+ },
+ {
+  "id": "843f1089-c7c8-48a1-a008-c04a308ba7be",
+  "name": "Shadowmoss Plantation Golf Club",
+  "field": "web",
+  "have": "https://www.shadowmoss.com",
+  "found": "https://www.shadowmossgolf.com/",
+  "source": null,
+  "note": "Our shadowmoss.com is not the club site; replaced. Club now calls itself Shadowmoss Golf & Country Club. We have 1971; the state tourism site says built 1969 to 1970, not confirmed by the club, so year left null. Gallery photos on its site are only 450px."
+ },
+ {
+  "id": "f37ccf76-b1fb-4571-9c83-8aca59e38a16",
+  "name": "Shipyard Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://hiltonheadgolf.net/clubs/shipyard"
+ },
+ {
+  "id": "02af003c-4316-4675-8ea8-33e8321b2b12",
+  "name": "Barefoot Resort & Golf - Dye Course",
+  "field": "access",
+  "have": "PUBLIC",
+  "found": "SEMI_PRIVATE",
+  "source": "https://barefootgolf.com/barefoot-golf-courses/dye-course/",
+  "note": "We have PUBLIC; the resort calls Dye its only semi-private course. Visitors can still book. Logo is 334px, gold with small black type, best on light. Gallery photo is the Dye clubhouse from the course."
+ },
+ {
+  "id": "fb15840d-9448-4e25-a932-924faf1a4858",
+  "name": "Caledonia Golf & Fish Club",
+  "field": "web",
+  "have": "https://www.fishclub.com",
+  "found": "https://caledoniagolfandfishclub.com/",
+  "source": null,
+  "note": "WRONG WEBSITE in our data: fishclub.com is a fishing app. We have SEMI_PRIVATE; the club FAQ says it is a public course."
+ },
+ {
+  "id": "fb15840d-9448-4e25-a932-924faf1a4858",
+  "name": "Caledonia Golf & Fish Club",
+  "field": "access",
+  "have": "SEMI_PRIVATE",
+  "found": "PUBLIC",
+  "source": "https://caledoniagolfandfishclub.com/faq",
+  "note": "WRONG WEBSITE in our data: fishclub.com is a fishing app. We have SEMI_PRIVATE; the club FAQ says it is a public course."
+ },
+ {
+  "id": "a77c2698-2e6b-495e-b3ec-db48d7bb20b3",
+  "name": "True Blue Golf Plantation",
+  "field": "web",
+  "have": "https://www.trueblue-golf.com",
+  "found": "https://www.truebluegolf.com/",
+  "source": null,
+  "note": "Our trueblue-golf.com does not connect; replaced. Club name is now True Blue Golf Club."
+ },
+ {
+  "id": "3865b032-def3-4c2d-9765-c0101134a8e5",
+  "name": "University Club of Kentucky",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.uclubkentucky.com/our-course/"
+ },
+ {
+  "id": "38d2c0b0-38ed-40ac-b417-762cbd42d550",
+  "name": "Charles T. Myers Golf Club",
+  "field": "web",
+  "have": "https://www.myersparkcc.com/",
+  "found": "https://www.meckcountygolf.com/charles-t-myers-golf-course/",
+  "source": "https://www.meckcountygolf.com/charles-t-myers-golf-course/",
+  "note": "WRONG DATA: our website is Myers Park Country Club, a different private club. This is the county public course on Harrisburg Rd. Check that our logo and photos are not from Myers Park too. A correct photo is saved at /home/claude/media/kf/w4/img/38d2c0b0-38ed-40ac-b417-762cbd42d550-photo-a.webp"
+ },
+ {
+  "id": "e495862d-0585-4dc3-988c-0cb6ae817f86",
+  "name": "Raleigh Golf Association",
+  "field": "year",
+  "have": 1927,
+  "found": 1929,
+  "source": "https://www.rgagolf.net/",
+  "note": "WRONG DATA: we have 1927 and semi-private. The club says 1929 and public. Original architect not found. The course was fully redesigned, finished fall 2026, so older photos may be out of date. A separate 9-hole course is for stockholders only."
+ },
+ {
+  "id": "e495862d-0585-4dc3-988c-0cb6ae817f86",
+  "name": "Raleigh Golf Association",
+  "field": "access",
+  "have": "SEMI_PRIVATE",
+  "found": "PUBLIC",
+  "source": "https://www.rgagolf.net/",
+  "note": "WRONG DATA: we have 1927 and semi-private. The club says 1929 and public. Original architect not found. The course was fully redesigned, finished fall 2026, so older photos may be out of date. A separate 9-hole course is for stockholders only."
+ },
+ {
+  "id": "8d78d68e-e441-4c85-a794-be6d2b431e26",
+  "name": "Legends Golf Resort Oyster Bay",
+  "field": "year",
+  "have": 1990,
+  "found": 1983,
+  "source": "https://www.legendsgolf.com/oyster-bay",
+  "note": "WRONG DATA: we have 1990, the resort says it opened in 1983. Logo is the white version (412 px). The resort calls it Oyster Bay Golf Links. Yardage is only given as under 6,400."
+ },
+ {
+  "id": "308db072-559d-4a18-99a8-90a7b90e6c94",
+  "name": "Heatherhurst Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.fairfieldglade.com/heatherhurst-brae"
+ },
+ {
+  "id": "3b749cc7-5088-444a-bc4c-678c704a99e3",
+  "name": "Hermitage Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://hermitagegolf.com/about-us/"
+ },
+ {
+  "id": "2828072a-d5e3-4491-9b66-f4ff4ce52849",
+  "name": "The Course at Sewanee",
+  "field": "holes",
+  "have": 18,
+  "found": 9,
+  "source": "https://thecourseatsewanee.com/"
+ },
+ {
+  "id": "029fd16a-52c2-4502-bff8-a389e3c47e7e",
+  "name": "Sweetens Cove Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 9,
+  "source": "https://where2golf.com/usa-georgia/sweetens-cove-golf-club"
+ },
+ {
+  "id": "d6150e4a-ec0b-4ce2-b8c9-b1045d613b0f",
+  "name": "Hunters Run",
+  "field": "holes",
+  "have": 18,
+  "found": 54,
+  "source": "https://huntersrun.net/"
+ },
+ {
+  "id": "07f1736e-8617-43e5-9ca2-d9a1988b0d97",
+  "name": "Kissimmee Oaks Golf Club",
+  "field": "web",
+  "have": "http://www.kissimmeeoaksgolf.com/",
+  "found": "https://oaksnationalgolfclub.com/",
+  "source": null,
+  "note": "RENAMED: now Oaks National Golf Club, rebranded in 2015. The website on file is parked. Gallery photos are only 920 to 960 wide, all the site has."
+ },
+ {
+  "id": "8ed15baf-30ff-46fc-a577-152401461a97",
+  "name": "The Eagles Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://eaglesgolf.com/"
+ },
+ {
+  "id": "2f254d90-0bd7-4cb3-bae4-fb222200cf15",
+  "name": "Omni La Costa Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.historichotels.org/us/hotels-resorts/omni-la-costa-resort/golf"
+ },
+ {
+  "id": "23785f48-710b-4fec-b50a-da60f7a294b3",
+  "name": "Indian Wells Golf Resort",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.indianwellsgolfresort.com/celebrity-course/ ; https://www.indianwellsgolfresort.com/players-course/"
+ },
+ {
+  "id": "1f7e86ee-2cf2-4144-a2b0-a893b91289dc",
+  "name": "Silverado Resort",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.silveradoresort.com/experience/napa-golf/napa-valley-golf-courses/"
+ },
+ {
+  "id": "40128d47-77c5-4ad4-afcd-848c06f589ef",
+  "name": "Dairy Creek Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 9,
+  "source": "https://dairycreekslo.com/"
+ },
+ {
+  "id": "dc65a4bd-6509-43c9-b0ed-8051e99214f7",
+  "name": "Penmar Municipal Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 9,
+  "source": "https://golflink.com/golf-courses/ca/venice/penmar-golf-course"
+ },
+ {
+  "id": "8219d938-57ee-48d0-aca4-48b9e4cd5a58",
+  "name": "Mauna Lani Golf",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://auberge.com/mauna-lani/golf/"
+ },
+ {
+  "id": "4dfe48b7-a3af-493d-a69c-b689dc46ed9b",
+  "name": "Bay Harbor Golf Club",
+  "field": "web",
+  "have": "https://www.bayharborgolfclub.com",
+  "found": "https://www.boynegolf.com/eleven-courses/links-quarry",
+  "source": "https://www.boynegolf.com/eleven-courses/links-quarry",
+  "note": "Old web bayharborgolfclub.com could not be reached; Boyne Golf runs the course and has a page per 18 (Links/Quarry, Quarry/Preserve, Preserve/Links). Logo has dark ink on transparent, needs a light background."
+ },
+ {
+  "id": "371b698c-aa5b-46f3-9f94-8459acc2953d",
+  "name": "Split Rock Golf Course",
+  "field": "web",
+  "have": "https://americangolf.com/golf-courses/split-rock-golf-course/",
+  "found": "https://www.pelhamsplitrock.com/",
+  "source": "https://www.pelhamsplitrock.com/",
+  "note": "Given web page redirects to the American Golf home page; this is the course site. Course says Split Rock opened in 1936 (we have 1935) and that Van Kleek later redesigned it."
+ },
+ {
+  "id": "9969a8b8-1dfa-4c60-88c6-411391ed7c8a",
+  "name": "Van Cortlandt Golf Course",
+  "field": "web",
+  "have": "https://americangolf.com/golf-courses/van-cortlandt-golf-course/",
+  "found": "https://www.golfnyc.com/van-cortlandt-course/",
+  "source": "https://www.golfnyc.com/van-cortlandt-course/",
+  "note": "No longer run by American Golf; GolfNYC is the operator. T. McClure Peters built the 1895 nine, Bendelow expanded it to 18, Stephen Kay did the recent renovation."
+ },
+ {
+  "id": "380076bc-1dbb-4117-ac48-dbf461e17840",
+  "name": "Scarsdale Golf Club",
+  "field": "web",
+  "have": "https://www.scarsdalecc.org/",
+  "found": "https://www.scarsdalegolfclub.org/",
+  "source": "https://www.scarsdalegolfclub.org/",
+  "note": "Web we had (scarsdalecc.org) is wrong; the club site is scarsdalegolfclub.org."
+ },
+ {
+  "id": "3b5d99e5-421d-44fa-8213-bad27b80bbfe",
+  "name": "Sunningdale Country Club",
+  "field": "web",
+  "have": "https://www.sunningdalecc.com/",
+  "found": "https://sunningdale.org",
+  "source": "https://sunningdale.org",
+  "note": "Web we had (sunningdalecc.com) could not be reached; sunningdale.org is the club site. Club formed 1913, this course opened 1918, later changed by Walter Travis (1920) and Tillinghast (1929), renovated by Mike DeVries."
+ },
+ {
+  "id": "bef620c6-48f3-456e-a1c4-7d096303bb34",
+  "name": "Aronimink Golf Club",
+  "field": "zip",
+  "have": "19074",
+  "found": "19073",
+  "source": "https://www.aronimink.org/",
+  "note": "Our zip 19074 is wrong, the club gives 19073. 1896 is the founding of the club; it bought the Newtown Square land in 1926."
+ },
+ {
+  "id": "eebc5f60-399f-4d2b-94e0-cb386c47399a",
+  "name": "Shawnee Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://www.shawneeinn.com/golf-resorts-pa"
+ },
+ {
+  "id": "e5dd2b6b-7dd7-4f85-ab2d-8d3c8e68c0d1",
+  "name": "RTJ Oxmoor Valley Golf",
+  "field": "holes",
+  "have": 18,
+  "found": 45,
+  "source": "https://www.rtjgolf.com/oxmoorvalley/"
+ },
+ {
+  "id": "d0b11d51-e9ef-4d05-81f1-4679f0c7577a",
+  "name": "Silver Lakes",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.rtjgolf.com/silverlakes/"
+ },
+ {
+  "id": "01e39302-ff84-47f5-a991-00173c5b512c",
+  "name": "Cambrian Ridge",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://www.rtjgolf.com/cambrianridge/"
+ },
+ {
+  "id": "4f684e81-8b03-4991-92a7-afa13f3a89ef",
+  "name": "Magnolia Grove Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 54,
+  "source": "https://www.rtjgolf.com/magnoliagrove/"
+ },
+ {
+  "id": "2a412092-5a01-4e96-9151-20db268d4562",
+  "name": "RTJ Grand National Golf",
+  "field": "holes",
+  "have": 18,
+  "found": 54,
+  "source": "https://www.rtjgolf.com/grandnational/"
+ },
+ {
+  "id": "6ff4d897-9071-4b3e-a3f2-34121fc0c162",
+  "name": "Lakewood Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.rtjgolf.com/lakewood"
+ },
+ {
+  "id": "93d03e3f-19d7-4541-92f7-6dfbb55fdf64",
+  "name": "Hot Springs Country Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.hotspringscc.com/"
+ },
+ {
+  "id": "73056e31-7112-47e3-8c8a-405661f421bc",
+  "name": "Isabella Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://www.explorethevillage.com/isabella-golf-club"
+ },
+ {
+  "id": "2fdf52c8-6b13-4b01-9f42-e86cad685fd4",
+  "name": "Osage National Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://osagenational.com/course-details/"
+ },
+ {
+  "id": "7a1bbbc3-6530-4feb-a49a-cf4d6141b645",
+  "name": "Top of the Rock Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 9,
+  "source": "https://bigcedar.com/golf/top-of-the-rock-course/"
+ },
+ {
+  "id": "cb52d5d5-6f6c-42be-bb07-9c6fd0071f48",
+  "name": "Shangri La Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://www.shangrilaok.com/golf"
+ },
+ {
+  "id": "e2b9973a-eb66-424f-a722-0514958c28c3",
+  "name": "BlackHorse Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.blackhorsegolfclub.com/golf"
+ },
+ {
+  "id": "0e1af11a-86ea-4a27-a231-190916ba01b0",
+  "name": "Fields Ranch - East Course",
+  "field": "zip",
+  "have": "75034",
+  "found": "75033",
+  "source": "https://fieldsranch.com/",
+  "note": "Course is closed January and February 2027 ahead of the 2027 PGA Championship. Site gives zip 75033; the record has 75034."
+ },
+ {
+  "id": "4fe6e532-78ae-41b4-b8ee-1bbb4846f26b",
+  "name": "Fields Ranch - West Course",
+  "field": "web",
+  "have": "https://www.fieldsfriscoranch.com/golf",
+  "found": "https://fieldsranch.com/golf#west-course",
+  "source": "https://fieldsranch.com/",
+  "note": "WRONG DATA ON FILE: access is PRIVATE but the site says both courses are open to members, resort guests and the public. The website on file (fieldsfriscoranch.com) did not load. Site gives zip 75033; the record has 75034."
+ },
+ {
+  "id": "4fe6e532-78ae-41b4-b8ee-1bbb4846f26b",
+  "name": "Fields Ranch - West Course",
+  "field": "access",
+  "have": "PRIVATE",
+  "found": "PUBLIC",
+  "source": "https://fieldsranch.com/contact-us",
+  "note": "WRONG DATA ON FILE: access is PRIVATE but the site says both courses are open to members, resort guests and the public. The website on file (fieldsfriscoranch.com) did not load. Site gives zip 75033; the record has 75034."
+ },
+ {
+  "id": "4fe6e532-78ae-41b4-b8ee-1bbb4846f26b",
+  "name": "Fields Ranch - West Course",
+  "field": "zip",
+  "have": "75034",
+  "found": "75033",
+  "source": "https://fieldsranch.com/",
+  "note": "WRONG DATA ON FILE: access is PRIVATE but the site says both courses are open to members, resort guests and the public. The website on file (fieldsfriscoranch.com) did not load. Site gives zip 75033; the record has 75034."
+ },
+ {
+  "id": "f34709f5-6f6a-404a-b6b1-32cc1b778689",
+  "name": "The Boulders Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.bouldersclub.com/Default.aspx?p=DynamicModule&pageid=362359&ssid=271797&vnf=1"
+ },
+ {
+  "id": "546c4c4e-05fb-4a34-bd2b-a26d18acf5a5",
+  "name": "Ventana Canyon Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.ventanacanyonclub.com/golf/"
+ },
+ {
+  "id": "189f93b9-8daa-4290-9c58-7b0c06897d8c",
+  "name": "Grayhawk Golf Club - Raptor Course",
+  "field": "web",
+  "have": "https://grayhawkgolf.com/",
+  "found": "https://arcisgolf.com/clubs/grayhawk-golf-club/home",
+  "source": null,
+  "note": null
+ },
+ {
+  "id": "7d918cd6-20a3-4251-8577-a33a308f8fdb",
+  "name": "TPC Scottsdale Stadium Course",
+  "field": "year",
+  "have": 1987,
+  "found": 1986,
+  "source": "https://tpc.com/scottsdale/golf/",
+  "note": "Wrong data we have: year 1987 (the club says it opened in 1986) and SEMI_PRIVATE (the club says both courses are open to the public). Cover is a tournament setup view with the stands up. Gallery shots are 970 px, the largest the club publishes. Logo is only 169 px wide and includes the TPC mark."
+ },
+ {
+  "id": "7d918cd6-20a3-4251-8577-a33a308f8fdb",
+  "name": "TPC Scottsdale Stadium Course",
+  "field": "access",
+  "have": "SEMI_PRIVATE",
+  "found": "PUBLIC",
+  "source": "https://tpc.com/scottsdale/about/",
+  "note": "Wrong data we have: year 1987 (the club says it opened in 1986) and SEMI_PRIVATE (the club says both courses are open to the public). Cover is a tournament setup view with the stands up. Gallery shots are 970 px, the largest the club publishes. Logo is only 169 px wide and includes the TPC mark."
+ },
+ {
+  "id": "56f3a546-3ce1-40ea-869c-831e7ba4766c",
+  "name": "Omni Tucson National Golf Resort",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.tucsonnational.com/"
+ },
+ {
+  "id": "f59f8627-2cce-4e59-8610-6804ef388aea",
+  "name": "Starr Pass Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://www.marriott.com/en-us/hotels/tussp-jw-marriott-tucson-starr-pass-resort-and-spa/golf/"
+ },
+ {
+  "id": "2e90baa1-0e23-46c8-8ead-47600bc47603",
+  "name": "Breckenridge Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://www.golfpass.com/travel-advisor/articles/strike-rockies-gold-at-breckenridge-golf-clubs-award-winning-27-hole-municipal-in-colorado"
+ },
+ {
+  "id": "83412a1e-a90a-470e-b572-464442482e08",
+  "name": "Santa Ana Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://www.santaana.mynewmexicogolf.com/golf-course/course-details"
+ },
+ {
+  "id": "a36fbc05-0f4c-4324-a0da-909f6d145127",
+  "name": "The Revere Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://reveregolf.com/"
+ },
+ {
+  "id": "604e575e-80bb-4e2e-a9bb-0a63518d2040",
+  "name": "Wolf Creek Golf Club",
+  "field": "web",
+  "have": "https://www.wolfcreekgolf.com",
+  "found": "https://golfwolfcreek.com/",
+  "source": null,
+  "note": "Wrong data we have: year 1997 (the club says it opened in 2000), phone (702) 346-9653 is not on its site, and wolfcreekgolf.com did not answer; the working site is golfwolfcreek.com. GolfPass calls it an Arnold Palmer design; Golf Digest lists Dennis C. Rider, with early routing by Jim Engh."
+ },
+ {
+  "id": "604e575e-80bb-4e2e-a9bb-0a63518d2040",
+  "name": "Wolf Creek Golf Club",
+  "field": "year",
+  "have": 1997,
+  "found": 2000,
+  "source": "https://golfwolfcreek.com/golf-course/",
+  "note": "Wrong data we have: year 1997 (the club says it opened in 2000), phone (702) 346-9653 is not on its site, and wolfcreekgolf.com did not answer; the working site is golfwolfcreek.com. GolfPass calls it an Arnold Palmer design; Golf Digest lists Dennis C. Rider, with early routing by Jim Engh."
+ },
+ {
+  "id": "2a98c2b6-2527-4083-9d75-91c303821976",
+  "name": "Sand Hollow Resort",
+  "field": "web",
+  "have": "https://sandhollowresorts.com/",
+  "found": "https://sandhollowresort.com/golf/",
+  "source": null,
+  "note": "Facts are for the Championship Course. The resort also has a nine hole Links Course and a short Wee course. sandhollowresorts.com now leads to sandhollowresort.com."
+ },
+ {
+  "id": "c467b374-0019-416b-ad55-5d258e7a4fd1",
+  "name": "Birchwood Country Club",
+  "field": "holes",
+  "have": 18,
+  "found": 9,
+  "source": "https://www.birchwoodcc.org/golf"
+ },
+ {
+  "id": "554caa01-a334-42ca-87a5-9094ba9103de",
+  "name": "Captains Golf Course",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.captainsgolfcourse.com/"
+ },
+ {
+  "id": "7c7c3d2c-fbfd-4598-9508-7b5541874e09",
+  "name": "Newton Commonwealth Golf Course",
+  "field": "year",
+  "have": 1927,
+  "found": 1897,
+  "source": "https://newtongc.com/",
+  "note": "We have 1927. The club's crest and site say it began in 1897 as nine holes; Ross redesigned it later, and the site gives both 1920 and 1927 for that."
+ },
+ {
+  "id": "1f7348ef-1d3a-4295-9e07-5e1a6ec978e6",
+  "name": "Pinehills Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://www.pinehillsgolf.com/"
+ },
+ {
+  "id": "f42352b6-e3c8-45c8-9c49-d6ea3e795e49",
+  "name": "Granite Links Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 27,
+  "source": "https://www.granitelinks.com/about"
+ },
+ {
+  "id": "4c2b78f1-c484-4fef-9f59-aef2d6808498",
+  "name": "Glen Riddle Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 36,
+  "source": "https://glenriddlegolf.com/"
+ },
+ {
+  "id": "a71a4c84-9cf3-4a2b-9783-8f6bafaa8390",
+  "name": "Great Chebeague Golf Club",
+  "field": "holes",
+  "have": 18,
+  "found": 9,
+  "source": "https://www.chebeagueislandgolf.com/the-course"
+ }
+]
