@@ -72,7 +72,7 @@ export async function fillCoursePages(sb: SupabaseClient, pages: CoursePage[], m
   });
   const from = todo.length ? (day * 97) % todo.length : 0, queue = [...todo.slice(from), ...todo.slice(0, from)];
   const filled: Record<string, number> = {}; let courses = 0, failed = 0;
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: 12 }, async () => {
     while (queue.length && Date.now() < stop) {
       const p = queue.shift()!;
       try { const f = await fill(sb, p, rows.get(p.id)!); if (f.length) courses++; for (const k of f) filled[k] = (filled[k] ?? 0) + 1; }
