@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  ApiError, MAX_GOLFERS, body, cleanHome, cleanBudget, cleanCanMake, cleanHandicap, cleanName, db, groupView, handle, hash,
+  ApiError, MAX_DATES, MAX_GOLFERS, body, cleanWindows, cleanHome, cleanBudget, cleanCanMake, cleanHandicap, cleanName, db, groupView, handle, hash,
   isCaptain, limit, loadBallot, loadGolfers, loadTrip, myGolfer, newId, newSecret, now, ok, setGolfer,
 } from "@/lib/group-trip/server";
-import { voteClosed } from "@/lib/group-trip/deadline";
-import { day } from "@/lib/group-trip/format";
+import { todayIn, voteClosed } from "@/lib/group-trip/deadline";
+import { day, span } from "@/lib/group-trip/format";
+import { tellCaptain } from "@/lib/group-trip/updates";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ slug: string }> };
@@ -32,9 +33,18 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
   const votes = wanted.filter((id): id is string => options.some((o) => o.id === id)).slice(0, 3);
   if (wanted.length && !votes.length) throw new ApiError(409, "Your captain changed the trips. Refresh to see the new ones.");
 
+  // Dates they'd rather do go on the list for everyone.
+  const byName = golfers.find((x) => x.id === (mine?.id ?? b.golferId))?.name ?? cleanName(b.newName), can: Record<string, unknown> = { ...(b.canMake && typeof b.canMake === "object" ? b.canMake : {}) };
+  const added = cleanWindows(b.suggest).filter((w) => w.start && w.end && w.start >= todayIn()).slice(0, 2).flatMap((w) => {
+    const same = t.windows.find((x) => x.start === w.start && x.end === w.end);
+    can[same?.id ?? w.id] = true;
+    return same || t.windows.some((x) => x.id === w.id) ? [] : [{ id: w.id, start: w.start, end: w.end, by: byName }];
+  }).slice(0, Math.max(0, MAX_DATES - t.windows.length));
+  t.windows = [...t.windows, ...added];
+
   const answers = {
     homeAirport: cleanHome(b.homeAirport), handicap: cleanHandicap(b.handicap), maxBudget: cleanBudget(b.maxBudget),
-    canMake: cleanCanMake(b.canMake, t.windows), answeredAt: now(), updatedAt: now(),
+    canMake: cleanCanMake(can, t.windows), answeredAt: now(), updatedAt: now(),
   };
 
   let id: string, secret: string | null = null;
@@ -62,6 +72,11 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
     ok(await db().from("GroupTripGolfer").insert({ id, tripId: t.id, name, sortOrder: golfers.length, claimHash: hash(secret), ...answers }));
   }
 
+  if (added.length) {
+    ok(await db().from("GroupTrip").update({ windows: t.windows, updatedAt: now() }).eq("id", t.id));
+    const when = added.map((w) => span(w.start, w.end)).join(" and ");
+    await tellCaptain(t, { short: `${byName} suggested ${when}.`, subject: "New dates for your golf trip", text: `${byName} can do ${when}, so we added it to the list. Everyone can say if it works for them.\n\n${req.nextUrl.origin}/plan/${t.slug}\n\nTour It` }).catch((e) => console.error("[group-trips] dates note", e));
+  }
   if (options.length) {
     ok(await db().from("GroupTripVote").delete().eq("golferId", id));
     if (votes.length) ok(await db().from("GroupTripVote").insert(votes.map((optionId, i) => ({ id: newId(), tripId: t.id, golferId: id, optionId, rank: i + 1 }))));

@@ -46,7 +46,7 @@ function Months({ first, cell }: { first?: string; cell: (date: string) => { cla
 }
 
 /** Tap the first day, tap the last day. It stays open so you can add more. */
-export function RangeCalendar({ windows, onChange }: { windows: DateWindow[]; onChange: (w: DateWindow[]) => void }) {
+export function RangeCalendar({ windows, near, onChange }: { windows: DateWindow[]; /** Open on this month when nothing is picked yet. */ near?: string; onChange: (w: DateWindow[]) => void }) {
   const [from, setFrom] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const done = windows.filter((w) => w.start && w.end);
@@ -64,7 +64,7 @@ export function RangeCalendar({ windows, onChange }: { windows: DateWindow[]; on
       <p className={css.calHelp} role="status">
         {from ? <>Starting <b>{day(from, { weekday: "short", month: "short", day: "numeric" })}</b>. Now tap the last day.</> : full ? "That's six options, plenty for a vote." : done.length ? "Got it. Tap two more days to add another option." : "Tap the first day, then the last day."}
       </p>
-      <Months first={done[0]?.start} cell={(d) => {
+      <Months first={done[0]?.start ?? near} cell={(d) => {
         const w = done.find((x) => d >= x.start && d <= x.end);
         const live = !!from && d >= lo! && d <= hi!;
         const cls = [css.day];

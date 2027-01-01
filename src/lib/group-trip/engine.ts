@@ -98,6 +98,22 @@ function costLines(c: Candidate, rounds: number, a: Answers): CostLine[] {
   ];
 }
 
+const seasonal = (d: Destination, w: DateWindow | null) => {
+  const month = w ? +w.start.slice(5, 7) : 0, [from, to] = d.season;
+  return !w || (from <= to ? month >= from && month <= to : month >= from || month <= to);
+};
+
+/** The same trip on other dates: nights, season and price all move with them. */
+export function onDates(destSlug: string, courses: TripCourse[], w: DateWindow, { golfers, answers: a }: Pick<MatchInput, "golfers" | "answers">) {
+  const d = DESTINATIONS.find((x) => x.slug === destSlug);
+  if (!d) return null;
+  const rounds = num(a, "rounds") ?? 3, nights = nightsBetween(w.start, w.end), inSeason = seasonal(d, w), base = price(d, courses, rounds, nights, inSeason, a).total;
+  const legs = golfers.map((g) => travel(g.homeAirport, d.airport, d.airportMin));
+  const avg = golfers.length ? legs.reduce((s, l) => s + base + l.cost, 0) / golfers.length : base + travel(null, d.airport, 0).cost;
+  const costs = costLines({ d, courses, w, nights, base, avg, legs, canMake: 0, quality: 0, longest: 0, guest: courses.some((c) => c.guest), inSeason, score: 0 }, rounds, a);
+  return { baseCost: Math.round(base), avgCost: Math.round(avg), costs };
+}
+
 function search({ golfers, windows, answers: a }: MatchInput) {
   const ws: (DateWindow | null)[] = validWindows(windows);
   if (!ws.length) ws.push(null);
@@ -146,9 +162,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
       for (const w of ws) {
         compared++;
         const nights = w ? nightsBetween(w.start, w.end) : Math.max(2, Math.min(5, rounds));
-        const month = w ? +w.start.slice(5, 7) : 0;
-        const [from, to] = d.season;
-        const inSeason = !w || (from <= to ? month >= from && month <= to : month >= from || month <= to);
+        const inSeason = seasonal(d, w);
         const base = price(d, courses, rounds, nights, inSeason, a).total;
         const totals = legs.map((l) => base + l.cost);
         const avg = golfers.length ? totals.reduce((s, x) => s + x, 0) / N : base + travel(null, d.airport, 0).cost;
@@ -210,20 +224,32 @@ export function knowBefore(d: Destination, start?: string) {
   return d.abroad.know + (d.abroad.storms && month >= 6 && month <= 11 ? " It's also hurricane season then." : "");
 }
 
+/** "Tralee Golf Club" reads better as "Tralee" in a sentence. Anything in brackets stays, since it can be a different course. */
+const short = (name: string) => name.replace(/^([^,(]+), ([^,]+)$/, "$1 ($2)").replace(/ (Golf (Club|Links|Course|Resort)|Country Club|GC)(?= \(|$)/, "");
+/** The one or two courses people would book this trip for. */
+const headliners = (courses: TripCourse[]) => {
+  const top = Math.max(...courses.map((x) => x.stars ?? 0)), best = courses.filter((x) => x.stars === top).map((x) => short(x.name));
+  if (top < 4 || !best.length) return null;
+  if (best.length === courses.length && best.length > 2) return "There isn't a weak course in the bunch.";
+  return best.length === 1 ? `${best[0]} is the one to circle.` : best.length <= 3 ? `${said(best)} are the ones to circle.` : null;
+};
+const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 /** Why this trip and what to watch for, straight from the numbers. Used when AI hasn't written one. */
 export function plainNote(c: Candidate, input: MatchInput): AiNote {
   const a = input.answers, target = num(a, "target"), hard = list(a, "ceil")[0] === "Hard ceiling";
   const fun = funFor(c.d.slug, c.w?.start ?? "", c.w?.end ?? "", wantedFun(a));
-  const got = fun.filter((x) => x.wanted).slice(0, 2).map((x) => x.text);
+  const got = fun.filter((x) => x.wanted).slice(0, 2).map((x) => x.text), around = fun[0]?.text;
   const style = list(a, "style").filter((s) => c.d.tags.includes(s.toLowerCase()));
   const ranked = c.courses.filter((x) => x.rank).length;
+  const month = c.w ? new Date(c.w.start + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }) : "";
   const why = [
-    got.length && `You asked for it and it's here: ${said(got)}.`,
-    style.length && `It's ${said(style.map((s) => s.toLowerCase()))} golf, like you wanted.`,
-    target && c.avg <= target && "It comes in under your number.",
-    ranked && `${ranked} of the courses ${ranked === 1 ? "is" : "are"} nationally ranked.`,
-    c.w && c.inSeason && "Your dates land in its best season.",
-    `A good place to stay: ${c.d.stay.replace(/\.$/, "")}.`,
+    got.length && `You asked, it's here: ${got.join(", ")}.`,
+    style.length && `This is the ${said(style.map((s) => s.toLowerCase()))} golf you're after.`,
+    target && c.avg <= target && "It comes in under what you wanted to spend.",
+    ranked && (ranked === c.courses.length && ranked > 1 ? "Every course here is nationally ranked." : `${COUNT[ranked] ?? ranked} of the courses ${ranked === 1 ? "is" : "are"} nationally ranked.`),
+    headliners(c.courses),
+    !got.length && around && `Off the course: ${around}.`,
+    `Where to stay: ${c.d.stay.replace(/\.$/, "")}.`,
   ].filter((x): x is string => !!x).slice(0, 2).join(" ");
 
   const out = input.golfers.filter((g) => c.w && g.canMake[c.w.id] === false).map((g) => g.name);
@@ -231,13 +257,13 @@ export function plainNote(c: Candidate, input: MatchInput): AiNote {
   const limit = num(a, "fly") ?? (c.d.abroad ? 11 : 6);
   const rides = list(a, "walk").includes("Ride") || /cart|knee|hip|back|walk/.test(text(a, "diet"));
   const first = [
-    target && c.avg > target * 1.03 && (hard ? "It runs over your hard ceiling." : "It runs over your number."),
+    target && c.avg > target * 1.03 && (hard ? "It goes over your hard limit." : "It goes over what you wanted to spend."),
     rides && c.d.tags.includes("walking") && "Some courses here are walking only, so check before you book.",
     out.length && `${said(out)} can't make these dates.`,
-    c.w && !c.inSeason && "These dates are outside its best season, so expect cooler or rougher conditions.",
-    c.longest > limit && `Someone would travel about ${Math.round(c.longest)} hours to get there.`,
-    c.guest && "At least one course makes you stay at the resort.",
-    fun.some((x) => x.wanted && x.shaky) && "MLB is in a lockout, so those games aren't certain.",
+    c.w && !c.inSeason && `${month} isn't the best time of year here, so the weather could go either way.`,
+    c.longest > limit && `It's about ${Math.round(c.longest)} hours door to door for whoever's farthest away.`,
+    c.guest && "You'd have to stay at the resort to play at least one of these.",
+    fun.some((x) => x.wanted && x.shaky) && "Baseball is in a lockout, so those games might not happen.",
     missing.length && `No ${said(missing)} here on your dates.`,
   ].find((x): x is string => !!x) ?? null;
   // Passports and permits always get said, whatever else there is to watch for.

@@ -74,7 +74,7 @@ export default function TripMap({ g }: { g: Ground }) {
       <figcaption>
         <b>Drives from the {g.base.name} area</b>
         <ol>{g.stops.map((s, i) => <li key={s.c.id}><i>{i + 1}</i><span>{s.c.name}</span><b>{minutes(s.min)}</b></li>)}</ol>
-        <small>Where you&apos;d stay is our best guess, so these are estimates, each way. They&apos;ll shift a little once you pick a place.</small>
+        <small>These are one way, if you stay around {g.base.name}. They&apos;ll change a bit once you pick a place.</small>
       </figcaption>
     </figure>
   );

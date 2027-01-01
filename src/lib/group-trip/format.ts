@@ -10,7 +10,12 @@ const noon = (iso: string) => new Date(iso + "T12:00:00");
 export const day = (iso: string, o: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) =>
   noon(iso).toLocaleDateString("en-US", o);
 export const span = (start: string, end: string) =>
-  start && end ? `${day(start)} to ${day(end)}` : "Dates open";
+  start && end ? `${day(start)} to ${start.slice(0, 7) === end.slice(0, 7) ? +end.slice(8) : day(end)}` : "Dates open";
+/** "Jul 7 to 12 or Jul 14 to 19" when the group still has to settle it. */
+export const whenText = (ws: { start: string; end: string }[], start: string, end: string) => {
+  const open = ws.filter((w) => w.start && w.end);
+  return open.length < 2 ? span(start, end) : open.length === 2 ? open.map((w) => span(w.start, w.end)).join(" or ") : `${open.length} dates to choose from`;
+};
 export const addDays = (iso: string, n: number) => {
   const d = noon(iso);
   d.setDate(d.getDate() + n);

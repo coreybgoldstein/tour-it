@@ -12,6 +12,7 @@ export type TripCourse = {
   guest: boolean;
   /** 1-5, how far people fly for it. Used where there's no national rank. */
   stars?: number;
+  /** The course's own website. Added on the way out, never saved with a trip. */ site?: string;
   /** The course's own site. Set for courses that aren't in our course pages yet. */
   url?: string;
 };
@@ -28,7 +29,9 @@ export type Destination = {
   abroad?: { country: string; know: string; /** Storm season runs June to November. */ storms?: true };
 };
 
-export type DateWindow = { id: string; start: string; end: string };
+export type DateWindow = { id: string; start: string; end: string; /** The golfer who suggested it, when it wasn't the captain. */ by?: string };
+/** Who can go when. Names for the captain, a count for everyone else. */
+export type DateVotes = DateWindow & { yes: string[]; no: string[]; waiting: string[] };
 
 export type AnswerValue = string | number | string[];
 export type Answers = Record<string, AnswerValue | undefined>;
@@ -163,6 +166,7 @@ export type CaptainTrip = {
   pickedOptionId: string | null; golfers: CaptainGolfer[];
   options: (OptionView & { ai: AiNote | null; budgetFit: { fits: number; of: number } | null; canMakeIt: number })[];
   budgetsIn: number;
+  /** Every date on the table and who can make it. The final call comes when the trip is locked in. */ dates: DateVotes[];
   /** The deadline day is over. Votes stop until the captain moves it. */
   voteClosed: boolean;
   /** Saved so the captain can get their link back. Never shown to the group. */
@@ -184,7 +188,7 @@ export type CaptainTrip = {
 
 export type GroupView = {
   slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
-  captainName: string; voteDeadline: string | null; windows: DateWindow[];
+  captainName: string; voteDeadline: string | null; windows: (DateWindow & { /** How many said it works. */ yes: number })[];
   pickedOptionId: string | null;
   /** The deadline day is over. Votes stop until the captain moves it. */
   voteClosed: boolean;

@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  ApiError, accountKey, asEngine, body, isCaptain, signedIn, captainKey, captainTrip, captainView, cleanSetup, db, handle, keyMatches, limit,
+  ApiError, accountKey, asEngine, body, cleanWindows, isCaptain, MAX_DATES, signedIn, captainKey, captainTrip, captainView, cleanSetup, db, handle, keyMatches, limit,
   loadBallot, loadGolfers, loadTrip, now, ok, setCaptain, type TripRow,
 } from "@/lib/group-trip/server";
-import { matchTrips } from "@/lib/group-trip/engine";
+import { matchTrips, onDates } from "@/lib/group-trip/engine";
 import { TRIPS } from "@/lib/group-trip/types";
 import { captainSays } from "@/lib/group-trip/messages";
 import { autoTell, captainUpdate, notCaptain } from "@/lib/group-trip/updates";
@@ -108,8 +108,25 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       const { options } = await loadBallot(t.id);
       const o = options.find((x) => x.id === id);
       if (!o) throw new ApiError(404, "That trip isn't on the ballot.");
+      // The captain settles the dates now that everyone has said when they can go, so price it for those.
+      const w = t.windows.find((x) => x.id === b.windowId && x.start && x.end);
+      if (b.windowId && !w) throw new ApiError(409, "Those dates aren't on the list any more. Refresh and pick again.");
+      if (w && (w.start !== o.startDate || w.end !== o.endDate)) {
+        const at = onDates(o.destSlug, o.courses, w, { golfers: (await loadGolfers(t.id)).map(asEngine), answers: t.answers });
+        ok(await db().from("GroupTripOption").update({ startDate: w.start, endDate: w.end, ...(at ?? {}) }).eq("id", o.id));
+        o.startDate = w.start; o.endDate = w.end;
+      }
       ok(await db().from("GroupTrip").update({ status: "LOCKED", pickedOptionId: id, lockedAt: now(), updatedAt: now() }).eq("id", t.id));
       await autoTell(t, { key: `lock:${t.id}:${id}`, subject: `It's on: ${o.destName}`, text: `It's on! ${o.destName}, ${span(o.startDate, o.endDate)}. See the plan and say what you'd change.`, who: notCaptain });
+      break;
+    }
+    case "addDates": { // The captain thinks of another week after the vote went out.
+      const [w] = cleanWindows([b.window]).filter((x) => x.start && x.end);
+      if (!w || t.status === "LOCKED") throw new ApiError(400, "Pick the first and last day.");
+      if (!t.windows.some((x) => x.start === w.start && x.end === w.end)) {
+        if (t.windows.length >= MAX_DATES) throw new ApiError(409, "That's plenty of dates. Take one off before you add another.");
+        ok(await db().from("GroupTrip").update({ windows: [...t.windows, { id: w.id, start: w.start, end: w.end }], updatedAt: now() }).eq("id", t.id));
+      }
       break;
     }
     case "unlock":

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { asEngine, captainTrip, db, handle, limit, loadGolfers, ok } from "@/lib/group-trip/server";
+import { asEngine, captainTrip, db, handle, limit, loadGolfers, ok, withSites } from "@/lib/group-trip/server";
 import { matchTrips } from "@/lib/group-trip/engine";
 import { TRIPS, type SavedPicks } from "@/lib/group-trip/types";
 import { aiNote, aiPicks } from "@/lib/group-trip/ai";
@@ -38,5 +38,5 @@ export const GET = (req: NextRequest, { params }: { params: Promise<{ slug: stri
   }
   const usingAi = !!ai?.picks.length;
   const { picks, compared, destinations, mustPlayMissing, addedMustPlay } = matchTrips(input, spot, swap, ai);
-  return NextResponse.json({ picks, compared, destinations, mustPlayMissing, ai: usingAi, summary: usingAi && !addedMustPlay ? ai!.summary : "" });
+  return NextResponse.json({ picks: picks.map((p) => ({ ...p, courses: withSites(p.courses) })), compared, destinations, mustPlayMissing, ai: usingAi, summary: usingAi && !addedMustPlay ? ai!.summary : "" });
 });

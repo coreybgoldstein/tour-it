@@ -116,7 +116,7 @@ export const FUN: Record<string, Fun[]> = {
 const WANT: Record<string, FunKind[]> = {
   NFL: ["nfl"], "College football": ["cfb"], NBA: ["nba"], "College hoops": ["hoops"], MLB: ["mlb"], NHL: ["nhl"], Concert: ["concert"], "Comedy or a show": ["show"],
   "PGA Tour event": ["pga"], "Horse racing": ["horses"], "UFC or boxing": ["ufc"], Racing: ["racing"],
-  "Distillery or brewery tour": ["drinks"], "Boat day": ["boat"], "Fishing charter": ["fish"], "Short course at sunset": ["shortcourse"], "Hike or outdoors": ["outdoors"], "Big steak dinner": ["food"],
+  "Distillery or brewery tour": ["drinks"], "Boat day": ["boat"], "Fishing charter": ["fish"], "Short course at sunset": ["shortcourse"], "Hike or outdoors": ["outdoors"],
   Breweries: ["drinks"], Casino: ["casino"], Nightlife: ["nightlife"], "Dine out": ["food"],
 };
 const TIMED: FunKind[] = ["nfl", "cfb", "nba", "hoops", "mlb", "nhl", "concert", "show", "pga", "horses", "ufc", "racing"];

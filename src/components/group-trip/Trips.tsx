@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, ChevronDown, Plane } from "lucide-react";
-import { about, likely, near25, nightsBetween, span, usd } from "@/lib/group-trip/format";
+import { AlertTriangle, ChevronDown, ExternalLink, Plane } from "lucide-react";
+import { about, likely, near25, nightsBetween, usd, whenText } from "@/lib/group-trip/format";
 import { sayOdds, type FunItem } from "@/lib/group-trip/fun";
 import { tripPhoto } from "@/lib/group-trip/photos";
 import { airportsOf, place } from "@/lib/group-trip/places";
@@ -16,12 +16,23 @@ import TripMap from "./TripMap";
 import { RouteMap } from "./ui";
 import css from "./groupTrip.module.css";
 
+/** A course, linked to its own website. Ours goes to the Tour It page first, with the site next to it. */
+export function CourseName({ c }: { c: TripCourse }) {
+  const site = c.site ?? c.url, ours = !c.id.startsWith("w:");
+  return (
+    <span className={css.course}>
+      {ours ? <a href={`/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a> : site ? <a href={site} target="_blank" rel="noreferrer">{c.name}</a> : <span>{c.name}</span>}
+      {site && <a href={site} target="_blank" rel="noreferrer" className={css.site} aria-label={`${c.name} website`} title="Course website"><ExternalLink size={15} strokeWidth={2.2} aria-hidden="true" /></a>}
+    </span>
+  );
+}
+
 export function Rounds({ courses }: { courses: TripCourse[] }) {
   return (
     <><ul className={css.rounds}>
-      {courses.map((c) => <li key={c.id}><span>{c.url || !c.id.startsWith("w:") ? <a href={c.url ?? `/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a> : c.name}</span><span>{c.rough && <small>Rough guess</small>}{about(c.fee)}</span></li>)}
+      {courses.map((c) => <li key={c.id}><CourseName c={c} /><span>{c.rough && <small>Rough guess</small>}{about(c.fee)}</span></li>)}
     </ul>
-    {courses.some((c) => c.rough) && <p className={css.roughNote}>Rough guess means we don&apos;t have a price we trust yet. It&apos;s based on similar courses nearby, and we&apos;re still digging.</p>}</>
+    {courses.some((c) => c.rough) && <p className={css.roughNote}>Rough guess means we don&apos;t have a solid price yet, so we went by similar courses nearby.</p>}</>
   );
 }
 
@@ -82,8 +93,8 @@ export function sharedHeadsUp(notes: (string | null | undefined)[]) {
 export const HeadsUp = ({ children }: { children: ReactNode }) => <p className={css.heads}><AlertTriangle size={17} strokeWidth={2.4} aria-hidden="true" /><span>{children}</span></p>;
 
 /** Every card has the same rows in the same order, so four of them line up and read across. */
-export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, writing, said, fun, on, index = 0, deal, onPick, children }: {
-  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; writing?: boolean; /** Already said above the cards. */ said?: string | null; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; children?: ReactNode;
+export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, writing, said, dates = [], fun, on, index = 0, deal, onPick, children }: {
+  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; writing?: boolean; /** Already said above the cards. */ said?: string | null; /** Dates still on the table. */ dates?: { start: string; end: string }[]; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; children?: ReactNode;
 }) {
   const many = rounds > courses.length;
   // The passport line is already above the cards, so only say what's extra here. The full version is under Getting there.
@@ -95,11 +106,11 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
       style={{ "--i": index } as React.CSSProperties}>
       <TripPhoto slug={slug} courses={courses} name={name} sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 320px"><span className={css.flag}>{tag}</span></TripPhoto>
       <div className={css.priceRow}><span className={css.price}>{about(avg)}</span><span>a person<br />{likely(avg)}</span></div>
-      <p className={css.when}><b>{span(start, end)}</b>{many ? `, ${rounds} rounds` : `, ${courses.length} ${courses.length === 1 ? "round" : "rounds"}`}</p>
+      <p className={css.when}><b>{whenText(dates, start, end)}</b>{many ? `, ${rounds} rounds` : `, ${courses.length} ${courses.length === 1 ? "round" : "rounds"}`}</p>
       <TripTags slug={slug} max={3} />
       <div className={css.pitch} aria-live="polite">{writing ? <><p className={css.mut}>Checking this one against your answers</p><i className={css.wait} /><i className={css.wait} /></> : ai && <><p>{ai.why}</p>{watch && <HeadsUp>{watch}</HeadsUp>}</>}</div>
       <ul className={css.cardRounds}>
-        {courses.map((c) => <li key={c.id}><span title={c.name}>{c.url || !c.id.startsWith("w:") ? <a href={c.url ?? `/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a> : c.name}</span><b>{about(c.fee)}{c.rough && <i title="Rough guess">*</i>}</b></li>)}
+        {courses.map((c) => <li key={c.id}><CourseName c={c} /><b>{about(c.fee)}{c.rough && <i title="Rough guess">*</i>}</b></li>)}
       </ul>
       <details className={css.extra}><summary>More about this trip<ChevronDown size={18} className={css.chev} aria-hidden="true" /></summary>
         <FunList items={fun} />
@@ -112,7 +123,7 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
 
 /** What the star next to a price means. Once per page. */
 export const RoughNote = ({ trips }: { trips: { courses: TripCourse[] }[] }) => trips.some((t) => t.courses.some((c) => c.rough))
-  ? <p className={css.fine}>* A rough guess from similar courses nearby. We&apos;re still looking for a price we trust.</p> : null;
+  ? <p className={css.fine}>* We don&apos;t have a solid price for this one yet, so we went by similar courses nearby.</p> : null;
 
 export const COST_NAME: Record<CostLine["kind"] | "there", string> = { golf: "Golf", stay: "Lodging", food: "Food and drinks", around: "Getting around", there: "Getting there" };
 
@@ -122,7 +133,7 @@ function PortInfo({ p, g, best }: { p: Port; g: Ground; best: boolean }) {
     <div className={css.port}>
       <Plane size={20} aria-hidden="true" />
       <p><b>{p.city} ({p.code})</b>{best ? "" : ", the closest airport"}<br />
-        {p.small ? (g.abroad ? "You'd connect on the way from the US." : "It's a smaller airport, so most people connect.") : g.abroad ? "Some US cities fly there direct." : "A big airport, so there are plenty of flights."}<br />
+        {p.small ? (g.abroad ? "You'd connect on the way from the US." : "It's a smaller airport, so you'll probably connect.") : g.abroad ? "You can fly direct from some US cities." : "It's a big airport, so you'll have plenty of flights to pick from."}<br />
         About {minutes(p.toBase)} by car to the {g.base.name} area, where you&apos;d likely stay.</p>
     </div>
   );
@@ -134,13 +145,13 @@ function More({ kind, amount, g, nights, rounds }: { kind: CostLine["kind"] | "t
   if (kind === "golf") return (
     <>
       <ul className={css.moreList}>{g.stops.map(({ c, min }) => <li key={c.id}><span><b>{c.name}</b><small>{c.rough ? "Rough guess at the price" : c.est ? "Our estimate" : "Published rate"}, {near(min)}{c.guest ? ". You have to stay at the resort to play it" : ""}</small></span><b>{about(c.fee)}</b></li>)}</ul>
-      {rounds != null && rounds > g.stops.length && <p>{rounds} rounds on {g.stops.length} courses, so you&apos;d play some twice.</p>}
-      {g.stops.some((s) => s.c.est || s.c.rough) && <p>A quote replaces the estimates with real prices.</p>}
+      {rounds != null && rounds > g.stops.length && <p>That&apos;s {rounds} rounds on {g.stops.length} courses, so you&apos;d get a second crack at some of them.</p>}
+      {g.stops.some((s) => s.c.est || s.c.rough) && <p>Once you pick a trip, we&apos;ll get you real prices to replace the estimates.</p>}
     </>
   );
-  if (kind === "stay") return <><p><b>{g.d.stay}.</b></p><p>That&apos;s our best guess at the area until you pick a place. It&apos;s {g.gate ? `about ${minutes(g.gate.toBase)} from ${g.gate.city} airport, or ${minutes(g.port.toBase)} from ${g.port.city}` : `about ${minutes(g.port.toBase)} from the airport`}. Your courses are about {g.stops.length > 1 ? `${minutes(Math.min(...g.stops.map((s) => s.min)))} to ${minutes(g.longest.min)}` : minutes(g.longest.min)} away.</p></>;
-  if (kind === "food") return <p>Works out to about {usd(Math.round(amount / (nights + 1) / 5) * 5)} a day each. It&apos;s a ballpark for this area, based on how you said you&apos;d eat.</p>;
-  if (kind === "around") return <><p>Your longest drive is <b>{g.longest.c.name}</b>, about {minutes(g.longest.min)} each way.</p><p>All the driving adds up to about {Math.max(1, Math.round(g.total / 60))} {Math.round(g.total / 60) > 1 ? "hours" : "hour"} over the trip, airport included.{g.total > 480 ? " That's a lot of time in the car, so a van with a driver is worth pricing." : ""}</p></>;
+  if (kind === "stay") return <><p><b>{g.d.stay}.</b></p><p>That&apos;s where we&apos;d start looking. It&apos;s {g.gate ? `about ${minutes(g.gate.toBase)} from ${g.gate.city} airport, or ${minutes(g.port.toBase)} from ${g.port.city}` : `about ${minutes(g.port.toBase)} from the airport`}, and your courses are about {g.stops.length > 1 ? `${minutes(Math.min(...g.stops.map((s) => s.min)))} to ${minutes(g.longest.min)}` : minutes(g.longest.min)} away.</p></>;
+  if (kind === "food") return <p>Figure about {usd(Math.round(amount / (nights + 1) / 5) * 5)} a day each for meals and drinks, going by how you said you like to eat.</p>;
+  if (kind === "around") return <><p>The longest drive is to <b>{g.longest.c.name}</b>, about {minutes(g.longest.min)} each way.</p><p>Plan on about {Math.max(1, Math.round(g.total / 60))} {Math.round(g.total / 60) > 1 ? "hours" : "hour"} in the car over the whole trip.{g.total > 480 ? " We'd look at a van with a driver, so nobody gets stuck behind the wheel." : ""}</p></>;
   return (
     <>
       {g.gate && <PortInfo p={g.gate} g={g} best />}
@@ -182,7 +193,7 @@ export function TripDetail({ destName, destAirport, airportMin, base, costs, gol
     <section className={css.detail} key={destName}>
       <h2>What everyone pays for {destName}</h2>
       <div className={css.detailGrid}>
-        {costs && <CostList costs={costs} there={there} thereNote="Group average. It's different for each of you, see below" totalNote="Average per person" trip={trip} showPort />}
+        {costs && <CostList costs={costs} there={there} thereNote="Average for the group. Everyone's own number is below" totalNote="Average per person" trip={trip} showPort />}
         <div className={css.maps}>
           {g && <TripMap g={g} />}
           {!g?.abroad && <RouteMap destAirport={destAirport} destName={destName} homes={golfers.map((x) => x.homeAirport)} />}
@@ -207,7 +218,8 @@ export function TripDetail({ destName, destAirport, airportMin, base, costs, gol
               </tbody>
             </table>
           </div>
-          <p className={css.fine}>These are ballparks to get you close, not quotes. Golf uses public rates, travel is estimated from distance instead of live fares, and food is a rough daily number based on how you said you&apos;d eat.{costs ? " Tips, caddies and tickets to games or shows are extra." : " This vote went out before we added food, so food and drinks are extra."}</p>
+          <div className={css.promise}><p><b>We&apos;ll do everything we can to get you the best price.</b> These numbers are our best estimate, so you can compare trips. Once you lock one in, we can have golf travel companies compete for your group and bring you real quotes.</p>
+            <p>Golf is based on posted rates, travel on how far everyone&apos;s coming, and food on how you like to eat.{costs ? " Tips, caddies and event tickets are extra." : " This vote went out before we added food, so meals and drinks are extra."}</p></div>
         </div>
       </div>
     </section>

@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { showToast } from "@/lib/toast";
-import { about, day, span, usd } from "@/lib/group-trip/format";
+import { about, day, span, usd, whenText } from "@/lib/group-trip/format";
 import { funFor } from "@/lib/group-trip/fun";
 import { HERO, tripPhoto } from "@/lib/group-trip/photos";
 import { place } from "@/lib/group-trip/places";
 import { travel } from "@/lib/group-trip/travel";
 import { landsNextDay } from "@/lib/group-trip/booked";
-import type { GroupView } from "@/lib/group-trip/types";
+import type { DateWindow, GroupView } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
 import { Emblem, PhotoCredit, Poster } from "./Place";
 import { Pic } from "./Reveal";
@@ -18,13 +18,14 @@ import { BookedList } from "./Booked";
 import { GroupBooking } from "./Booking";
 import Travel from "./Travel";
 import { ReachForm, UpdateList, newReach, type ReachDraft } from "./Updates";
+import { RangeCalendar } from "./Calendar";
 import PlanBoard, { type Weigh } from "./PlanBoard";
 import { CostList, FunList, Rounds, TripHero } from "./Trips";
 import { HandicapInput, PlacePick, Shell, api, message } from "./ui";
 import css from "./groupTrip.module.css";
 
-type Mine = { golferId: string; newName: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null; canMake: Record<string, boolean>; votes: string[] };
-const EMPTY: Mine = { golferId: "", newName: "", homeAirport: null, handicap: null, maxBudget: null, canMake: {}, votes: [] };
+type Mine = { golferId: string; newName: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null; canMake: Record<string, boolean>; /** "Not sure yet", so we can move on without an answer. */ unsure: boolean; suggest: DateWindow[]; votes: string[] };
+const EMPTY: Mine = { golferId: "", newName: "", homeAirport: null, handicap: null, maxBudget: null, canMake: {}, unsure: false, suggest: [], votes: [] };
 const NEW = "new", PLACE = ["1st", "2nd", "3rd"];
 const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -39,13 +40,13 @@ export default function GroupVote({ slug }: { slug: string }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [who, setWho] = useState<string | null>(null);
+  const [who, setWho] = useState<string | null>(null), [offer, setOffer] = useState(false);
   const [draft, setDraft] = useState<ReachDraft | null>(null);
   const url = `/api/group-trips/${slug}/group`;
 
   const accept = useCallback((t: GroupView) => {
     setTrip(t);
-    if (t.me) setF({ golferId: t.me.id, newName: "", homeAirport: t.me.homeAirport, handicap: t.me.handicap, maxBudget: t.me.maxBudget, canMake: t.me.canMake, votes: t.me.votes });
+    if (t.me) setF({ golferId: t.me.id, newName: "", homeAirport: t.me.homeAirport, handicap: t.me.handicap, maxBudget: t.me.maxBudget, canMake: t.me.canMake, unsure: t.me.answered && !Object.keys(t.me.canMake).length, suggest: [], votes: t.me.votes });
     setSaved(!!t.me?.answered);
   }, []);
   useEffect(() => {
@@ -114,7 +115,7 @@ export default function GroupVote({ slug }: { slug: string }) {
             {picked.costs && <CostList trip={{ slug: picked.destSlug, courses: picked.courses, start: picked.start, end: picked.end }} costs={picked.costs} there={f.homeAirport ? travel(f.homeAirport, picked.destAirport, picked.airportMin).cost : Math.max(0, picked.avgCost - picked.baseCost)} thereNote={f.homeAirport ? `From ${place(f.homeAirport)?.name}` : "Group average"} totalNote={f.homeAirport ? "For you" : "Average per person"} />}
             <h2 style={{ marginTop: 34 }}>The courses</h2>
             <div style={{ marginTop: 12 }}><Rounds courses={picked.courses} /></div>
-            <p className={css.hint}>Tap a course to scout it. Prices are ballparks.</p>
+            <p className={css.hint}>Tap a course to see it. Prices are our best estimate until the real ones come in.</p>
             <h2 style={{ marginTop: 34 }}>The crew</h2>
             <p style={{ marginTop: 8 }}>{trip.golfers.map((g) => g.name).join(", ")}</p>
             {trip.me?.reach && <><h2 style={{ marginTop: 34 }}>Your updates</h2><ReachForm id="reach" reach={trip.me.reach} canText={trip.canText} draft={reach} busy={busy} note="" onDraft={setDraft} onSave={(b) => saveReach(b, null)} /></>}
@@ -152,7 +153,10 @@ export default function GroupVote({ slug }: { slug: string }) {
     if (f.maxBudget && f.maxBudget < 200) return setErr(`Your max is ${usd(f.maxBudget)}. Fix it, or leave it blank.`);
     setBusy(true); setErr("");
     try {
-      const { golferId, newName, ...rest } = f;
+      const { golferId, newName, unsure, ...rest } = f;
+      // They tapped the dates that work, so the rest don't. Nothing tapped means they haven't said.
+      const said = !unsure && (saidYes || noneWork);
+      rest.canMake = said ? Object.fromEntries(trip.windows.map((w) => [w.id, f.canMake[w.id] === true])) : {};
       const r = await api<{ trip: GroupView }>(url, { method: "POST", body: { ...rest, ...(golferId === NEW ? { newName } : { golferId }) } });
       accept(r.trip); setSaved(true);
       showToast(r.trip.options.length ? "Vote counted." : "Got it. Your captain can see it now.", "success");
@@ -169,10 +173,13 @@ export default function GroupVote({ slug }: { slug: string }) {
   const topOption = trip.options.find((o) => tripPhoto(o.destSlug, o.courses)), top = topOption && tripPhoto(topOption.destSlug, topOption.courses), topAt = topOption?.destSlug;
 
   // The bar at the bottom always says the next thing to do.
+  const saidYes = trip.windows.some((w) => f.canMake[w.id] === true) || f.suggest.length > 0, noneWork = trip.windows.length > 0 && trip.windows.every((w) => f.canMake[w.id] === false);
+  const needDates = trip.windows.length > 0 && !saidYes && !noneWork && !f.unsure, steps = count ? 3 : 2;
   const noName = !f.golferId || (f.golferId === NEW && !f.newName.trim());
   const next: { say: string; label: string; ready: boolean; run: () => void } =
-    noName ? { say: count ? "Step 1 of 2" : "First things first", label: f.golferId === NEW ? "Add your name" : "Tap your name", ready: false, run: () => go("who") }
-    : count && !f.votes.length ? { say: "Step 2 of 2", label: "Pick your favorite", ready: false, run: () => go("rank") }
+    noName ? { say: `Step 1 of ${steps}`, label: f.golferId === NEW ? "Add your name" : "Tap your name", ready: false, run: () => go("who") }
+    : needDates ? { say: `Step 2 of ${steps}`, label: "Pick your dates", ready: false, run: () => go("when") }
+    : count && !f.votes.length ? { say: "Step 3 of 3", label: "Pick your favorite", ready: false, run: () => go("rank") }
     : saved ? { say: "You can change it any time", label: count ? "Vote counted" : "Sent", ready: false, run: () => go("standings") }
     : { say: count ? (f.votes.length === 1 && count > 1 ? "Add a 2nd choice, or vote now" : `1st: ${nameOf(f.votes[0])}`) : "Your captain sees it right away", label: busy ? "Saving" : trip.me?.votes.length ? "Update my vote" : count ? "Count my vote" : trip.me ? "Update my answers" : "Send my answers", ready: true, run: submit };
 
@@ -183,7 +190,7 @@ export default function GroupVote({ slug }: { slug: string }) {
       <div className={css.ballot}>
         <div className={css.ballotTop}><Pic path={top?.path ?? HERO.kapalua.path} alt="" sizes="(max-width: 600px) 100vw, 560px" priority low={!!top} /><span>{top?.name ?? `${HERO.kapalua.name}, ${HERO.kapalua.where}`}{topAt && top?.path.startsWith("/") && <PhotoCredit slug={topAt} />}</span></div>
         <h1>{trip.me ? `You're on ${trip.name}` : `${captain} wants you on ${trip.name}`}</h1>
-        <p className={css.hint}>{count ? `Tap your name, rank the ${count === 1 ? "trip" : "trips"}, done. No login, no app.` : "Takes about a minute. No login, no app."}{trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
+        <p className={css.hint}>{count ? `Tap your name, say when you can go, pick your favorites. No login, no app.` : "Takes about a minute. No login, no app."}{trip.voteDeadline ? ` Vote by ${day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" })}.` : ""}</p>
 
         {trip.updates.length > 0 && <div className={css.latest}><h2>Latest from {captain}</h2><UpdateList list={trip.updates.slice(0, 3)} from={captain} /></div>}
         {trip.me && trip.me.votes.length > 0 && <div id="standings" className={css.stand}>
@@ -198,15 +205,32 @@ export default function GroupVote({ slug }: { slug: string }) {
           {!trip.me && <div role="group" aria-label="Who are you?">
             <div className={css.chips}>
               {trip.golfers.map((g) => <button key={g.id} type="button" disabled={g.claimed} aria-pressed={f.golferId === g.id} onClick={() => set({ golferId: g.id, ...g.prefill })}>{g.name}{g.claimed ? " (answered)" : ""}</button>)}
-              <button type="button" aria-pressed={f.golferId === NEW} onClick={() => set({ golferId: NEW, homeAirport: null, handicap: null, canMake: {} })}>I&apos;m not listed</button>
+              <button type="button" aria-pressed={f.golferId === NEW} onClick={() => set({ golferId: NEW, homeAirport: null, handicap: null, canMake: {}, unsure: false, suggest: [] })}>I&apos;m not listed</button>
             </div>
             {f.golferId === NEW && <input className={css.in} style={{ marginTop: 12 }} aria-label="Your name" placeholder="Your name" maxLength={40} value={f.newName} onChange={(e) => set({ newName: e.target.value })} />}
           </div>}
           <div className={css.field}><h3>Where are you coming from?</h3><p className={css.hint}>{count ? "So you see your price, not the average." : `So ${captain} can price your trip in.`}</p><PlacePick value={f.homeAirport} ariaLabel="Coming from" onChange={(homeAirport) => set({ homeAirport })} /></div>
         </section>
 
+        <section id="when" className={css.step}>
+          <StepHead n={2} done={!needDates && trip.windows.length > 0} title={trip.windows.length ? "When can you go?" : "Any dates in mind?"} />
+          <p className={css.askNow}>{trip.windows.length ? `Tap every date that works. ${captain} picks the final one.` : `${captain} hasn't set dates yet, so throw some out there.`}</p>
+          <div className={css.whens}>
+            {trip.windows.map((w) => <button key={w.id} type="button" aria-pressed={f.canMake[w.id] === true} onClick={() => set({ canMake: { ...Object.fromEntries(trip.windows.map((x) => [x.id, f.canMake[x.id] === true])), [w.id]: f.canMake[w.id] !== true }, unsure: false })}>
+              <i>{f.canMake[w.id] === true && <Check size={18} strokeWidth={3.2} aria-hidden="true" />}</i><b>{span(w.start, w.end)}</b><small>{[day(w.start, { weekday: "short" }) + " to " + day(w.end, { weekday: "short" }), w.by && `${w.by}'s idea`, w.yes > 0 && `${w.yes} can go`].filter(Boolean).join(", ")}</small>
+            </button>)}
+            {f.suggest.map((w) => <button key={w.id} type="button" aria-pressed="true" aria-label={`Take off ${span(w.start, w.end)}`} onClick={() => set({ suggest: f.suggest.filter((x) => x.id !== w.id) })}><i><Check size={18} strokeWidth={3.2} aria-hidden="true" /></i><b>{span(w.start, w.end)}</b><small>Your idea</small></button>)}
+          </div>
+          {trip.windows.length > 0 && <div className={css.chips}>
+            <button type="button" aria-pressed={noneWork && !f.suggest.length} onClick={() => set({ canMake: Object.fromEntries(trip.windows.map((w) => [w.id, false])), unsure: false })}>None of these</button>
+            <button type="button" aria-pressed={f.unsure} onClick={() => set({ canMake: {}, suggest: [], unsure: true })}>Not sure yet</button>
+          </div>}
+          {f.suggest.length < 2 && (offer || !trip.windows.length ? <div className={css.field}><h3>{trip.windows.length ? "What would work better?" : "Tap your first and last day"}</h3><RangeCalendar near={trip.windows[0]?.start} windows={[]} onChange={(ws) => { const w = ws.at(-1); if (w) { set({ suggest: [...f.suggest, w], unsure: false }); setOffer(false); } }} /></div>
+            : <button type="button" className={css.link} onClick={() => setOffer(true)}>Suggest other dates</button>)}
+        </section>
+
         {count > 0 ? <section id="rank" className={css.step}>
-          <StepHead n={2} done={f.votes.length > 0} title={count === 1 ? "Vote for it" : count > 3 ? "Pick your top three" : "Rank the trips"} />
+          <StepHead n={3} done={f.votes.length > 0} title={count === 1 ? "Vote for it" : count > 3 ? "Pick your top three" : "Rank the trips"} />
           <p className={css.askNow} role="status">{ask}</p>
           {count > 1 && <ol className={css.slots} aria-label="Your ranking">
             {Array.from({ length: Math.min(3, count) }, (_, i) => (
@@ -221,7 +245,7 @@ export default function GroupVote({ slug }: { slug: string }) {
                 <article key={o.id} className={css.voteCard} data-on={r >= 0}>
                   <div className={css.voteShot}>{pic ? <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" /> : <Poster slug={o.destSlug} courses={o.courses} />}{pic && <Emblem slug={o.destSlug} courses={o.courses} />}{r >= 0 && <em>{PLACE[r]} choice</em>}</div>
                   <div className={css.voteMain}>
-                    <span><b>{o.destName}</b><br /><span className={css.sm}>{span(o.start, o.end)}, {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}</span></span>
+                    <span><b>{o.destName}</b><br /><span className={css.sm}>{whenText(trip.windows, o.start, o.end)}, {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}</span></span>
                     <span className={css.votePrice}><b>{about(priceFor(o))}</b><br /><span className={css.sm}>{f.homeAirport ? "for you, all in" : "average, all in"}</span></span>
                   </div>
                   <TripTags slug={o.destSlug} max={3} />
@@ -240,19 +264,12 @@ export default function GroupVote({ slug }: { slug: string }) {
         </section> : <section className={css.step}><StepHead title="The trips are coming" /><p className={css.hint}>{captain} is still picking. Fill in your part now and vote from this same link later.</p></section>}
 
         <section className={css.step}>
-          <StepHead n={count ? 3 : 2} done={!!trip.me?.reach} title={trip.canText ? "Get trip texts" : "Get updates"} note="Optional" />
+          <StepHead n={count ? 4 : 3} done={!!trip.me?.reach} title={trip.canText ? "Get trip texts" : "Get updates"} note="Optional" />
           <ReachForm id="reach" reach={trip.me?.reach ?? null} canText={trip.canText} draft={reach} busy={busy} note={trip.me?.votes.length ? "We'll tell you which trip wins, and about any changes." : "Not ready to vote? We'll remind you before it closes, then tell you which trip wins."} onDraft={setDraft} onSave={(b) => saveReach(b, f.golferId && f.golferId !== NEW ? f.golferId : null)} />
         </section>
 
         <section className={css.step}>
-          <StepHead n={count ? 4 : 3} title={`Help ${captain} out`} note="Optional" />
-          {trip.windows.length > 0 && <div className={css.field} role="group" aria-label="Which dates work?">
-            <h3>Which dates work?</h3><p className={css.hint}>Tap off the ones you can&apos;t make.</p>
-            <div className={css.chips}>
-              {trip.windows.map((w) => <button key={w.id} type="button" className={css.can} aria-pressed={f.canMake[w.id] !== false}
-                onClick={() => { const c = { ...f.canMake }; if (c[w.id] === false) delete c[w.id]; else c[w.id] = false; set({ canMake: c }); }}>{span(w.start, w.end)}</button>)}
-            </div>
-          </div>}
+          <StepHead n={count ? 5 : 4} title={`Help ${captain} out`} note="Optional" />
           <div className={css.field}>
             <h3><label htmlFor="max">The most you&apos;d spend, all in</label></h3>
             <p className={css.hint}>Golf, lodging, food and travel. Private: {captain} only sees how many people each trip works for, never your number.</p>

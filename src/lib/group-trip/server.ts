@@ -17,7 +17,8 @@ import { voteClosed } from "./deadline";
 import { textsReady } from "./text";
 import { reachView, recentUpdates } from "./updates";
 import { safeSite } from "./booking";
-import type { AiNote, BookBy, PlanItem, CostLine, CaptainTrip, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
+import SITES from "./courseSites.json";
+import type { AiNote, BookBy, PlanItem, CostLine, CaptainTrip, DateVotes, DateWindow, EngineGolfer, GroupView, OptionView, SavedPicks, TripCourse } from "./types";
 
 // Group trips have no login. The captain's browser holds a secret key and each
 // golfer's browser holds a secret for the name he claimed. Only hashes are
@@ -153,12 +154,23 @@ export const asEngine = (g: GolferRow): EngineGolfer => ({
   id: g.id, name: g.name, homeAirport: g.homeAirport, maxBudget: g.maxBudget, canMake: g.canMake ?? {},
 });
 
+/** Who can make each date. The captain put up the first ones, so those work for them unless they say otherwise. */
+function dateVotes(t: TripRow, golfers: GolferRow[]): DateVotes[] {
+  return t.windows.filter((w) => w.start && w.end).map((w) => {
+    const says = (g: GolferRow) => g.canMake?.[w.id] ?? (g.isCaptain && !w.by ? true : null), who = (x: boolean | null) => golfers.filter((g) => says(g) === x).map((g) => g.name);
+    return { ...w, yes: who(true), no: who(false), waiting: who(null) };
+  });
+}
+
+/** Each course's own website, when we know it. */
+export const withSites = (courses: TripCourse[]) => courses.map((c) => { const site = c.url ?? (SITES as Record<string, string>)[c.id]; return site ? { ...c, site } : c; });
+
 function optionView(o: OptionRow, votes: VoteRow[]): OptionView {
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
   const mine = votes.filter((v) => v.optionId === o.id);
   return {
     id: o.id, label: o.label, destSlug: o.destSlug, destName: o.destName, start: o.startDate, end: o.endDate,
-    courses: o.courses, baseCost: o.baseCost, avgCost: o.avgCost, costs: o.costs ?? null,
+    courses: withSites(o.courses), baseCost: o.baseCost, avgCost: o.avgCost, costs: o.costs ?? null,
     points: mine.reduce((s, v) => s + Math.max(0, 4 - v.rank), 0), firsts: mine.filter((v) => v.rank === 1).length,
     destAirport: d?.airport ?? "", airportMin: d?.airportMin ?? 0, stay: d?.stay ?? "",
   };
@@ -208,7 +220,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
         budgetFit: budgetFit(golfers.map(asEngine), (g) => o.baseCost + travel(g.homeAirport, v.destAirport, v.airportMin).cost),
       };
     }),
-    budgetsIn: golfers.filter((g) => g.maxBudget != null).length,
+    budgetsIn: golfers.filter((g) => g.maxBudget != null).length, dates: dateVotes(t, golfers),
     voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
     email: t.contactEmail,
     ...(await bookingInfo(o)),
@@ -226,7 +238,7 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
   const o = options.find((x) => x.id === t.pickedOptionId) ?? null, [booked, legs] = await Promise.all([bookedView(t, o, false), travelView(t, o, golfers)]);
   return {
     slug: t.slug, name: t.name, status: t.status, voteDeadline: t.voteDeadline,
-    windows: t.windows.filter((w) => w.start && w.end), pickedOptionId: t.pickedOptionId,
+    windows: dateVotes(t, golfers).map((w) => ({ id: w.id, start: w.start, end: w.end, ...(w.by ? { by: w.by } : {}), yes: w.yes.length })), pickedOptionId: t.pickedOptionId,
     voteClosed: t.status === "VOTING" && voteClosed(t.voteDeadline),
     ...(t.status === "LOCKED" ? await bookingInfo(o) : { sites: {}, town: null }),
     captainName: golfers.find((g) => g.isCaptain)?.name ?? "Your captain",
@@ -259,20 +271,23 @@ const isoDate = (v: unknown) =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : "";
 export const cleanDate = (v: unknown) => isoDate(v) || null;
 
+export const MAX_DATES = 10;
 export function cleanWindows(v: unknown): DateWindow[] {
   if (!Array.isArray(v)) return [];
   const seen = new Set<string>();
-  return v.slice(0, 6).flatMap((w) => {
+  return v.slice(0, MAX_DATES).flatMap((w) => {
     const id = typeof w?.id === "string" && /^[A-Za-z0-9-]{1,40}$/.test(w.id) && !seen.has(w.id) ? w.id : "";
     const start = isoDate(w?.start), end = isoDate(w?.end);
     if (!id || (!start && !end)) return [];
     seen.add(id);
-    return [{ id, start, end }];
+    const by = cleanName(w?.by);
+    return [{ id, start, end, ...(by ? { by } : {}) }];
   });
 }
 export function cleanCanMake(v: unknown, windows: DateWindow[]) {
   const out: Record<string, boolean> = {};
-  if (v && typeof v === "object") for (const w of windows) if ((v as Record<string, unknown>)[w.id] === false) out[w.id] = false;
+  // Yes, no, or not said yet. Only a clear no ever counts against a date.
+  if (v && typeof v === "object") for (const w of windows) { const x = (v as Record<string, unknown>)[w.id]; if (typeof x === "boolean") out[w.id] = x; }
   return out;
 }
 

@@ -27,7 +27,7 @@ const WRITE = `How to write "why" (one or two sentences, 30 words at most):
 - Never mention the data, the list, the formula or how you compared things.
 - Don't write any dollar amounts or repeat the course list. Both are already on the card.
 - Don't guess at anyone's budget. You only have a count of how many people a trip works for.
-- Plain, confident, friendly. Short words. No hype like "world-class", "stunning" or "unforgettable". No em dashes. No exclamation points.
+- Write like a friend who has done this trip and is telling the group about it. Plain, confident, warm. Short words, and round numbers the way people say them ("about 9 hours", never "8.9 hours"). No hype like "world-class", "stunning" or "unforgettable". No em dashes. No exclamation points.
 - Never name an opponent, a game date or an act that isn't in the data. If you mention a game, say how likely it is in plain words that match the percent, like "likely", "about even" or "a long shot".
 
 "heads_up" is one short sentence about a real drawback or something to check, or null if there isn't one worth saying. Where a schedule isn't checked, say to check it.`;
@@ -151,6 +151,12 @@ export async function aiPicks(input: AiInput, saved: SavedPicks | null, store: (
       picks.push({ label, why, headsUp: safe(tidy(p.heads_up, 220)) || null, destSlug: c.d.slug, windowId: c.w?.id ?? null, courseIds: c.courses.map((x) => x.id) });
     }
     if (!picks.length) throw new Error("no usable picks");
+    // These two are facts, so check them against the numbers on screen.
+    const spare = () => ["Another good one", "One more to look at", "Worth a look"].find((l) => !picks.some((x) => x.label === l))!;
+    picks.forEach((p, i) => {
+      const beaten = (n: (c: Candidate) => number) => taken.some((c) => n(c) < n(taken[i]));
+      if ((p.label === "Easiest on the wallet" && beaten((c) => c.avg)) || (p.label === "Easiest to get to" && beaten((c) => c.longest))) p.label = spare();
+    });
     if (picks.length < want) console.warn(`[group-trips] AI gave ${out.picks.length} picks, kept ${picks.length}`);
     // With a pick missing, the summary may talk about a trip that isn't on screen.
     const result: SavedPicks = { key, runs, summary: picks.length === want ? safe(tidy(out.summary, 300)) : "", picks, notes: {}, noteRuns: saved?.noteRuns ?? 0 };

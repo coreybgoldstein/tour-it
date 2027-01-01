@@ -113,7 +113,7 @@ function Field({ q, form, change, set, onRemoveGolfer }: { q: Question; form: Fo
   if (q.kind === "windows") return (
     <div className={css.q}>
       <h2 className={css.lb}>Tap the days on the calendar</h2>
-      <p className={css.hint}>Add a few options if you can. We price every one and show who can make it.</p>
+      <p className={css.hint}>Not sure what works for everyone? Add a few. Your group will say which ones they can do, and can suggest their own.</p>
       <RangeCalendar windows={form.windows} onChange={(windows) => change({ ...form, windows })} />
     </div>
   );
