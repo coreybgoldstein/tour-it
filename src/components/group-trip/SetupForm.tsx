@@ -88,7 +88,7 @@ export default function SetupForm({ form, change, onSeeTrips, onRemoveGolfer, bu
             );
           })}
         </nav>
-        {(status === "VOTING" || status === "LOCKED") && <p className={css.warn}>Your group already has trips in front of them. Changes here won&apos;t change those three. To rebuild them, start over from the Trips tab.</p>}
+        {(status === "VOTING" || status === "LOCKED") && <p className={css.warn}>Your group already has trips in front of them. Changes here won&apos;t change those. To rebuild them, start over from the Trips tab.</p>}
         <div key={`${at}`} className={css.screen} data-dir={dir} onKeyDown={(e) => {
           if (e.key === "Enter" && e.target instanceof HTMLInputElement && e.target.type === "text" && !e.defaultPrevented) { e.preventDefault(); next(); }
         }}>

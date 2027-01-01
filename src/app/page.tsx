@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Front from "@/components/front/Front";
 
 const title = "Tour It | Plan a Golf Trip With Your Group";
-const description = "Tell us who's coming and where from. Get three golf trips with ballpark prices, let the group vote, then see what golf travel companies would charge. Free, no login.";
+const description = "Tell us who's coming and where from. Get four golf trips with ballpark prices, let the group vote, then see what golf travel companies would charge. Free, no login.";
 
 export const metadata: Metadata = {
   title: { absolute: title },

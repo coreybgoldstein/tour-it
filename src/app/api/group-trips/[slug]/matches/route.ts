@@ -1,15 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { asEngine, captainTrip, db, handle, limit, loadGolfers, ok } from "@/lib/group-trip/server";
 import { matchTrips } from "@/lib/group-trip/engine";
-import type { SavedPicks } from "@/lib/group-trip/types";
+import { TRIPS, type SavedPicks } from "@/lib/group-trip/types";
 import { aiNote, aiPicks } from "@/lib/group-trip/ai";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-const nums = (v: string | null) => [0, 1, 2].map((i) => Math.min(9999, Math.max(0, parseInt(v?.split(",")[i] ?? "", 10) || 0)));
+const nums = (v: string | null) => Array.from({ length: TRIPS }, (_, i) => Math.min(9999, Math.max(0, parseInt(v?.split(",")[i] ?? "", 10) || 0)));
 
 /**
- * Three trips for the captain to look over before the group sees them.
+ * The trips for the captain to look over before the group sees them.
  * `fresh=1` lets AI read the latest answers. Swaps reuse what it already chose.
  * `note=1` writes up the trip showing in slot 1 after a swap.
  */

@@ -12,7 +12,7 @@ import { travel } from "@/lib/group-trip/travel";
 import { landsNextDay } from "@/lib/group-trip/booked";
 import type { GroupView } from "@/lib/group-trip/types";
 import { TripTags } from "./icons";
-import { Badge, PhotoCredit, Poster } from "./Place";
+import { Emblem, PhotoCredit, Poster } from "./Place";
 import { Pic } from "./Reveal";
 import { BookedList } from "./Booked";
 import { GroupBooking } from "./Booking";
@@ -176,7 +176,7 @@ export default function GroupVote({ slug }: { slug: string }) {
     : saved ? { say: "You can change it any time", label: count ? "Vote counted" : "Sent", ready: false, run: () => go("standings") }
     : { say: count ? (f.votes.length === 1 && count > 1 ? "Add a 2nd choice, or vote now" : `1st: ${nameOf(f.votes[0])}`) : "Your captain sees it right away", label: busy ? "Saving" : trip.me?.votes.length ? "Update my vote" : count ? "Count my vote" : trip.me ? "Update my answers" : "Send my answers", ready: true, run: submit };
 
-  const ask = !count ? "" : f.votes.length === 0 ? "Which one do you want most?" : left ? (f.votes.length === 1 ? "Nice. Now your second choice." : "And the last one? Skip it if you'd rather not go.") : "All ranked. Tap a pick to change it.";
+  const ask = !count ? "" : f.votes.length === 0 ? "Which one do you want most?" : left ? (f.votes.length === 1 ? "Nice. Now your second choice." : count > 3 ? "One more, or stop at two." : "And the last one? Skip it if you'd rather not go.") : "All ranked. Tap a pick to change it.";
 
   return (
     <Shell>
@@ -206,7 +206,7 @@ export default function GroupVote({ slug }: { slug: string }) {
         </section>
 
         {count > 0 ? <section id="rank" className={css.step}>
-          <StepHead n={2} done={f.votes.length > 0} title={count === 1 ? "Vote for it" : "Rank the trips"} />
+          <StepHead n={2} done={f.votes.length > 0} title={count === 1 ? "Vote for it" : count > 3 ? "Pick your top three" : "Rank the trips"} />
           <p className={css.askNow} role="status">{ask}</p>
           {count > 1 && <ol className={css.slots} aria-label="Your ranking">
             {Array.from({ length: Math.min(3, count) }, (_, i) => (
@@ -219,7 +219,7 @@ export default function GroupVote({ slug }: { slug: string }) {
               const leg = travel(f.homeAirport, o.destAirport, o.airportMin), there = f.homeAirport ? leg.cost : Math.max(0, o.avgCost - o.baseCost);
               return (
                 <article key={o.id} className={css.voteCard} data-on={r >= 0}>
-                  <div className={css.voteShot}>{pic ? <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" /> : <Poster slug={o.destSlug} courses={o.courses} />}{pic && <Badge slug={o.destSlug} courses={o.courses} />}{r >= 0 && <em>{PLACE[r]} choice</em>}</div>
+                  <div className={css.voteShot}>{pic ? <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" /> : <Poster slug={o.destSlug} courses={o.courses} />}{pic && <Emblem slug={o.destSlug} courses={o.courses} />}{r >= 0 && <em>{PLACE[r]} choice</em>}</div>
                   <div className={css.voteMain}>
                     <span><b>{o.destName}</b><br /><span className={css.sm}>{span(o.start, o.end)}, {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}</span></span>
                     <span className={css.votePrice}><b>{about(priceFor(o))}</b><br /><span className={css.sm}>{f.homeAirport ? "for you, all in" : "average, all in"}</span></span>

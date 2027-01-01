@@ -9,7 +9,10 @@ import { about, day, nightsBetween, span } from "@/lib/group-trip/format";
 import { funFor, wantedFun } from "@/lib/group-trip/fun";
 import { place } from "@/lib/group-trip/places";
 import { START_AT } from "@/lib/group-trip/startAt";
-import type { AiNote, BookBy, CaptainTrip, QuoteView, TripPick, Found } from "@/lib/group-trip/types";
+import { TRIPS, type AiNote, type BookBy, type CaptainTrip, type QuoteView, type TripPick, type Found } from "@/lib/group-trip/types";
+
+/** Nothing swapped yet. */
+const NONE: number[] = Array(TRIPS).fill(0);
 import { CaptainBooking } from "./Booking";
 import { BookedDetails, type BookedOp, type BookedOpen, type InboxOp } from "./Booked";
 import Travel, { type TravelSave } from "./Travel";
@@ -19,7 +22,7 @@ import { ReachForm, TellGroup, newReach, type ReachDraft } from "./Updates";
 import Reveal from "./Reveal";
 import { unlockSound } from "./sound";
 import SetupForm, { newGolfer, type Form } from "./SetupForm";
-import { FunList, FunNotes, Rounds, TripCard, TripDetail, TripHero } from "./Trips";
+import { FunList, FunNotes, HeadsUp, RoughNote, Rounds, sharedHeadsUp, TripCard, TripDetail, TripHero } from "./Trips";
 import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
 import css from "./groupTrip.module.css";
 
@@ -71,12 +74,14 @@ export default function Planner({ slug }: { slug?: string }) {
   const [mine, setMine] = useState<{ slug: string; name: string }[]>([]);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [matches, setMatches] = useState<Matches | null>(null);
-  const [spot, setSpot] = useState([0, 0, 0]);
-  const [swap, setSwap] = useState([0, 0, 0]);
+  const [spot, setSpot] = useState(NONE);
+  const [swap, setSwap] = useState(NONE);
   const [sel, setSel] = useState(0);
   const [round, setRound] = useState(0); // bump to have the trips picked again
   const picked = useRef(-1);
   const [stuck, setStuck] = useState(false);
+  /** Signed in to Tour It? Null until we know. */
+  const [inn, setIn] = useState<boolean | null>(null);
   const formRef = useRef<Form | null>(null);
   const dirty = useRef(false);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
@@ -119,6 +124,8 @@ export default function Planner({ slug }: { slug?: string }) {
           window.history.replaceState(null, "", window.location.pathname);
         } else show(f);
         setMine(saved);
+        // Trips from the account show up here even on a brand new phone.
+        api<{ signedIn: boolean; trips: { slug: string; name: string }[] }>("/api/group-trips").then((r) => { if (!live) return; setIn(r.signedIn); setMine([...r.trips, ...saved.filter((x) => !r.trips.some((y) => y.slug === x.slug))]); }).catch(() => {});
         return;
       }
       try {
@@ -127,8 +134,17 @@ export default function Planner({ slug }: { slug?: string }) {
           await api(url, { method: "POST", body: { action: "open", key: k } });
           window.history.replaceState(null, "", window.location.pathname);
         }
-        const t = await load();
+        const me = () => api<{ ok: boolean; signedIn: boolean }>(url, { method: "POST", body: { action: "account" } });
+        let t: CaptainTrip;
+        try { t = await load(); }
+        catch (e) { // Not this browser's trip. It may be on their account.
+          const r = await me().catch(() => null);
+          if (live && r) setIn(r.signedIn);
+          if (!r?.ok) throw e;
+          t = await load();
+        }
         if (!live) return;
+        if (!t.onAccount) me().then((r) => { if (live) setIn(r.signedIn); }).catch(() => {});
         write(MINE, [{ slug, name: t.name }, ...saved.filter((x) => x.slug !== slug)].slice(0, 12));
         setTab(t.status === "SETUP" ? "trips" : "group");
       } catch (e) { if (live) setFail(message(e)); }
@@ -164,7 +180,7 @@ export default function Planner({ slug }: { slug?: string }) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", again); };
   }, [slug, tab, load]);
 
-  const again = () => { setSpot([0, 0, 0]); setSwap([0, 0, 0]); setMatches(null); setStuck(false); setSel(0); setDeal(false); setRound((r) => r + 1); };
+  const again = () => { setSpot(NONE); setSwap(NONE); setMatches(null); setStuck(false); setSel(0); setDeal(false); setRound((r) => r + 1); };
   const open = async (t: Tab) => {
     try {
       await flush();
@@ -253,7 +269,9 @@ export default function Planner({ slug }: { slug?: string }) {
   const overlay = reveal && !fail && <Reveal key="reveal" name={trip?.name || form?.name || "your group"} ready={!!matches || !!(trip && trip.status !== "SETUP")} onDone={() => { justMade = ""; setDeal(true); setReveal(false); }} />;
   if (fail) return (
     <Shell><h1>We can&apos;t open this trip</h1><p className={css.lead}>{fail}</p>
-      <div className={css.row} style={{ marginTop: 20 }}><Link className={css.btn} href={`/t/${slug}`}>Go to the group page</Link><Link className={css.ghost} style={{ textDecoration: "none" }} href="/plan">Plan a new trip</Link></div></Shell>
+      {inn === false && <p className={css.lead}>Is it yours? Sign in with the Tour It account you made it with, or open it in the browser you made it in.</p>}
+      {inn && <p className={css.lead}>It isn&apos;t on the account you&apos;re signed in to. Open it once in the browser you made it in, and it&apos;ll be added to your account.</p>}
+      <div className={css.row} style={{ marginTop: 20 }}>{inn === false && <Link className={css.btn} href={`/login?next=${encodeURIComponent(`/plan/${slug}`)}`}>Sign in</Link>}<Link className={inn === false ? css.ghost : css.btn} style={{ textDecoration: "none" }} href={`/t/${slug}`}>Go to the group page</Link><Link className={css.ghost} style={{ textDecoration: "none" }} href="/plan">Plan a new trip</Link></div></Shell>
   );
   if (!form || (slug && !trip)) return <><Shell><p className={css.mut} role="status">Loading your trip</p></Shell>{overlay}</>;
 
@@ -264,7 +282,8 @@ export default function Planner({ slug }: { slug?: string }) {
   );
 
   return (<>
-    <Shell nav={nav || (mine.length > 0 && <div className={css.mine}><span>Your trips</span>{mine.slice(0, 3).map((m) => <Link key={m.slug} href={`/plan/${m.slug}`}>{m.name}</Link>)}</div>)} wide={tab === "setup"}>
+    <Shell nav={nav || ((mine.length > 0 || inn === false) && <div className={css.mine}>{mine.length > 0 && <span>Your trips</span>}{mine.slice(0, 3).map((m) => <Link key={m.slug} href={`/plan/${m.slug}`}>{m.name}</Link>)}{inn === false && <Link href="/login?next=/plan">Sign in</Link>}</div>)} wide={tab === "setup"}>
+      {trip && !trip.onAccount && inn === false && tab !== "setup" && <p className={css.onlyHere}>Only this browser can open your trip. <Link href={`/login?next=${encodeURIComponent(`/plan/${slug}`)}`}>Sign in</Link> to get in from anywhere.</p>}
       {tab === "setup" && <>
         <SetupForm form={form} change={change} busy={busy} onSeeTrips={seeTrips} onRemoveGolfer={removeGolfer} status={trip?.status ?? "NEW"} />
       </>}
@@ -307,29 +326,31 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, onSwap, onSp
   if (!m.picks.length) return <><h1>Nothing fits yet</h1><p className={css.lead}>Try more regions, fewer rounds, or taking a course off your already-played list.</p><button type="button" className={css.btn} style={{ marginTop: 20 }} onClick={onSetup}>Back to setup</button></>;
   const i = Math.min(sel, m.picks.length - 1), p = m.picks[i], crew = trip.golfers.length;
   const limit = typeof trip.answers.fly === "number" ? trip.answers.fly : undefined;
+  const said = sharedHeadsUp(m.picks.map((x) => (x.ai ?? x.plain).headsUp));
   return (
     <>
-      <h1>{m.picks.length === 1 ? "One trip" : m.picks.length === 2 ? "Two trips" : "Three trips"} for {trip.name}</h1>
+      <h1>{["One trip", "Two trips", "Three trips", "Four trips"][m.picks.length - 1]} for {trip.name}</h1>
       {m.summary && <p className={css.lead} style={{ color: "var(--ink)" }}>{m.summary}</p>}
-      <p className={css.lead}>We compared {m.compared.toLocaleString("en-US")} course and date combinations across {m.destinations} destinations.{m.ai ? " AI read your answers and picked these three. It never sees anyone's budget." : ""}</p>
+      <p className={css.lead}>We compared {m.compared.toLocaleString("en-US")} course and date combinations across {m.destinations} destinations.{m.ai ? " AI read your answers and picked these. It never sees anyone's budget." : ""}</p>
       {!m.ai && <p className={css.warn}>These came from our matching formula, so they don&apos;t reflect anything you typed in your own words. <button type="button" className={css.link} onClick={onAgain}>Try the full pick again</button></p>}
       {m.mustPlayMissing && <p className={css.warn}>We don&apos;t have {String(trip.answers.mustPlay)} in our trip areas yet, so these don&apos;t include it.</p>}
-      <div className={css.opts}>
+      {said && <HeadsUp>{said}</HeadsUp>}
+      <div className={css.opts} data-n={m.picks.length}>
         {m.picks.map((x, j) => (
-          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai ?? x.plain} writing={m.ai && !x.ai} fun={x.fun} on={j === i} index={j} deal={deal} onPick={() => setSel(j)}
+          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai ?? x.plain} writing={m.ai && !x.ai} said={said} fun={x.fun} on={j === i} index={j} deal={deal} onPick={() => setSel(j)}
             why={reasons(x, crew, { longest: x.longestHours, inSeason: x.inSeason, limit }, roundsOf(trip))}>
             <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
-            <button type="button" className={css.ghost} disabled={x.variants < 2} onClick={() => onSwap(j)}>Swap courses</button>
-            <button type="button" className={css.ghost} onClick={() => onSpot(j)}>New spot</button>
+            <button type="button" className={css.link} disabled={x.variants < 2} onClick={() => onSwap(j)}>Swap courses</button>
+            <button type="button" className={css.link} onClick={() => onSpot(j)}>New spot</button>
           </TripCard>
         ))}
       </div>
-      <FunNotes items={m.picks.flatMap((x) => x.fun)} />
+      <RoughNote trips={m.picks} /><FunNotes items={m.picks.flatMap((x) => x.fun)} />
       <div id="prices" className={css.anchor} />
       <TripDetail key={p.destSlug} trip={{ slug: p.destSlug, courses: p.courses, start: p.start, end: p.end }} destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
       <div className={css.dock} data-hero="true">
         <div className={css.dockIn}>
-          <p className={css.wideOnly}><b>Like these three?</b> Send them to the group and let them fight it out.</p>
+          <p className={css.wideOnly}><b>Like these?</b> Send them to the group and let them fight it out.</p>
           <button type="button" className={css.hero} data-ready="true" disabled={busy} onClick={onSend}><Send size={24} strokeWidth={2.5} aria-hidden="true" />{busy ? "Sending" : "Put these to a vote"}</button>
         </div>
       </div>
@@ -343,18 +364,20 @@ const funOf = (o: { destSlug: string; start: string; end: string }, t: CaptainTr
 function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number; setSel: (i: number) => void; onReopen: () => void }) {
   const i = Math.min(sel, trip.options.length - 1), p = trip.options[i];
   if (!p) return null;
+  const said = sharedHeadsUp(trip.options.map((x) => x.ai?.headsUp));
   return (
     <>
       <h1>{trip.status === "LOCKED" ? "The trips you voted on" : "What the group is voting on"}</h1>
       <p className={css.lead}>These stay put so nobody&apos;s vote changes after the fact.</p>
-      <div className={css.opts}>
+      {said && <HeadsUp>{said}</HeadsUp>}
+      <div className={css.opts} data-n={trip.options.length}>
         {trip.options.map((x, j) => (
-          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai} fun={funOf(x, trip)} on={j === i} index={j} onPick={() => setSel(j)} why={reasons(x, trip.golfers.length, undefined, roundsOf(trip))}>
+          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai} said={said} fun={funOf(x, trip)} on={j === i} index={j} onPick={() => setSel(j)} why={reasons(x, trip.golfers.length, undefined, roundsOf(trip))}>
             <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
           </TripCard>
         ))}
       </div>
-      <FunNotes items={trip.options.flatMap((x) => funOf(x, trip))} />
+      <RoughNote trips={trip.options} /><FunNotes items={trip.options.flatMap((x) => funOf(x, trip))} />
       <div id="prices" className={css.anchor} />
       <TripDetail key={p.destSlug} trip={{ slug: p.destSlug, courses: p.courses, start: p.start, end: p.end }} destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
       <button type="button" className={css.ghost} style={{ marginTop: 26 }} onClick={onReopen}>Start over with new trips</button>
@@ -462,7 +485,7 @@ function Group({ trip, captainKey, busy, onLock, onUnlock, onReset, onTrips, onA
         <section id="votes" className={css.anchor}>
           <h2>{picked ? "The rounds" : "Votes so far"}</h2>
           {picked && <div className={css.panel}><Rounds courses={picked.courses} /><FunList items={funOf(picked, trip)} notes /></div>}
-          {!trip.options.length && <><p className={css.mut} style={{ margin: "8px 0 16px" }}>No trips to vote on yet.</p><button type="button" className={css.btn} onClick={onTrips}>Pick three trips</button></>}
+          {!trip.options.length && <><p className={css.mut} style={{ margin: "8px 0 16px" }}>No trips to vote on yet.</p><button type="button" className={css.btn} onClick={onTrips}>Pick trips</button></>}
           {!picked && trip.options.length > 0 && <>
             <p className={`${css.mut} ${css.sm}`} style={{ margin: "6px 0 14px" }}>A first choice is worth 3 points, second 2, third 1.{leaders.length > 1 ? " It's a tie at the top, so it's your call." : ""}</p>
             {trip.options.map((o) => (

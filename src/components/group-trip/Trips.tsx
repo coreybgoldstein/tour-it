@@ -10,7 +10,7 @@ import { ground, minutes, type Ground, type Port } from "@/lib/group-trip/logist
 import { travel } from "@/lib/group-trip/travel";
 import type { AiNote, CostLine, TripCourse } from "@/lib/group-trip/types";
 import { CostIcon, FunIcon, TripTags } from "./icons";
-import { Badge, Outline, PhotoCredit, PlaceChip, Poster } from "./Place";
+import { Emblem, Outline, PhotoCredit, PlaceChip, Poster } from "./Place";
 import { Pic } from "./Reveal";
 import TripMap from "./TripMap";
 import { RouteMap } from "./ui";
@@ -30,7 +30,7 @@ export function TripPhoto({ slug, courses, name, children, sizes }: { slug: stri
   return (
     <div className={css.shot}>
       {p ? <Pic path={p.path} alt={p.name} sizes={sizes} /> : <Poster slug={slug} courses={courses} />}
-      {p && <Badge slug={slug} courses={courses} />}
+      {p && <Emblem slug={slug} courses={courses} />}
       {children}
       <div className={css.shotText}><h3>{name}</h3>{p && <span>{p.name}<PhotoCredit slug={p.path.startsWith("/") ? slug : ""} /></span>}</div>
     </div>
@@ -46,7 +46,7 @@ export function TripHero({ slug, courses, title, sub }: { slug: string; courses:
         {p ? <Pic path={p.path} alt={p.name} sizes="(max-width: 1280px) 100vw, 1280px" priority low /> : <Poster slug={slug} courses={courses} />}
         {p && <p>{p.name}<PhotoCredit slug={p.path.startsWith("/") ? slug : ""} /></p>}
       </div>
-      <div className={css.tripHeroText}><div><PlaceChip slug={slug} /><h1>{title}</h1><p>{sub}</p></div>{p && <Outline slug={slug} />}</div>
+      <div className={css.tripHeroText}><div><PlaceChip slug={slug} /><h1>{title}</h1><p>{sub}</p></div>{p && <Outline slug={slug} plain />}</div>
     </header>
   );
 }
@@ -72,25 +72,47 @@ export function FunList({ items, notes }: { items: FunItem[]; notes?: boolean })
   );
 }
 
-export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, writing, fun, on, index = 0, deal, onPick, children }: {
-  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; writing?: boolean; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; children?: ReactNode;
+/** Something every trip on the page needs, like a passport, so it's said once instead of on each card. */
+export function sharedHeadsUp(notes: (string | null | undefined)[]) {
+  const most = notes.map((n) => [n, notes.filter((x) => x === n).length] as const).sort((a, b) => b[1] - a[1])[0];
+  if (!most?.[0] || most[1] < 2) return null;
+  // True everywhere, or a passport line most of them share. The odd one out keeps its own.
+  return most[1] === notes.length || (most[0].startsWith("Everyone needs a passport") && notes.every((n) => n?.includes("passport"))) ? most[0] : null;
+}
+export const HeadsUp = ({ children }: { children: ReactNode }) => <p className={css.heads}><AlertTriangle size={17} strokeWidth={2.4} aria-hidden="true" /><span>{children}</span></p>;
+
+/** Every card has the same rows in the same order, so four of them line up and read across. */
+export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, writing, said, fun, on, index = 0, deal, onPick, children }: {
+  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; writing?: boolean; /** Already said above the cards. */ said?: string | null; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; children?: ReactNode;
 }) {
+  const many = rounds > courses.length;
+  // The passport line is already above the cards, so only say what's extra here. The full version is under Getting there.
+  const watch = !ai?.headsUp || ai.headsUp === said ? null : said?.startsWith("Everyone needs a passport") && ai.headsUp.startsWith("Everyone needs a passport and ") ? `You'd also need ${ai.headsUp.slice(30).split(". ")[0].replace(/\.$/, "")}.` : ai.headsUp;
   return (
     <article className={css.card} data-on={on} data-deal={deal} data-pick={!!onPick}
       // Anywhere on the card picks it. Links and buttons still do their own thing.
-      onClick={onPick && ((e) => { if (!(e.target as HTMLElement).closest("a,button")) onPick(); })}
+      onClick={onPick && ((e) => { if (!(e.target as HTMLElement).closest("a,button,summary")) onPick(); })}
       style={{ "--i": index } as React.CSSProperties}>
-      <TripPhoto slug={slug} courses={courses} name={name} sizes="(max-width: 900px) 100vw, 400px"><span className={css.flag}>{tag}</span></TripPhoto>
+      <TripPhoto slug={slug} courses={courses} name={name} sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 320px"><span className={css.flag}>{tag}</span></TripPhoto>
+      <div className={css.priceRow}><span className={css.price}>{about(avg)}</span><span>a person<br />{likely(avg)}</span></div>
+      <p className={css.when}><b>{span(start, end)}</b>{many ? `, ${rounds} rounds` : `, ${courses.length} ${courses.length === 1 ? "round" : "rounds"}`}</p>
       <TripTags slug={slug} max={3} />
-      <div className={css.priceRow}><span className={css.price}>{about(avg)}</span><span>per person<br />likely {likely(avg)}</span></div>
-      <div className={css.pitch} aria-live="polite">{writing ? <><p className={css.mut}>Checking this one against your answers</p><i className={css.wait} /><i className={css.wait} /></> : ai && <><p>{ai.why}</p>{ai.headsUp && <p className={css.heads}><AlertTriangle size={18} strokeWidth={2.4} aria-hidden="true" /><span>{ai.headsUp}</span></p>}</>}</div>
-      <div><h4>{span(start, end)}{rounds > courses.length ? `, ${rounds} rounds on ${courses.length} courses` : `, ${courses.length} ${courses.length === 1 ? "round" : "rounds"}`}</h4><Rounds courses={courses} /></div>
-      <div><FunList items={fun} /></div>
-      <ul className={css.why}>{why.map((t) => <li key={t}>{t}</li>)}</ul>
+      <div className={css.pitch} aria-live="polite">{writing ? <><p className={css.mut}>Checking this one against your answers</p><i className={css.wait} /><i className={css.wait} /></> : ai && <><p>{ai.why}</p>{watch && <HeadsUp>{watch}</HeadsUp>}</>}</div>
+      <ul className={css.cardRounds}>
+        {courses.map((c) => <li key={c.id}><span title={c.name}>{c.url || !c.id.startsWith("w:") ? <a href={c.url ?? `/courses/${c.id}`} target="_blank" rel="noreferrer">{c.name}</a> : c.name}</span><b>{about(c.fee)}{c.rough && <i title="Rough guess">*</i>}</b></li>)}
+      </ul>
+      <details className={css.extra}><summary>More about this trip<ChevronDown size={18} className={css.chev} aria-hidden="true" /></summary>
+        <FunList items={fun} />
+        <ul className={css.why}>{why.map((t) => <li key={t}>{t}</li>)}</ul>
+      </details>
       <div className={css.act}>{children}</div>
     </article>
   );
 }
+
+/** What the star next to a price means. Once per page. */
+export const RoughNote = ({ trips }: { trips: { courses: TripCourse[] }[] }) => trips.some((t) => t.courses.some((c) => c.rough))
+  ? <p className={css.fine}>* A rough guess from similar courses nearby. We&apos;re still looking for a price we trust.</p> : null;
 
 export const COST_NAME: Record<CostLine["kind"] | "there", string> = { golf: "Golf", stay: "Lodging", food: "Food and drinks", around: "Getting around", there: "Getting there" };
 

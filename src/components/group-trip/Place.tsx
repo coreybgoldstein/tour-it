@@ -7,14 +7,17 @@ import css from "./groupTrip.module.css";
 
 const flagUrl = (f: string) => `/atlas/flags/${f}.svg`;
 
-/** The country or state in outline, with a pin where the trip is. */
-export function Outline({ slug }: { slug: string }) {
+/** Flags whose stripes or cross need the whole width to read. The rest fill the shape without stretching. */
+const WHOLE = new Set(["ie", "fr", "it", "gb-sct", "pt", "mx"]);
+
+/** The country or state in outline, with a pin where the trip is. Abroad it's filled with the flag. */
+export function Outline({ slug, plain }: { slug: string; /** White, whatever the country. */ plain?: boolean }) {
   const a = ATLAS[slug];
   if (!a) return null;
-  const [file, w, h, x, y] = a, mask = `url(/atlas/${file}.svg)`;
+  const [file, w, h, x, y, flag] = a, mask = `url(/atlas/${file}.svg)`, paint = flag && !plain;
   return (
-    <span className={css.outline} style={{ aspectRatio: `${w}/${h}` }} aria-hidden="true">
-      <i style={{ maskImage: mask, WebkitMaskImage: mask }} />
+    <span className={css.outline} data-flag={!!paint} style={{ aspectRatio: `${w}/${h}`, "--r": w / h } as React.CSSProperties} aria-hidden="true">
+      <i style={{ maskImage: mask, WebkitMaskImage: mask, ...(paint ? { background: `url(${flagUrl(flag)}) center/${WHOLE.has(flag) ? "100% 100%" : "cover"} no-repeat` } : {}) }} />
       <b style={{ left: `${(x / w) * 100}%`, top: `${(y / h) * 100}%` }} />
     </span>
   );
@@ -26,13 +29,15 @@ export function topLogo(courses: TripCourse[]) {
   return c ? { src: `/trips/logos/${c.id}.webp`, name: c.name, bg: COURSE_LOGOS[c.id] || "#fff" } : null;
 }
 
-/** In the corner of a trip with a photo: the flag abroad, the best-known course's logo at home. */
-export function Badge({ slug, courses }: { slug: string; courses: TripCourse[] }) {
-  const a = ATLAS[slug], home = a?.[0].startsWith("us-"), logo = home ? topLogo(courses) : null;
-  // eslint-disable-next-line @next/next/no-img-element
-  if (logo) return <span className={css.badge} style={{ background: logo.bg }}><img src={logo.src} alt={`${logo.name} logo`} loading="lazy" /></span>;
-  // eslint-disable-next-line @next/next/no-img-element
-  return a?.[5] ? <span className={css.badge} data-flag="true"><img src={flagUrl(a[5])} alt={`Flag of ${a[6]}`} loading="lazy" /></span> : null;
+/** Top right of every trip: the country filled with its flag abroad, the best-known course's logo at home, or the state. */
+export function Emblem({ slug, courses = [] }: { slug: string; courses?: TripCourse[] }) {
+  const logo = ATLAS[slug]?.[0].startsWith("us-") ? topLogo(courses) : null;
+  return (
+    <span className={css.emblem}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {logo ? <span className={css.badge} style={{ background: logo.bg }}><img src={logo.src} alt={`${logo.name} logo`} loading="lazy" /></span> : <Outline slug={slug} />}
+    </span>
+  );
 }
 
 /** "Scotland" with its flag. US trips and Northern Ireland get the name alone. */
@@ -43,16 +48,9 @@ export function PlaceChip({ slug }: { slug: string }) {
   return <span className={css.placeChip}>{a[5] && <img src={flagUrl(a[5])} alt="" width={32} height={24} />}{a[6]}</span>;
 }
 
-/** For places we don't have a photo of yet: the whole flag abroad, a course logo at home, or the outline. */
-export function Poster({ slug, courses = [] }: { slug: string; courses?: TripCourse[] }) {
-  const a = ATLAS[slug], logo = a?.[0].startsWith("us-") ? topLogo(courses) : null;
-  if (a?.[5]) return <div className={css.poster} data-flag="true" aria-hidden="true"><i style={{ backgroundImage: `url(${flagUrl(a[5])})` }} /><span className={css.where}><Outline slug={slug} /></span></div>;
-  return (
-    <div className={css.poster} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {logo ? <><span className={css.bigLogo} style={{ background: logo.bg }}><img src={logo.src} alt="" /></span><span className={css.where}><Outline slug={slug} /></span></> : <Outline slug={slug} />}
-    </div>
-  );
+/** For places we don't have a photo of yet: our green, and the same emblem every trip gets, only bigger. */
+export function Poster({ slug, courses }: { slug: string; courses?: TripCourse[] }) {
+  return <div className={css.poster} aria-hidden="true"><Emblem slug={slug} courses={courses} /></div>;
 }
 
 /** The people who took the photos want their name on them. */

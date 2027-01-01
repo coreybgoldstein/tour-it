@@ -157,6 +157,7 @@ export type Reach = { by: "text" | "email"; to: string };
 export type TripUpdate = { id: string; text: string; sent: number; at: string };
 
 export type CaptainTrip = {
+  /** Tied to a Tour It account, so it opens wherever that person signs in. */ onAccount: boolean;
   slug: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   answers: Answers; windows: DateWindow[]; voteDeadline: string | null;
   pickedOptionId: string | null; golfers: CaptainGolfer[];
@@ -208,3 +209,6 @@ export type GroupView = {
   booked: BookedThing[]; travel: TravelLegView[];
   address: string | null;
 };
+
+/** How many trips the captain gets to look over, and the group votes on. */
+export const TRIPS = 4;

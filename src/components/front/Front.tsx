@@ -9,7 +9,7 @@ import css from "./front.module.css";
 
 const STEPS = [
   ["Tell us who's coming", "Names and cities are enough. Add dates, budget and must-play courses if you know them."],
-  ["Get three trips", "Each one has courses, a place to stay and a price for every golfer from where they live."],
+  ["Get four trips", "Each one has courses, a place to stay and a price for every golfer from where they live."],
   ["Let the group vote", "Drop one link in the group chat. Everyone ranks the trips, and nobody needs an account."],
   ["Get it booked", "We ask golf travel companies to price your trip, and you compare what comes back. Or book it yourselves."],
 ];
@@ -27,7 +27,7 @@ export default function Front() {
         <Pic path={HERO.kiawah.path} alt="" sizes="100vw" priority low />
         <div className={css.heroIn}>
           <h1>Plan a golf trip your whole group wants to go on</h1>
-          <p>Tell us who&apos;s coming. We&apos;ll find three trips with real courses and ballpark prices, and your group picks the winner.</p>
+          <p>Tell us who&apos;s coming. We&apos;ll find four trips with real courses and ballpark prices, and your group picks the winner.</p>
           <Link href="/plan" className={css.go}>Plan a trip<ArrowRight size={26} strokeWidth={2.6} aria-hidden="true" /></Link>
           <small>Free. No login, no app.</small>
         </div>

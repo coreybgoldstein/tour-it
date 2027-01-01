@@ -1,5 +1,5 @@
 // The captain's setup, one screen at a time. Nothing here is required.
-// AI reads every answer when it picks the three trips. `booking: true` marks
+// AI reads every answer when it picks the trips. `booking: true` marks
 // the ones that only matter once a trip is booked, and the UI says so.
 import type { Photo } from "./photos";
 import { HERO } from "./photos";

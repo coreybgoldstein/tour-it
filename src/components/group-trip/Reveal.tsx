@@ -9,7 +9,7 @@ import { dimples } from "./golfBall";
 import { playCup, setSoundOn, soundOn, unlockSound } from "./sound";
 import css from "./groupTrip.module.css";
 
-const LINES = ["Reading everyone's answers", "Checking dates, flights and drive times", "Lining up the best courses", "Finding something to do after 18", "Down to the final three"];
+const LINES = ["Reading everyone's answers", "Checking dates, flights and drive times", "Lining up the best courses", "Finding something to do after 18", "Down to the final four"];
 // Everything below is in the green's own 1000 x 190 units.
 const CUP = 800, LIP = 122, R = 23, START = 60, STRIPS = 26, FLAG_W = 118, FLAG_H = 84, FLAG_Y = -78;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -92,7 +92,7 @@ export default function Reveal({ name, ready, onDone }: { name: string; ready: b
       </button>
       <div className={css.revealText}>
         <h1>{holed ? "In the hole." : `Picking trips for ${name}`}</h1>
-        <p role="status">{holed ? "Your three trips are ready." : LINES[Math.min(i, LINES.length - 1)]}</p>
+        <p role="status">{holed ? "Your trips are ready." : LINES[Math.min(i, LINES.length - 1)]}</p>
       </div>
       <p className={css.credit}>{slide.name}, {slide.where}</p>
       <svg className={css.green} viewBox="0 0 1000 190" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">

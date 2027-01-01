@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  ApiError, asEngine, body, captainKey, captainTrip, captainView, cleanSetup, db, handle, keyMatches, limit,
+  ApiError, accountKey, asEngine, body, isCaptain, signedIn, captainKey, captainTrip, captainView, cleanSetup, db, handle, keyMatches, limit,
   loadBallot, loadGolfers, loadTrip, now, ok, setCaptain, type TripRow,
 } from "@/lib/group-trip/server";
 import { matchTrips } from "@/lib/group-trip/engine";
+import { TRIPS } from "@/lib/group-trip/types";
 import { captainSays } from "@/lib/group-trip/messages";
 import { autoTell, captainUpdate, notCaptain } from "@/lib/group-trip/updates";
 import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
@@ -50,7 +51,7 @@ export const PATCH = (req: NextRequest, { params }: Ctx) => handle(async () => {
 
 async function sendOptions(t: TripRow, b: Record<string, unknown>) {
   if (t.status !== "SETUP") throw new ApiError(409, "Your group already has trips to vote on.");
-  const nums = (v: unknown) => [0, 1, 2].map((i) => (Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 ? Math.min(v[i], 9999) : 0));
+  const nums = (v: unknown) => Array.from({ length: TRIPS }, (_, i) => (Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 ? Math.min(v[i], 9999) : 0));
   const golfers = await loadGolfers(t.id);
   const { picks } = matchTrips({ golfers: golfers.map(asEngine), windows: t.windows, answers: t.answers }, nums(b.spot), nums(b.swap), t.aiPicks);
   if (!picks.length) throw new ApiError(409, "Nothing fits yet, so there's nothing to send.");
@@ -77,6 +78,18 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
     if (typeof b.key !== "string" || !keyMatches(b.key, t)) throw new ApiError(403, "That captain link isn't right. Copy it again from your other device.");
     const res = NextResponse.json({ ok: true });
     setCaptain(res, slug, b.key);
+    return res;
+  }
+
+  // Signed in? Tie the trip to that account the first time, and let the account open it on any other device.
+  if (b.action === "account") {
+    const t = await loadTrip(slug), user = await signedIn(req);
+    if (isCaptain(req, t)) {
+      if (user && !t.captainUserId) ok(await db().from("GroupTrip").update({ captainUserId: user }).eq("id", t.id).is("captainUserId", null));
+      return NextResponse.json({ ok: true, signedIn: !!user });
+    }
+    const res = NextResponse.json({ ok: !!user && user === t.captainUserId, signedIn: !!user });
+    if (user && user === t.captainUserId) setCaptain(res, slug, accountKey(t)!);
     return res;
   }
 

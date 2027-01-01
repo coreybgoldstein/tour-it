@@ -1,7 +1,8 @@
 import "server-only";
-import { createHash, randomBytes, timingSafeEqual, randomUUID } from "crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual, randomUUID } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/rateLimit";
 import { place } from "./places";
 import { DESTINATIONS } from "./allDestinations";
@@ -30,7 +31,7 @@ export type TripRow = {
   id: string; slug: string; captainKeyHash: string; name: string; status: "SETUP" | "VOTING" | "LOCKED";
   answers: Record<string, string | number | string[]>; windows: DateWindow[]; voteDeadline: string | null; pickedOptionId: string | null;
   lockedAt: string | null; aiPicks: SavedPicks | null; contactEmail: string | null; quoteNote: string | null; quotesAskedAt: string | null;
-  plan: { optionId: string; items: PlanItem[] } | null; bookBy: BookBy | null;
+  plan: { optionId: string; items: PlanItem[] } | null; bookBy: BookBy | null; /** The Tour It account that can open it from any device. */ captainUserId: string | null;
 };
 export type GolferRow = {
   id: string; tripId: string; name: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null;
@@ -99,16 +100,23 @@ export const setGolfer = (res: NextResponse, slug: string, id: string, k: string
 
 export async function loadTrip(slug: string): Promise<TripRow> {
   if (!/^[a-z0-9-]{4,60}$/.test(slug)) throw new ApiError(404, "We can't find that trip.");
-  const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId,lockedAt,aiPicks,contactEmail,quoteNote,quotesAskedAt,plan,bookBy").eq("slug", slug).maybeSingle());
+  const t = ok(await db().from("GroupTrip").select("id,slug,captainKeyHash,name,status,answers,windows,voteDeadline,pickedOptionId,lockedAt,aiPicks,contactEmail,quoteNote,quotesAskedAt,plan,bookBy,captainUserId").eq("slug", slug).maybeSingle());
   if (!t) throw new ApiError(404, "We can't find that trip. Check the link, or ask your captain for it again.");
   return t as TripRow;
 }
 export const captainKey = (req: NextRequest, slug: string) => req.cookies.get(capName(slug))?.value;
-export const isCaptain = (req: NextRequest, t: TripRow) => same(captainKey(req, t.slug), t.captainKeyHash);
-export const keyMatches = (k: string, t: TripRow) => same(k, t.captainKeyHash);
+/** A second key to the same trip, for a captain who signs in. Only our server can work it out, and it dies with the link to the account. */
+export const accountKey = (t: TripRow) => (t.captainUserId ? createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!).update(`group-trip-captain:${t.id}:${t.captainUserId}`).digest("base64url") : null);
+export const keyMatches = (k: string | undefined, t: TripRow) => { const a = accountKey(t); return same(k, t.captainKeyHash) || (!!a && same(k, hash(a))); };
+export const isCaptain = (req: NextRequest, t: TripRow) => keyMatches(captainKey(req, t.slug), t);
+/** Who's signed in to Tour It in this browser, if anyone. */
+export async function signedIn(req: NextRequest): Promise<string | null> {
+  if (!req.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return null;
+  try { return (await (await createClient()).auth.getUser()).data.user?.id ?? null; } catch { return null; }
+}
 export async function captainTrip(req: NextRequest, slug: string) {
   const t = await loadTrip(slug);
-  if (!isCaptain(req, t)) throw new ApiError(403, "Only the captain can open this page. Use your captain link.");
+  if (!isCaptain(req, t)) throw new ApiError(403, "Only the captain can open this page.");
   return t;
 }
 export function myGolfer(req: NextRequest, slug: string, golfers: GolferRow[]) {
@@ -184,7 +192,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
   const o = options.find((x) => x.id === t.pickedOptionId) ?? null, [booked, legs] = await Promise.all([bookedView(t, o, true), travelView(t, o, golfers)]);
   const voted = new Set(votes.map((v) => v.golferId));
   return {
-    slug: t.slug, name: t.name, status: t.status, answers: t.answers, windows: t.windows,
+    slug: t.slug, name: t.name, status: t.status, answers: t.answers, windows: t.windows, onAccount: !!t.captainUserId,
     voteDeadline: t.voteDeadline, pickedOptionId: t.pickedOptionId,
     golfers: golfers.map((g) => ({
       id: g.id, name: g.name, homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake ?? {},

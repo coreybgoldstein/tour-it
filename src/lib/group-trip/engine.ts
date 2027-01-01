@@ -3,6 +3,7 @@ import { near25, nightsBetween, usd } from "./format";
 import { funFor, wantedFun, type FunKind } from "./fun";
 import { miles, travel } from "./travel";
 import type { AiNote, Answers, CostLine, DateWindow, Destination, EngineGolfer, SavedPick, SavedPicks, TravelLeg, TripCourse, TripPick } from "./types";
+import { TRIPS } from "./types";
 
 /** Fewer private budgets than this and a count could give someone away. */
 export const MIN_BUDGETS = 3;
@@ -273,12 +274,12 @@ const sameTrip = (c: Candidate, p: SavedPick) =>
   c.d.slug === p.destSlug && (c.w?.id ?? null) === p.windowId && key(c.courses) === [...p.courseIds].sort().join();
 
 /**
- * Three trips in different parts of the map. Starts from AI's choices when we
+ * Four trips in different parts of the map. Starts from AI's choices when we
  * have them. Any slot it didn't fill comes from the formula: best overall,
- * best golf, cheapest. `spot[i]` moves slot i to another destination,
+ * best golf, cheapest, then the one least like the rest. `spot[i]` moves slot i to another destination,
  * `swap[i]` cycles courses.
  */
-export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: number[] = [0, 0, 0], ai: SavedPicks | null = null) {
+export function matchTrips(input: MatchInput, spot: number[] = [], swap: number[] = [], ai: SavedPicks | null = null) {
   const saved = ai?.picks ?? [], notes = ai?.notes ?? {};
   const { byDest, compared } = search(input);
   const used: Candidate[][] = [];
@@ -287,7 +288,7 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
 
   type Slot = { label: string; found?: Candidate[]; first?: Candidate; ai: SavedPick | null };
   const slots: Slot[] = [];
-  for (const p of saved.slice(0, 3)) {
+  for (const p of saved.slice(0, TRIPS)) {
     const found = byDest.find((b) => b[0].d.slug === p.destSlug);
     const first = found?.find((c) => sameTrip(c, p));
     if (!found || !first || used.includes(found)) continue;
@@ -296,8 +297,13 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
   }
   const formula: [string, (c: Candidate) => number][] = [
     ["Best fit for this crew", (c) => c.score],
-    ["Best golf somewhere else", (c) => (c.inSeason && c.score > top - 42 ? c.quality * 100 + c.score * 0.2 : -99 + c.score / 1000)],
+    ["Best golf", (c) => (c.inSeason && c.score > top - 42 ? c.quality * 100 + c.score * 0.2 : -99 + c.score / 1000)],
     ["Easiest on the wallet", (c) => (c.score > top - 30 ? -c.avg : -99999 + c.score)],
+    // Something the other three aren't: links when they're parkland, mountains when they're beach.
+    ["Something different", (c) => {
+      const same = used.reduce((n, u) => n + u[0].d.tags.filter((t) => c.d.tags.includes(t)).length, 0) / Math.max(1, c.d.tags.length);
+      return (c.score > top - 45 ? 0 : -999) + c.score - same * 14;
+    }],
   ];
   for (const [label, rate] of formula.slice(slots.length)) {
     const pool = MIN_MILES_APART.map((gap) => byDest.filter(clear(gap))).find((p) => p.length) ?? [];
@@ -322,7 +328,7 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
     }
   }
   // Every spot not already on screen, best first. Each slot steps through
-  // its own third of the list so two slots never land on the same place.
+  // its own share of the list so two slots never land on the same place.
   // With a hard ceiling, everything under it comes before anything over it.
   const cap = list(input.answers, "ceil")[0] === "Hard ceiling" ? (num(input.answers, "target") ?? Infinity) * 1.03 : Infinity;
   const rest = byDest.filter(clear(MIN_MILES_APART[0])).sort((x, y) => +(x[0].avg > cap) - +(y[0].avg > cap));
@@ -334,7 +340,7 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
     let src = found, name = label, lead = first;
     const step = spot[i] ?? 0;
     if (step > 0) {
-      const mine = rest.filter((_, j) => j % 3 === i);
+      const mine = rest.filter((_, j) => j % TRIPS === i);
       const at = step % (mine.length + 1);
       if (at > 0) { src = mine[at - 1]; name = "Another good one"; lead = undefined; }
     }
@@ -347,7 +353,7 @@ export function matchTrips(input: MatchInput, spot: number[] = [0, 0, 0], swap: 
   });
   return {
     picks, chosen: chosen.filter((c): c is Candidate => !!c), compared, destinations: byDest.length,
-    /** AI's summary was about three other trips, so don't show it. */
+    /** AI's summary was about other trips, so don't show it. */
     addedMustPlay,
     /** True when the captain named a must-play course we don't have yet. */
     mustPlayMissing: !!want && !DESTINATIONS.some((d) => d.courses.some((c) => c.name.toLowerCase().includes(want))),
