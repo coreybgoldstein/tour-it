@@ -1,0 +1,29 @@
+{
+ "courses": [
+  {
+   "key": "belmont-hills",
+   "name": "Newstead Belmont Hills Golf Club",
+   "fee": 120,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.1golf.eu/en/club/belmont-hills-golf-club/",
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "Same price every day, year round. The page gives no year and doesn't say if a cart is included."
+  },
+  {
+   "key": "white-witch",
+   "name": "Rose Hall, White Witch Golf Course",
+   "fee": 209,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.1golf.eu/en/club/white-witch-golf-course",
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "Same price every day, year round. Year not stated. Doesn't say if cart or caddie is included."
+  }
+ ],
+ "feeChecks": []
+}

@@ -1,0 +1,149 @@
+{
+ "courses": [
+  {
+   "key": "carya",
+   "name": "Carya Golf Club",
+   "fee": null,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "Course site found but no price seen. Other listings only had 2013/14 prices."
+  },
+  {
+   "key": "chiberta",
+   "name": "Golf de Chiberta",
+   "fee": null,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "No current price found."
+  },
+  {
+   "key": "the-scandinavian",
+   "name": "The Scandinavian Golf Club",
+   "fee": 2000,
+   "currency": "DKK",
+   "feeYear": 2027,
+   "feeSource": "https://thescandinavian.dk/en/guest/greenfee/",
+   "official": true,
+   "open": "yes",
+   "access": "visitors",
+   "note": "International guest price, same on both courses. Visitors play after 1 pm, handicap 26 or lower. Groups of four must hire buggies May to October, DKK 600 each, not included."
+  },
+  {
+   "key": "monte-carlo-golf-club",
+   "name": "Monte-Carlo Golf Club",
+   "fee": 220,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": "https://www.montecarlosbm.com/fr/wellness/golf",
+   "official": true,
+   "open": "yes",
+   "access": "visitors",
+   "note": "Weekend and holiday price, 180 on weekdays. Half price for guests of the owner's hotels. Year not stated. Handicap limit 35 weekdays, 32 weekends."
+  },
+  {
+   "key": "royal-mougins",
+   "name": "Royal Mougins Golf Club",
+   "fee": 170,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": "https://royalmougins.fr/en/golf/",
+   "official": true,
+   "open": "yes",
+   "access": "visitors",
+   "note": "High season price. Year not stated. Cart is extra."
+  },
+  {
+   "key": "royal-hague",
+   "name": "Koninklijke Haagsche Golf & Country Club",
+   "fee": 250,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": "https://www.1golf.eu/en/club/koninklijke-haagsche-golf-country-club/",
+   "official": false,
+   "open": "yes",
+   "access": "visitors",
+   "note": "Visitors Monday to Friday only, handicap 24 or lower. Year not stated. Another listing shows 155."
+  },
+  {
+   "key": "kennemer",
+   "name": "Kennemer Golf & Country Club",
+   "fee": 195,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": "https://www.1golf.eu/en/club/kennemer-golf-country-club",
+   "official": false,
+   "open": "yes",
+   "access": "visitors",
+   "note": "Regular price every day, handicap 24 or lower. Year not stated. The same page mentions 120 for visitors from abroad, and another listing shows 140, so worth confirming."
+  },
+  {
+   "key": "old-course-cannes-mandelieu",
+   "name": "Old Course Golf Club de Cannes-Mandelieu",
+   "fee": null,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "visitors",
+   "note": "Open all year in 2026. Only price seen was an undated 90, below the 2026 figure we already have, so not used."
+  },
+  {
+   "key": "omaha-beach",
+   "name": "Omaha Beach Golf Club",
+   "fee": null,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "Only price seen was an undated 80, April to October, below the 2026 figure we already have, so not used."
+  },
+  {
+   "key": "etretat",
+   "name": "Golf d'Étretat",
+   "fee": null,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "No new price found."
+  },
+  {
+   "key": "deauville-barriere",
+   "name": "Golf Barrière de Deauville",
+   "fee": 125,
+   "currency": "EUR",
+   "feeYear": 2026,
+   "feeSource": "https://a.storyblok.com/f/287000/x/75cdf1aac1/tarifs-golfs-deauville-saint-julien.pdf",
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "High season, 4 April to 1 November 2026. This is the resort's own 2026 price sheet, but it sits on a file host and not on the course's own web address."
+  },
+  {
+   "key": "champ-de-bataille",
+   "name": "Golf du Champ de Bataille",
+   "fee": null,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "An undated table shows 65 on spring and September weekends, but lists it under a 9 hole course, so not used."
+  }
+ ],
+ "feeChecks": []
+}

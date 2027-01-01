@@ -1,0 +1,89 @@
+{
+ "courses": [
+  {
+   "key": "commonground-golf-course",
+   "name": "CommonGround Golf Course",
+   "fee": 95,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.commongroundgc.com/course-rates/current-rates",
+   "official": true,
+   "open": "yes",
+   "access": "public",
+   "note": "Daily fee, same weekday and weekend, tax included. Cart is $23 extra. Year not stated."
+  },
+  {
+   "key": "peoria-ridge-golf-course",
+   "name": "Peoria Ridge Golf Course",
+   "fee": 70,
+   "currency": "USD",
+   "feeYear": 2024,
+   "feeSource": "https://peoriaridge.squarespace.com/course",
+   "official": true,
+   "open": "yes",
+   "access": "public",
+   "note": "Regular season, Friday to Sunday. $55 Monday to Thursday. Year taken from the winter rates on the same page, which start November 2024. Cart not mentioned."
+  },
+  {
+   "key": "the-ridge-at-castle-pines-north",
+   "name": "The Ridge at Castle Pines North",
+   "fee": 99,
+   "currency": "USD",
+   "feeYear": 2026,
+   "feeSource": "https://coloradoavidgolfer.com/wp-content/uploads/2026/01/GP26_CourseDetails.pdf",
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "Special rate from a golf passport, cart included, not the peak price. Monday to Thursday any time, Friday to Sunday after 1 pm. Another site puts the average weekend peak rate at 100 to 150."
+  },
+  {
+   "key": "patricia-island-country-club",
+   "name": "Patricia Island Country Club",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "semi-private",
+   "note": "Open to the public per the state tourism site. No price found."
+  },
+  {
+   "key": "the-coves-golf-club-at-bird-island",
+   "name": "The Coves Golf Club at Bird Island",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": "private",
+   "note": "A course directory says it's a private club. Not confirmed with the club. No price found."
+  },
+  {
+   "key": "hot-springs-country-club",
+   "name": "Hot Springs Country Club",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": "public",
+   "note": "Listed as public. No price found."
+  },
+  {
+   "key": "blackhorse-golf-club",
+   "name": "BlackHorse Golf Club",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "Tee times on sale for January 2027. No price seen."
+  }
+ ],
+ "feeChecks": []
+}

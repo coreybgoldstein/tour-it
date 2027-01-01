@@ -1,0 +1,17 @@
+{
+ "courses": [
+  {
+   "key": "boothbay-harbor",
+   "name": "Boothbay Harbor Country Club",
+   "fee": 125,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.amateurgolf.com/courses/resorts/boothbay-harbor-country-club",
+   "official": false,
+   "open": "yes",
+   "access": "semi-private",
+   "note": "Top of an indicative range, around 75 to 125. Year not stated. Public and rental guests can play."
+  }
+ ],
+ "feeChecks": []
+}

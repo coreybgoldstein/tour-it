@@ -1,0 +1,29 @@
+{
+ "courses": [
+  {
+   "key": "tazegzout",
+   "name": "Taghazout Bay Resort, Tazegzout Golf",
+   "fee": 720,
+   "currency": "MAD",
+   "feeYear": null,
+   "feeSource": "https://www.leadingcourses.com/clubs/africa%2Bmorocco/tazegzout-golf",
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "One listed green fee. The page gives no season or year."
+  },
+  {
+   "key": "golf-les-dunes",
+   "name": "Golf les Dunes",
+   "fee": 65,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": "https://www.leadingcourses.com/clubs/africa%2Bmorocco/golf-les-dunes-agadir",
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "One listed green fee. The page gives no season or year. Another listing had 700 MAD in every season for 2019/20."
+  }
+ ],
+ "feeChecks": []
+}

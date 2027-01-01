@@ -1,0 +1,17 @@
+{
+ "courses": [
+  {
+   "key": "blairgowrie-rosemount",
+   "name": "Blairgowrie Golf Club, Rosemount Course",
+   "fee": 155,
+   "currency": "GBP",
+   "feeYear": null,
+   "feeSource": "https://www.1golf.eu/en/club/the-blairgowrie-golf-club",
+   "official": false,
+   "open": "yes",
+   "access": "visitors",
+   "note": "May to September, any day. Year not stated, but it matches the 2026 figure we had."
+  }
+ ],
+ "feeChecks": []
+}
