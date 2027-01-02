@@ -88,6 +88,13 @@ export default function KeyboardSync() {
     };
     document.addEventListener("focusin", onFocusIn);
 
+    // The guess has to come back down when typing stops, even if no keyboard
+    // ever showed up (a Bluetooth one, or the box went away with its page).
+    const typing = () => { const a = document.activeElement; return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || (a as HTMLElement).isContentEditable); };
+    const settle = () => { if (!typing()) recompute(); };
+    const onFocusOut = () => { setTimeout(settle, 350); };
+    document.addEventListener("focusout", onFocusOut);
+
     // ── 2. Body-scroll-lock while any .tourit-sheet is mounted ────
     // Track sheet count via MutationObserver so callers don't need to
     // opt in. When count > 0 we freeze body scroll the same way
@@ -100,6 +107,7 @@ export default function KeyboardSync() {
 
     const lock = () => {
       if (savedBody) return;
+      settle();
       savedScrollY = window.scrollY;
       const s = document.body.style;
       savedBody = {
@@ -223,6 +231,7 @@ export default function KeyboardSync() {
         vv.removeEventListener("scroll", recompute);
       }
       document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
       mo.disconnect();
       unlock();
     };

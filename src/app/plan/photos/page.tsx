@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import css from "@/components/group-trip/groupTrip.module.css";
+import { Back } from "@/components/group-trip/TopBar";
 import { Shell } from "@/components/group-trip/ui";
 import { DESTINATIONS } from "@/lib/group-trip/allDestinations";
 import { PLACE_PHOTOS } from "@/lib/group-trip/placePhotos";
@@ -8,7 +9,7 @@ export const metadata: Metadata = { title: "Photo Credits", robots: { index: fal
 
 export default function Photos() {
   return (
-    <Shell>
+    <Shell back={<Back />}>
       <h1>Photo credits</h1>
       <p className={css.lead}>These photographers share their work for anyone to use. We trimmed the edges and made the files smaller. Map outlines come from Natural Earth and flags from flag-icons. Some course websites were found through <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.</p>
       <ul className={css.credits}>

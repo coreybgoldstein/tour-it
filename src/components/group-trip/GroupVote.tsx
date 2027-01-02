@@ -25,6 +25,7 @@ import { Play, WrapUp } from "./Play";
 import PlanBoard, { type Weigh } from "./PlanBoard";
 import { CostList, FunList, Rounds, TripHero } from "./Trips";
 import { AirportPick, HandicapInput, PlacePick, Shell, api, message } from "./ui";
+import { Back } from "./TopBar";
 import css from "./groupTrip.module.css";
 
 type Mine = { golferId: string; newName: string; email: string; homeAirport: string | null; handicap: number | null; maxBudget: number | null; canMake: Record<string, boolean>; /** "Not sure yet", so we can move on without an answer. */ unsure: boolean; suggest: DateWindow[]; votes: string[]; survey: Survey; /** Rather not say what they'd spend. */ noBudget: boolean };
@@ -60,8 +61,8 @@ export default function GroupVote({ slug }: { slug: string }) {
     api<{ trip: GroupView }>(url).then((r) => accept(r.trip)).catch((e) => setFail(message(e)));
   }, [url, accept]);
 
-  if (fail) return <Shell><h1>We can&apos;t open this trip</h1><p className={css.lead}>{fail}</p></Shell>;
-  if (!trip) return <Shell><p className={css.mut} role="status">Loading the trip</p></Shell>;
+  if (fail) return <Shell back={<Back appOnly />}><h1>We can&apos;t open this trip</h1><p className={css.lead}>{fail}</p></Shell>;
+  if (!trip) return <Shell back={<Back appOnly />}><p className={css.mut} role="status">Loading the trip</p></Shell>;
 
   const set = (p: Partial<Mine>) => { setF((x) => ({ ...x, ...p })); setSaved(false); setErr(""); };
   const priceFor = (o: GroupView["options"][number]) => (f.homeAirport ? o.baseCost + travel(f.homeAirport, o.destAirport, o.airportMin).cost : o.avgCost);
@@ -94,7 +95,7 @@ export default function GroupVote({ slug }: { slug: string }) {
     };
     const days = trip.plan?.days ?? [], crew = trip.golfers.map((g) => ({ id: g.id, name: g.name, handicap: g.handicap, free: !g.claimed && (trip.isCaptainDevice || g.name !== captain) }));
     return (
-      <Shell>
+      <Shell back={<Back appOnly />}>
         <TripHero slug={picked.destSlug} courses={picked.courses} title={`${trip.name} is on`} sub={`${picked.destName}, ${span(picked.start, picked.end)}`} />
         {trip.play && <WrapUp play={trip.play} crew={crew} />}
         <div className={css.lockedGrid}>
@@ -142,7 +143,7 @@ export default function GroupVote({ slug }: { slug: string }) {
   if (trip.voteClosed && trip.options.length) {
     const top = Math.max(1, ...trip.options.map((o) => o.points));
     return (
-      <Shell>
+      <Shell back={<Back appOnly />}>
         <div className={css.ballot}>
           <h1 style={{ marginTop: 24 }}>Voting&apos;s closed on {trip.name}</h1>
           <p className={css.hint} style={{ marginTop: 10 }}>The vote ended {trip.voteDeadline ? day(trip.voteDeadline, { weekday: "long", month: "long", day: "numeric" }) : ""}. {captain} picks the winner from here, and this link will show it.</p>
@@ -208,7 +209,7 @@ export default function GroupVote({ slug }: { slug: string }) {
   const ask = !count ? "" : f.votes.length === 0 ? "Which trip is your first choice?" : left ? (f.votes.length === 1 ? "Now your second choice." : count > 3 ? "One more, if you'd like." : "And your third choice, if you have one.") : "All ranked. Tap a pick to change it.";
 
   return (
-    <Shell>
+    <Shell back={<Back appOnly />}>
       <div className={css.ballot}>
         <div className={css.ballotTop}><Pic path={top?.path ?? HERO.kapalua.path} alt="" sizes="(max-width: 600px) 100vw, 560px" priority low={!!top} /><span>{top?.name ?? `${HERO.kapalua.name}, ${HERO.kapalua.where}`}{topAt && top?.path.startsWith("/") && <PhotoCredit slug={topAt} />}</span></div>
         <h1>{trip.me ? trip.name : `${captain} invited you to ${trip.name}`}</h1>

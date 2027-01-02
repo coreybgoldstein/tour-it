@@ -7,10 +7,12 @@ import { ListOrdered, Lock, Mail, Megaphone, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { groupFlight, myFlight } from "@/lib/group-trip/flights";
 import { about, day, nightsBetween, span, isEmail } from "@/lib/group-trip/format";
+import { ideaStart } from "@/lib/group-trip/ideas";
+import { DESTINATIONS } from "@/lib/group-trip/allDestinations";
 import { funFor, wantedFun } from "@/lib/group-trip/fun";
 import { place } from "@/lib/group-trip/places";
 import { START_AT } from "@/lib/group-trip/startAt";
-import { TRIPS, type AiNote, type BookBy, type CaptainTrip, type DateVotes, type DateWindow, type QuoteView, type TripPick, type Found } from "@/lib/group-trip/types";
+import { TRIPS, type AiNote, type BookBy, type CaptainTrip, type DateVotes, type DateWindow, type QuoteView, type TripPick, type Found, type MyTrip } from "@/lib/group-trip/types";
 
 /** Nothing swapped yet. */
 const NONE: number[] = Array(TRIPS).fill(0);
@@ -32,6 +34,7 @@ import { allFood } from "@/lib/group-trip/survey";
 import { foodNeeds, PLACES } from "@/lib/group-trip/questions";
 import { FunList, FunNotes, HeadsUp, RoughNote, Rounds, sharedHeadsUp, TripCard, TripDetail, TripHero } from "./Trips";
 import { ConfirmSheet, Shell, api, copyText, message } from "./ui";
+import { Back, MyTrips } from "./TopBar";
 import css from "./groupTrip.module.css";
 
 type Tab = "setup" | "trips" | "group";
@@ -84,7 +87,7 @@ export default function Planner({ slug }: { slug?: string }) {
   const [solo, setSolo] = useState(false), [size, setSize] = useState(8), [days, setDays] = useState(5);
   const [fail, setFail] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mine, setMine] = useState<{ slug: string; name: string }[]>([]);
+  const [mine, setMine] = useState<MyTrip[]>([]);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [matches, setMatches] = useState<Matches | null>(null);
   const [spot, setSpot] = useState(NONE);
@@ -124,7 +127,12 @@ export default function Planner({ slug }: { slug?: string }) {
   useEffect(() => {
     let live = true;
     (async () => {
-      const saved = (read<{ slug: string; name: string }[]>(MINE) ?? []).filter((x) => x?.slug);
+      const saved = (read<MyTrip[]>(MINE) ?? []).filter((x) => x?.slug);
+      // Trips from the account show up here even on a brand new phone.
+      const mineFrom = (here: MyTrip[]) => {
+        setMine(here);
+        api<{ signedIn: boolean; email: string | null; trips: MyTrip[] }>("/api/group-trips").then((r) => { if (!live) return; if (!slug) setIn(r.signedIn); if (r.email) setEmail((x) => x || r.email!); setMine([...r.trips, ...here.filter((x) => !r.trips.some((y) => y.slug === x.slug))]); }).catch(() => {});
+      };
       if (!slug) {
         const d = read<Form>(DRAFT);
         const f = d?.golfers?.length && Array.isArray(d.windows) && d.answers ? d : blank();
@@ -132,18 +140,16 @@ export default function Planner({ slug }: { slug?: string }) {
         const ask = new URLSearchParams(window.location.search), play = ask.get("play")?.slice(0, 120), where = ask.get("where");
         // "Plan a trip here" on a course page. The server throws out anything that isn't a place we know.
         const here = play || where ? { trip: "", answers: { ...(play ? { mustPlay: play } : {}), ...(where && PLACES.some((p) => p.options.some((o) => o.name === where)) ? { where: [where] } : {}) } } : null;
-        const at = here ?? START_AT.find((x) => x.key === ask.get("start"));
+        const at = here ?? ideaStart(ask.get("idea")) ?? START_AT.find((x) => x.key === ask.get("start"));
         if (at) {
           const rest = { ...f.answers };
           delete rest.where;
-          const ours = !f.name.trim() || START_AT.some((x) => x.trip === f.name);
+          const ours = !f.name.trim() || DESTINATIONS.some((d) => ideaStart(d.slug)?.trip === f.name) || START_AT.some((x) => x.trip === f.name);
           const g = { ...f, name: ours && at.trip ? at.trip : f.name, answers: { ...rest, ...at.answers } };
           write(DRAFT, g); show(g);
           window.history.replaceState(null, "", window.location.pathname);
         } else show(f);
-        setMine(saved);
-        // Trips from the account show up here even on a brand new phone.
-        api<{ signedIn: boolean; email: string | null; trips: { slug: string; name: string }[] }>("/api/group-trips").then((r) => { if (!live) return; setIn(r.signedIn); if (r.email) setEmail((x) => x || r.email!); setMine([...r.trips, ...saved.filter((x) => !r.trips.some((y) => y.slug === x.slug))]); }).catch(() => {});
+        mineFrom(saved);
         return;
       }
       try {
@@ -163,7 +169,8 @@ export default function Planner({ slug }: { slug?: string }) {
         }
         if (!live) return;
         if (!t.onAccount) me().then((r) => { if (live) setIn(r.signedIn); }).catch(() => {});
-        write(MINE, [{ slug, name: t.name }, ...saved.filter((x) => x.slug !== slug)].slice(0, 12));
+        const here = [{ slug, name: t.name }, ...saved.filter((x) => x.slug !== slug)].slice(0, 12);
+        write(MINE, here); mineFrom(here);
         setTab(t.status === "SETUP" && !t.survey ? "trips" : "group");
       } catch (e) { if (live) setFail(message(e)); }
     })();
@@ -254,7 +261,7 @@ export default function Planner({ slug }: { slug?: string }) {
         const r = await api<{ slug: string }>("/api/group-trips", { method: "POST", body: { ...payload(f), email } });
         write(DRAFT, null);
         justMade = r.slug;
-        router.push(`/plan/${r.slug}`);
+        router.replace(`/plan/${r.slug}`);
       }
     } catch (e) { showToast(message(e)); setBusy(false); }
   };
@@ -275,7 +282,7 @@ export default function Planner({ slug }: { slug?: string }) {
       const { rounds, where, mustPlay, zone } = f.answers;
       const r = await api<{ slug: string }>("/api/group-trips", { method: "POST", body: { ...payload({ ...f, answers: { rounds, where, mustPlay, zone } }), voteDeadline: null, email, golfers: [f.golfers[0]], crewSize: size, surveyBy: shiftDay(todayIn(), days) } });
       write(DRAFT, null);
-      router.push(`/plan/${r.slug}`);
+      router.replace(`/plan/${r.slug}`);
     } catch (e) { showToast(message(e)); setBusy(false); }
   };
 
@@ -306,13 +313,15 @@ export default function Planner({ slug }: { slug?: string }) {
 
   const overlay = reveal && !fail && <Reveal key="reveal" name={trip?.name || form?.name || "your group"} ready={!!matches || !!(trip && trip.status !== "SETUP")} onDone={() => { justMade = ""; setDeal(true); setReveal(false); }} />;
   if (fail) return (
-    <Shell><h1>We can&apos;t open this trip</h1><p className={css.lead}>{fail}</p>
+    <Shell back={<Back />}><h1>We can&apos;t open this trip</h1><p className={css.lead}>{fail}</p>
       {inn === false && <p className={css.lead}>Is it yours? Sign in with the Tour It account you made it with, or open it in the browser you made it in.</p>}
       {inn && <p className={css.lead}>It isn&apos;t on the account you&apos;re signed in to. Open it once in the browser you made it in, and it&apos;ll be added to your account.</p>}
       <div className={css.row} style={{ marginTop: 20 }}>{inn === false && <Link className={css.btn} href={`/login?next=${encodeURIComponent(`/plan/${slug}`)}`}>Sign in</Link>}<Link className={inn === false ? css.ghost : css.btn} style={{ textDecoration: "none" }} href={`/t/${slug}`}>Go to the group page</Link><Link className={css.ghost} style={{ textDecoration: "none" }} href="/plan">Plan a new trip</Link></div></Shell>
   );
-  if (!form || (slug && !trip)) return <><Shell><p className={css.mut} role="status">Loading your trip</p></Shell>{overlay}</>;
+  if (!form || (slug && !trip)) return <><Shell back={<Back />}><p className={css.mut} role="status">Loading your trip</p></Shell>{overlay}</>;
 
+  /** Save what they typed before leaving for another trip. */
+  const go = async (href: string) => { try { await flush(); } catch {} router.push(href); };
   const nav = slug && (
     <nav className={css.tabs} aria-label="Trip">
       {((trip?.survey ? ["group", "trips", "setup"] : ["setup", "trips", "group"]) as Tab[]).map((t) => <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => open(t)}>{{ setup: trip?.survey ? "Details" : "Setup", trips: "Trips", group: "Group" }[t]}</button>)}
@@ -320,7 +329,8 @@ export default function Planner({ slug }: { slug?: string }) {
   );
 
   return (<>
-    <Shell nav={nav || ((mine.length > 0 || inn === false) && <div className={css.mine}>{mine.length > 0 && <span>Your trips</span>}{mine.slice(0, 3).map((m) => <Link key={m.slug} href={`/plan/${m.slug}`}>{m.name}</Link>)}{inn === false && <Link href="/login?next=/plan">Sign in</Link>}</div>)} wide={tab === "setup" && (!!slug || solo)}>
+    <Shell back={<Back onBack={!slug && solo ? () => { setSolo(false); window.scrollTo({ top: 0 }); } : undefined} />}
+      nav={<>{nav}{mine.length > 0 ? <MyTrips trips={mine} here={slug} onGo={go} /> : !slug && inn === false && <Link className={css.signIn} href="/login?next=/plan" replace>Sign in</Link>}</>} wide={tab === "setup" && (!!slug || solo)}>
       {trip && !trip.onAccount && inn === false && !trip.email && tab !== "setup" && <p className={css.onlyHere}>Only this browser can open your trip. <Link href={`/login?next=${encodeURIComponent(`/plan/${slug}`)}`}>Sign in</Link> to get in from anywhere.</p>}
       {tab === "setup" && !slug && !solo && <StartForm form={form} change={change} email={email} setEmail={setEmail} size={size} setSize={setSize} days={days} setDays={setDays} busy={busy} onStart={startSurvey} onSolo={() => { if (!knowsMe()) return; setSolo(true); window.scrollTo({ top: 0 }); }} />}
       {tab === "setup" && (slug || solo) && <>

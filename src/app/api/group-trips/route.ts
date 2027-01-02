@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SITE, cleanEmail } from "@/lib/group-trip/quotes";
 import { welcomeCaptain } from "@/lib/group-trip/updates";
 import { ApiError, accountEmail, body, cleanDate, cleanSetup, db, handle, hash, limit, MAX_GOLFERS, newId, newSecret, newSlug, now, ok, setCaptain, signedIn } from "@/lib/group-trip/server";
+import type { MyTrip } from "@/lib/group-trip/types";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 export const GET = (req: NextRequest) => handle(async () => {
   limit(req, "gt-mine", 30);
   const user = await signedIn(req);
-  const email = await accountEmail(user), trips = user ? ok(await db().from("GroupTrip").select("slug,name").eq("captainUserId", user).order("createdAt", { ascending: false }).limit(12)) : [];
+  const email = await accountEmail(user), rows = user ? ok(await db().from("GroupTrip").select("slug,name,status,surveyBy,createdAt").eq("captainUserId", user).order("createdAt", { ascending: false }).limit(30)) as { slug: string; name: string; status: string; surveyBy: string | null; createdAt: string }[] : [];
+  const trips: MyTrip[] = rows.map((t) => ({ slug: t.slug, name: t.name, made: t.createdAt.slice(0, 10), stage: t.status === "LOCKED" ? "locked" : t.status === "VOTING" ? "vote" : t.surveyBy ? "replies" : "setup" }));
   return NextResponse.json({ signedIn: !!user, email, trips });
 });
 

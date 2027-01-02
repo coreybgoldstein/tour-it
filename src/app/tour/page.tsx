@@ -1570,12 +1570,6 @@ function TourPageInner() {
         </>
       )}
 
-      {/* TourWhereToNext was previously rendered here at the page
-          bottom — moved INTO TourEmptyState 2026-05-29 so it sits
-          above the fold per user request ("we want that full bottom
-          rail with potential trips in view"). The bottom-of-page
-          slot was burying it under the Popular list. */}
-
       <BottomNav />
       <TripPlannerSheet open={plannerOpen} onClose={() => setPlannerOpen(false)} />
     </main>
@@ -1595,25 +1589,6 @@ export default function TourPage() {
     </Suspense>
   );
 }
-
-// ────────────────────────────────────────────────────────────────────
-// TourWhereToNext — trip-idea inspiration rail rendered at the bottom
-// of /tour. Moved here from HomeTour so the home screen stays focused
-// on the active loop. Same shape as the home-screen rail it replaced.
-// ────────────────────────────────────────────────────────────────────
-
-type TourIdea = {
-  id: string;
-  slug: string;
-  name: string;
-  tagline: string;
-  heroImageUrl: string | null;
-  region: string;
-  durationDays: number;
-  costBand: string;
-  bestSeasonStart: number;
-  bestSeasonEnd: number;
-};
 
 // ────────────────────────────────────────────────────────────────────
 // TourEmptyState — shown on /tour when the smart query is empty.
@@ -1750,13 +1725,6 @@ function TourEmptyState({ recent, onPickRecent, onClearRecents, router }: TourEm
           </div>
         </div>
       )}
-
-      {/* Where to next? — the differentiator rail. Lives at the
-          bottom of the discovery stack so the user's eye lands on
-          it as the natural next move after Near You + Popular.
-          Popular capped + spacing tightened above so this fits
-          on-screen on first paint. */}
-      <TourWhereToNext />
     </div>
   );
 }
@@ -1784,77 +1752,5 @@ function TourCourseRow({ course, onClick }: { course: TourCourseLite; onClick: (
         </span>
       )}
     </button>
-  );
-}
-
-function TourWhereToNext() {
-  const router = useRouter();
-  const [ideas, setIdeas] = useState<TourIdea[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const sb = createClient();
-      const { data } = await sb
-        .from("TripItinerary")
-        .select("id, slug, name, tagline, heroImageUrl, region, durationDays, costBand, bestSeasonStart, bestSeasonEnd")
-        .limit(60);
-      if (cancelled || !data) return;
-      const m = new Date().getMonth() + 1;
-      const inSeason = (start: number, end: number) =>
-        start <= end ? (m >= start && m <= end) : (m >= start || m <= end);
-      const seasonal = (data as any[]).filter((it) => inSeason(it.bestSeasonStart, it.bestSeasonEnd));
-      const pool = seasonal.length >= 6 ? seasonal : (data as any[]);
-      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 8);
-      setIdeas(shuffled as TourIdea[]);
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  if (ideas.length === 0) return null;
-  return (
-    <section style={{ marginTop: 22, padding: "0 0 28px" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-        <div style={{ fontFamily: "'Playfair Display', serif", fontStyle: "italic", fontSize: 12, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(244,236,214,0.92)" }}>
-          Where to next?
-        </div>
-        <button
-          onClick={() => router.push("/trip-ideas")}
-          style={{ background: "transparent", border: "none", fontFamily: "'Outfit', sans-serif", fontSize: 11, fontWeight: 700, color: "#4da862", cursor: "pointer", letterSpacing: "0.02em" }}
-        >
-          Browse all →
-        </button>
-      </div>
-      <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 6, WebkitOverflowScrolling: "touch", marginRight: -16, paddingRight: 16 }}>
-        {ideas.map((i) => (
-          <button
-            key={i.slug}
-            onClick={() => router.push(`/trip-ideas/${i.slug}`)}
-            style={{ flexShrink: 0, width: 220, background: "#0c1c13", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 12, overflow: "hidden", padding: 0, cursor: "pointer", textAlign: "left", display: "flex", flexDirection: "column" }}
-          >
-            <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 9" }}>
-              {i.heroImageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={cdnImage(i.heroImageUrl)} alt={i.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              ) : (
-                <div style={{ width: "100%", height: "100%", background: "linear-gradient(160deg, rgba(45,122,66,0.4), rgba(7,16,10,0.9))" }} />
-              )}
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, transparent 50%, rgba(7,16,10,0.85))" }} />
-              <div style={{ position: "absolute", left: 8, top: 8, fontFamily: "'Outfit', sans-serif", fontSize: 9.5, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", padding: "3px 8px", borderRadius: 99, color: "rgba(244,236,214,0.85)", background: "rgba(7,16,10,0.7)", border: "1px solid rgba(244,236,214,0.18)" }}>
-                {i.region}
-              </div>
-              <div style={{ position: "absolute", right: 8, top: 8, fontFamily: "'Outfit', sans-serif", fontSize: 9.5, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", padding: "3px 8px", borderRadius: 99, color: "rgba(244,236,214,0.85)", background: "rgba(7,16,10,0.7)", border: "1px solid rgba(244,236,214,0.18)" }}>
-                {i.durationDays}D · {i.costBand}
-              </div>
-              <div style={{ position: "absolute", left: 10, bottom: 8, right: 10, fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 800, color: "#fff", lineHeight: 1.1 }}>
-                {i.name}
-              </div>
-            </div>
-            <div style={{ padding: "9px 11px 11px", fontFamily: "'Outfit', sans-serif", fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-              {i.tagline}
-            </div>
-          </button>
-        ))}
-      </div>
-    </section>
   );
 }

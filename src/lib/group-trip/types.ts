@@ -130,6 +130,9 @@ export type CaptainGolfer = {
   /** Signed up for updates, and how. Never the number itself. */ reach: Reach["by"] | null;
 };
 
+/** One line in "Your trips". Trips only saved on this device have just a name. */
+export type MyTrip = { slug: string; name: string; stage?: "replies" | "setup" | "vote" | "locked"; /** The day it was started. */ made?: string };
+
 export type OptionView = {
   id: string; label: string; destSlug: string; destName: string;
   start: string; end: string; courses: TripCourse[];

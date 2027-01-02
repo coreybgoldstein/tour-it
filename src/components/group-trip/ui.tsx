@@ -28,10 +28,10 @@ export async function api<T>(url: string, init?: { method?: string; body?: unkno
 }
 export const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-export function Shell({ children, nav, wide }: { children: ReactNode; nav?: ReactNode; wide?: boolean }) {
+export function Shell({ children, nav, wide, back, app }: { children: ReactNode; nav?: ReactNode; wide?: boolean; /** A back button, left of the logo. */ back?: ReactNode; /** On a phone, the app's own bar with the menu is already up there. */ app?: boolean }) {
   return (
     <div className={`${css.page} ${fontVars}`}>
-      <header className={css.top}><div className={wide ? css.wideHead : css.w}><Link href="/" className={css.brand}>
+      <header className={css.top} data-app={app}><div className={wide ? css.wideHead : css.w}>{back}<Link href="/" className={css.brand}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/tour-it-logo-light.png" alt="Tour It" width={119} height={44} /></Link>{nav}</div></header>
       <main className={wide ? undefined : `${css.w} ${css.main}`}>{children}</main>

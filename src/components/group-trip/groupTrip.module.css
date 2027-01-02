@@ -20,7 +20,10 @@
 .tabs{display:flex;gap:4px;margin-left:auto}
 .tabs button{background:none;border:0;border-bottom:4px solid transparent;color:var(--mut)!important;padding:17px 14px 13px;font-weight:600!important;white-space:nowrap}
 .tabs button[aria-current]{color:var(--ink)!important;border-color:var(--flag)}
-.mine{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:15px;color:var(--mut);overflow:hidden}.mine a{color:var(--g);font-weight:600;white-space:nowrap;padding:10px 0}
+.signIn{margin-left:auto;color:var(--g);font-weight:600;font-size:17px;padding:12px 0}
+.back{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0 -6px 0 -10px;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}.back:hover{background:#edf5ea}
+.page .myTrips{margin-left:auto;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 14px;border:2px solid var(--line);border-radius:22px;background:#fff;color:var(--ink);font:700 16px var(--t);white-space:nowrap;cursor:pointer}.page .tabs+.myTrips{margin-left:8px}
+.tripList{list-style:none;margin:0 0 8px;padding:0;max-height:52vh;overflow:auto}.tripList li+li{border-top:1px solid #ffffff26}.tripList a{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:64px;padding:10px 2px;color:#fff;text-decoration:none;font:400 16px/1.3 var(--t)}.tripList b{display:block;font-size:18px;overflow-wrap:anywhere}.tripList small{font-size:15px;color:#d3e3d5}.tripList em{flex:none;font-style:normal;font-weight:600;color:var(--flag)}.tripList svg{flex:none}
 .main{padding-top:34px;padding-bottom:40px}
 
 .btn,.ghost,.hero{border-radius:8px;min-height:48px;padding:10px 20px;font-weight:700!important;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -229,7 +232,7 @@
   .cal{grid-template-columns:1fr}.month+.month{display:none}
   .counts{grid-template-columns:repeat(4,1fr)}.counts button{height:62px}
   .golfer{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 42px;gap:6px}.golfer .in{padding:8px 9px}
-  .tabs{margin:0 -8px;width:calc(100% + 16px)}.tabs button{flex:1;padding:10px 6px}.top>div{gap:0 16px}
+  .tabs{order:3;margin:0 -8px;width:calc(100% + 16px)}.page .tabs+.myTrips{margin-left:auto}.tabs button{flex:1;padding:10px 6px}.top>div{gap:0 16px}
   .avail>div{grid-template-columns:1fr;gap:6px}.map text{font-size:28px}.hero{padding:10px 22px}.dockIn{gap:10px}
 }
 @media(prefers-reduced-motion:reduce){.page *,.reveal *,.page *::after{animation:none!important;transition:none!important}}
@@ -382,3 +385,4 @@
 .stepHead{flex-wrap:nowrap}.stepHead>i{flex:none}.stepTitle{flex:1;min-width:0}.stepTitle .later{margin-left:12px;white-space:nowrap}
 /* Overnight flights, on a card or under a heading. */
 .page .redeye{display:flex;gap:7px;align-items:flex-start;margin:6px 0 0;font-size:16px;line-height:1.35;color:var(--mut)}.redeye svg{flex:none;margin-top:2px}.card>.redeye,.page .voteCard>.redeye{padding:0 16px}
+@media(max-width:767px){.top[data-app=true]{display:none}}

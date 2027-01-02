@@ -33,12 +33,14 @@ const HIDDEN_EXACT = new Set<string>([
   // So does the front page.
   "/",
 ]);
-const HIDDEN_PREFIXES = ["/courses/", "/onboarding", "/admin", "/feed/", "/plan/", "/t/", "/q/"];
+const HIDDEN_PREFIXES = ["/trip-ideas/", "/courses/", "/onboarding", "/admin", "/feed/", "/plan/", "/t/", "/q/"];
 
 // The scouting home ("/scout") is conditional. HomeClassic renders its own inline
 // TopBar (legacy feed home), so we MUST hide this one there to avoid
 // a doubled stack. HomeTour expects the global TopBar so we render.
 const HIDE_ON_HOME = process.env.NEXT_PUBLIC_HOME_MODE === "classic";
+/** Home matches the trip pages: white bar, dark ink. */
+const LIGHT_HOME = !process.env.NEXT_PUBLIC_HOME_MODE;
 
 export default function TourItTopBar() {
   const router = useRouter();
@@ -92,6 +94,7 @@ export default function TourItTopBar() {
   }, [hidden]);
 
   if (hidden) return null;
+  const light = LIGHT_HOME && pathname === "/scout", ink = light ? "#0d2b1a" : "rgba(255,255,255,0.85)";
 
   return (
     <>
@@ -106,8 +109,8 @@ export default function TourItTopBar() {
           top: 0,
           left: 0,
           right: 0,
-          background: "linear-gradient(180deg, #1c4425 0%, #102916 100%)",
-          borderBottom: "1px solid rgba(77,168,98,0.35)",
+          background: light ? "#fff" : "linear-gradient(180deg, #1c4425 0%, #102916 100%)",
+          borderBottom: light ? "1px solid #cfdccf" : "1px solid rgba(77,168,98,0.35)",
           zIndex: 90,
         }}
       >
@@ -144,8 +147,8 @@ export default function TourItTopBar() {
               width: 36,
               height: 36,
               borderRadius: "50%",
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(255,255,255,0.1)",
+              background: light ? "#edf5ea" : "rgba(255,255,255,0.06)",
+              border: light ? "1px solid #cfdccf" : "1px solid rgba(255,255,255,0.1)",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -154,23 +157,23 @@ export default function TourItTopBar() {
               cursor: "pointer",
             }}
           >
-            <span style={{ width: 16, height: 1.5, background: "rgba(255,255,255,0.85)", borderRadius: 99, display: "block" }} />
-            <span style={{ width: 16, height: 1.5, background: "rgba(255,255,255,0.85)", borderRadius: 99, display: "block" }} />
-            <span style={{ width: 16, height: 1.5, background: "rgba(255,255,255,0.85)", borderRadius: 99, display: "block" }} />
+            <span style={{ width: 16, height: 1.5, background: ink, borderRadius: 99, display: "block" }} />
+            <span style={{ width: 16, height: 1.5, background: ink, borderRadius: 99, display: "block" }} />
+            <span style={{ width: 16, height: 1.5, background: ink, borderRadius: 99, display: "block" }} />
             {/* Red dot on the hamburger now ONLY signals PENDING
                 ADMIN WORK (claims + moderation reports + course
                 requests). General unread notifications are not
                 shown here anymore — the profile tab is the home
                 for those, this dot stays domain-specific. */}
             {isAdmin && adminPending > 0 && (
-              <span style={{ position: "absolute", top: 1, right: 1, width: 9, height: 9, borderRadius: "50%", background: "#e8353a", border: "1.5px solid #1c4425", boxShadow: "0 0 6px rgba(232,53,58,0.6)" }} />
+              <span style={{ position: "absolute", top: 1, right: 1, width: 9, height: 9, borderRadius: "50%", background: "#e8353a", border: `1.5px solid ${light ? "#fff" : "#1c4425"}`, boxShadow: "0 0 6px rgba(232,53,58,0.6)" }} />
             )}
           </button>
 
           <div style={{ display: "flex", justifyContent: "center" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/tour-it-logo-full.png"
+              src={light ? "/tour-it-logo-light.png" : "/tour-it-logo-full.png"}
               alt="Tour It"
               style={{ height: 56, width: "auto", cursor: "pointer" }}
               onClick={() => router.push(homePath())}
@@ -198,7 +201,7 @@ export default function TourItTopBar() {
               }}
             >
               {/* Masters-style leaderboard — keeps leaderboards one tap away even though it's not in the bottom nav */}
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={light ? ink : "rgba(255,255,255,0.9)"} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="4" cy="3" r="1"/>
                 <circle cx="20" cy="3" r="1"/>
                 <path d="M4 4 Q12 8 20 4"/>
