@@ -23,6 +23,18 @@
    "open": "yes",
    "access": "resort",
    "note": "Same price every day, year round. Year not stated. Doesn't say if cart or caddie is included."
+  },
+  {
+   "key": "la-estancia",
+   "name": "La Estancia Golf Resort",
+   "fee": 175,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.1golf.eu/en/club/la-estancia-golf-country-club/",
+   "official": false,
+   "open": "yes",
+   "access": "visitors",
+   "note": "Golf guide listing, no year shown. Price includes a cart. Another site shows 175 plus 18 percent tax."
   }
  ],
  "feeChecks": []

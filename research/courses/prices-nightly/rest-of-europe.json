@@ -143,6 +143,42 @@
    "open": "yes",
    "access": "public",
    "note": "An undated table shows 65 on spring and September weekends, but lists it under a 9 hole course, so not used."
+  },
+  {
+   "key": "grande-bastide",
+   "name": "Golf de la Grande Bastide",
+   "fee": 140,
+   "currency": "EUR",
+   "feeYear": 2026,
+   "feeSource": "https://www.1golf.eu/es/club/golf-de-la-grande-bastide/",
+   "official": false,
+   "open": "yes",
+   "access": "visitors",
+   "note": "April to October 2026 price. Handicap card needed."
+  },
+  {
+   "key": "cabourg-le-home",
+   "name": "Golf de Cabourg Le Home",
+   "fee": 53,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": "https://www.1golf.eu/en/club/golf-de-cabourg-le-home",
+   "official": false,
+   "open": "yes",
+   "access": "visitors",
+   "note": "Golf guide listing, no year shown. Weekend price, weekdays 44."
+  },
+  {
+   "key": "saint-gatien",
+   "name": "Golf de Deauville Saint-Gatien",
+   "fee": 86,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": "https://www.leadingcourses.com/clubs/europe+france+normandy/golf-de-deauville-saint-gatien",
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "This is a 'from' price on a booking site, undated. May not be the peak."
   }
  ],
  "feeChecks": []

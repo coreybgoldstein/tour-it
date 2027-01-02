@@ -1,0 +1,65 @@
+{
+ "courses": [
+  {
+   "key": "iberostar-cancun",
+   "name": "Iberostar Cancun Golf Club",
+   "fee": 239,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://whattodoincancun.com/golfs/iberostar-cancun-golf",
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "Before 2pm, with cart, food, drinks and tax. Tour seller's page, no year shown."
+  },
+  {
+   "key": "iberostar-playa-paraiso",
+   "name": "Iberostar Playa Paraiso Golf Club",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "resort",
+   "note": "No better price found. A tour seller shows an undated 199 in high season, below the 209 we already had."
+  },
+  {
+   "key": "coronado",
+   "name": "Coronado Golf Club",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": null,
+   "note": "No new price found."
+  },
+  {
+   "key": "vista-mar",
+   "name": "Vista Mar Golf Course",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "visitors",
+   "note": "No firm price. A tour seller offers 18 holes with cart for 70, undated and with no season shown."
+  },
+  {
+   "key": "mantarraya",
+   "name": "Mantarraya Golf Club",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "unknown",
+   "access": "resort",
+   "note": "No new price found."
+  }
+ ],
+ "feeChecks": []
+}

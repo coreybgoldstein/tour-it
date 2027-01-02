@@ -1,0 +1,29 @@
+{
+ "courses": [
+  {
+   "key": "bushfoot",
+   "name": "Bushfoot Golf Club",
+   "fee": 20,
+   "currency": "GBP",
+   "feeYear": null,
+   "feeSource": "https://www.1golf.eu/en/club/bushfoot-golf-club/",
+   "official": false,
+   "open": "yes",
+   "access": "visitors",
+   "note": "Golf guide listing, no year shown. Weekend price for 18 holes on a 9 hole course, weekdays 15."
+  },
+  {
+   "key": "castle-rathfarnham",
+   "name": "The Castle Golf Club",
+   "fee": 95,
+   "currency": "EUR",
+   "feeYear": null,
+   "feeSource": "https://www.castlegc.ie/how-to-experience-castle.html",
+   "official": true,
+   "open": "yes",
+   "access": "semi-private",
+   "note": "Peak season price, 75 in low season. Private members club with limited visitor times, mostly Mondays and Thursdays, groups of 1 to 4."
+  }
+ ],
+ "feeChecks": []
+}

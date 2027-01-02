@@ -83,6 +83,54 @@
    "open": "yes",
    "access": "public",
    "note": "Tee times on sale for January 2027. No price seen."
+  },
+  {
+   "key": "glenwood-country-club",
+   "name": "Glenwood Country Club",
+   "fee": 43,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.1golf.eu/en/club/glenwood-country-club/",
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "Golf guide listing, no year shown. Weekend price, weekdays 34. Cart not mentioned."
+  },
+  {
+   "key": "murphy-creek-golf-course",
+   "name": "Murphy Creek Golf Course",
+   "fee": 50,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": "https://www.greenskeeper.org/colorado/Denver_East_West_South/murphy_creek_golf_course/ratesspecials.cfm",
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "Average weekend peak rate, 'up to 50', undated."
+  },
+  {
+   "key": "wildcat-golf-club",
+   "name": "Wildcat Golf Club",
+   "fee": null,
+   "currency": "USD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "No price found. Tee time pages show times but no prices."
+  },
+  {
+   "key": "olympic-view-golf-club",
+   "name": "Olympic View Golf Club",
+   "fee": null,
+   "currency": "CAD",
+   "feeYear": null,
+   "feeSource": null,
+   "official": false,
+   "open": "yes",
+   "access": "public",
+   "note": "No firm price. A golf guide shows an undated 69, well below the 125 we already had. The course's own rates page couldn't be opened."
   }
  ],
  "feeChecks": []
