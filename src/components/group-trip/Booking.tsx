@@ -18,7 +18,7 @@ function Item({ l }: { l: BookLink }) {
   );
 }
 const linksFor = (o: OptionView, crew: number, home: string | null | undefined, sites: Record<string, string>, town: string | null) =>
-  bookingPlan({ dest: DESTINATIONS.find((d) => d.slug === o.destSlug) ?? null, start: o.start, end: o.end, courses: o.courses, crew, home, sites, town });
+  bookingPlan({ dest: DESTINATIONS.find((d) => d.slug === o.destSlug) ?? null, start: o.start, end: o.end, courses: o.courses, crew, home, sites, town, overnight: o.overnight });
 type Plan = ReturnType<typeof linksFor>;
 
 /** Rooms and tee times, for a group doing it themselves. */

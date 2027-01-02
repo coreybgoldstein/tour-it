@@ -5,6 +5,7 @@ import Link from "next/link";
 import { showToast } from "@/lib/toast";
 import { ListOrdered, Lock, Mail, Megaphone, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { groupFlight, myFlight } from "@/lib/group-trip/flights";
 import { about, day, nightsBetween, span, isEmail } from "@/lib/group-trip/format";
 import { funFor, wantedFun } from "@/lib/group-trip/fun";
 import { place } from "@/lib/group-trip/places";
@@ -47,6 +48,8 @@ const toForm = (t: CaptainTrip): Form => ({
   golfers: t.golfers.map((g) => ({ id: g.id, name: g.name, homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake, answered: g.answered })),
 });
 const payload = (f: Form) => ({ ...f, golfers: f.golfers.filter((g) => g.name.trim()) });
+/** More than one set of dates still in play. */
+const isOpen = (ws: { start: string; end: string }[]) => ws.filter((w) => w.start && w.end).length > 1;
 const people = (n: number) => (n === 1 ? "1 person" : `${n} people`);
 
 function reasons(o: { budgetFit: { fits: number; of: number } | null; canMakeIt: number; courses: { rank: number | null; guest: boolean }[]; start: string; end: string }, crew: number, extra?: { longest: number; inSeason: boolean; limit?: number }, rounds = 0) {
@@ -387,7 +390,7 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, traded, onSw
       {said && <HeadsUp>{said}</HeadsUp>}
       <div className={css.opts} data-n={m.picks.length}>
         {m.picks.map((x, j) => (
-          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai ?? x.plain} over={typeof trip.answers.target === "number" ? Math.round((x.avgCost - trip.answers.target) / 25) * 25 : 0} writing={m.ai && !x.ai} said={said} dates={trip.windows} fun={x.fun} on={j === i} index={j} deal={deal} onPick={() => setSel(j)} easier={{ at: x.easier, go: (to, from) => onEasier(j, to, from), undo: traded[j] && { name: traded[j]!.name, go: () => onEasier(j, traded[j]!.swap) } }}
+          <TripCard key={x.destSlug} tag={x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai ?? x.plain} over={typeof trip.answers.target === "number" ? Math.round((x.avgCost - trip.answers.target) / 25) * 25 : 0} writing={m.ai && !x.ai} said={said} flight={groupFlight(x.start, x.end, x.overnight, isOpen(trip.windows))} dates={trip.windows} fun={x.fun} on={j === i} index={j} deal={deal} onPick={() => setSel(j)} easier={{ at: x.easier, go: (to, from) => onEasier(j, to, from), undo: traded[j] && { name: traded[j]!.name, go: () => onEasier(j, traded[j]!.swap) } }}
             why={reasons(x, crew, { longest: x.longestHours, inSeason: x.inSeason, limit }, roundsOf(trip))}>
             <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
             <button type="button" className={css.link} disabled={x.variants < 2} onClick={() => onSwap(j)}>Swap courses</button>
@@ -397,7 +400,7 @@ function Choose({ trip, deal, m, stuck, onAgain, sel, setSel, busy, traded, onSw
       </div>
       <RoughNote trips={m.picks} /><FunNotes items={m.picks.flatMap((x) => x.fun)} />
       <div id="prices" className={css.anchor} />
-      <TripDetail key={p.destSlug} trip={{ slug: p.destSlug, courses: p.courses, start: p.start, end: p.end }} destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
+      <TripDetail key={p.destSlug} trip={{ slug: p.destSlug, courses: p.courses, start: p.start, end: p.end }} destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} overnight={p.overnight} open={trip.status !== "LOCKED" && isOpen(trip.windows)} />
       <div className={css.dock} data-hero="true">
         <div className={css.dockIn}>
           <p className={css.wideOnly}><b>Ready to share?</b> Your group ranks them{trip.windows.length > 1 ? " and confirms dates" : ""}. You make the final call.</p>
@@ -422,14 +425,14 @@ function Sent({ trip, sel, setSel, onReopen }: { trip: CaptainTrip; sel: number;
       {said && <HeadsUp>{said}</HeadsUp>}
       <div className={css.opts} data-n={trip.options.length}>
         {trip.options.map((x, j) => (
-          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai} said={said} dates={trip.status === "LOCKED" ? [] : trip.windows} fun={funOf(x, trip)} on={j === i} index={j} onPick={() => setSel(j)} why={reasons(x, trip.golfers.length, undefined, roundsOf(trip))}>
+          <TripCard key={x.id} tag={x.id === trip.pickedOptionId ? "Locked in" : x.label} slug={x.destSlug} name={x.destName} start={x.start} end={x.end} avg={x.avgCost} courses={x.courses} rounds={roundsOf(trip)} ai={x.ai} said={said} flight={groupFlight(x.start, x.end, x.overnight, trip.status !== "LOCKED" && isOpen(trip.windows))} dates={trip.status === "LOCKED" ? [] : trip.windows} fun={funOf(x, trip)} on={j === i} index={j} onPick={() => setSel(j)} why={reasons(x, trip.golfers.length, undefined, roundsOf(trip))}>
             <button type="button" className={css.ghost} aria-pressed={j === i} onClick={() => { setSel(j); document.getElementById("prices")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>See prices</button>
           </TripCard>
         ))}
       </div>
       <RoughNote trips={trip.options} /><FunNotes items={trip.options.flatMap((x) => funOf(x, trip))} />
       <div id="prices" className={css.anchor} />
-      <TripDetail key={p.destSlug} trip={{ slug: p.destSlug, courses: p.courses, start: p.start, end: p.end }} destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} />
+      <TripDetail key={p.destSlug} trip={{ slug: p.destSlug, courses: p.courses, start: p.start, end: p.end }} destName={p.destName} destAirport={p.destAirport} airportMin={p.airportMin} base={p.baseCost} costs={p.costs} golfers={trip.golfers} overnight={p.overnight} open={trip.status !== "LOCKED" && isOpen(trip.windows)} />
       <button type="button" className={css.ghost} style={{ marginTop: 26 }} onClick={onReopen}>Start over with new trips</button>
     </>
   );
@@ -547,7 +550,7 @@ function Group({ trip, captainKey, busy, onLock, onDates, onUnlock, onReset, onT
       {picked && (trip.booked.length > 0 || trip.inbox.length > 0) && booked}
       {picked && <CaptainBooking trip={trip} picked={picked} busy={busy} onWay={onWay} onAsk={onAsk} onChoose={onChoose} onSay={onSay} />}
       {picked && !trip.booked.length && !trip.inbox.length && booked}
-      {picked && <Travel golfers={trip.golfers.map((g) => ({ id: g.id, name: g.name, free: true }))} legs={trip.travel} me={trip.golfers.find((g) => g.isCaptain)?.id ?? null} captain address={trip.address} days={days} overnight={landsNextDay(trip.plan)} airport={picked.destAirport} busy={busy}
+      {picked && <Travel golfers={trip.golfers.map((g) => ({ id: g.id, name: g.name, free: true }))} legs={trip.travel} me={trip.golfers.find((g) => g.isCaptain)?.id ?? null} captain address={trip.address} note={myFlight(trip.golfers.find((g) => g.isCaptain)?.homeAirport, picked.destAirport, picked.start, picked.end, picked.overnight)} days={days} overnight={landsNextDay(trip.plan)} airport={picked.destAirport} busy={busy}
         onSave={onTravel} onAsk={(w) => share(`${trip.name}: ${listNames(w)}, please add your arrival times so we can arrange rides.\n${link}`)} />}
       {picked && trip.plan && <PlanBoard plan={trip.plan} busy={busy} captain="You" food={allFood(foodNeeds(trip.answers), trip.survey?.food ?? [])} onPlan={onPlan} onBooked={setBooking} />}
       {picked && trip.play && <Play play={trip.play} crew={mates} me={trip.golfers.find((g) => g.isCaptain)?.id ?? null} captain busy={busy} start={picked.start} deposit={won?.offer?.deposit ? { title: `Deposit to ${won.company}`, amount: won.offer.deposit } : null} onPlay={onPlay} />}

@@ -1,7 +1,8 @@
 import { AIRPORTS } from "./airports";
 import { DESTINATIONS } from "./allDestinations";
 import { easierThan, isMarquee, playsTough, wantsEasier } from "./difficulty";
-import { near25, nightsBetween, usd } from "./format";
+import { bedNights, groupOvernight } from "./flights";
+import { near25, usd } from "./format";
 import { funFor, wantedFun, type FunKind } from "./fun";
 import { place } from "./places";
 import { miles, travel } from "./travel";
@@ -141,7 +142,7 @@ const seasonal = (d: Destination, w: DateWindow | null) => {
 export function onDates(destSlug: string, courses: TripCourse[], w: DateWindow, { golfers, answers: a }: Pick<MatchInput, "golfers" | "answers">) {
   const d = DESTINATIONS.find((x) => x.slug === destSlug);
   if (!d) return null;
-  const rounds = num(a, "rounds") ?? 3, nights = nightsBetween(w.start, w.end), inSeason = seasonal(d, w), base = price(d, courses, rounds, nights, inSeason, a).total;
+  const rounds = num(a, "rounds") ?? 3, nights = bedNights(w.start, w.end, groupOvernight(golfers.map((g) => g.homeAirport), d.airport, a.zone)), inSeason = seasonal(d, w), base = price(d, courses, rounds, nights, inSeason, a).total;
   const legs = golfers.map((g) => travel(g.homeAirport, d.airport, d.airportMin));
   const avg = golfers.length ? legs.reduce((s, l) => s + base + l.cost, 0) / golfers.length : base + travel(null, d.airport, 0).cost;
   const costs = costLines({ d, courses, w, nights, base, avg, legs, canMake: 0, quality: 0, longest: 0, guest: courses.some((c) => c.guest), inSeason, score: 0 }, rounds, a);
@@ -209,6 +210,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
       for (const x of funFor(d.slug, w?.start ?? "", w?.end ?? "", want)) if (x.wanted) best.set(x.kind, Math.max(best.get(x.kind) ?? 0, ((x.odds ?? 100) / 100) * (x.shaky ? 0.5 : 1)));
       return [w, Math.min(12, 4 * [...best.values()].reduce((s, n) => s + n, 0))];
     }));
+    const overnight = groupOvernight(golfers.map((g) => g.homeAirport), d.airport, a.zone);
     const found: Candidate[] = [], wantShuttle = list(a, "car").includes("Resort shuttles");
     const lively = funFor(d.slug, ws[0]?.start ?? "", ws[0]?.end ?? "", []).length + ["nightlife", "food", "casino", "breweries"].filter((t) => d.tags.includes(t)).length;
 
@@ -221,7 +223,7 @@ function search({ golfers, windows, answers: a }: MatchInput) {
 
       for (const w of ws) {
         compared++;
-        const nights = w ? nightsBetween(w.start, w.end) : Math.max(2, Math.min(5, rounds));
+        const nights = w ? bedNights(w.start, w.end, overnight) : Math.max(2, Math.min(5, rounds));
         const inSeason = seasonal(d, w);
         const base = price(d, courses, rounds, nights, inSeason, a).total;
         const totals = legs.map((l) => base + l.cost);
@@ -376,7 +378,7 @@ function toPick(c: Candidate, label: string, input: MatchInput, options: Candida
     label, ai: ai && { why: ai.why, headsUp: ai.headsUp }, plain: plainNote(c, input),
     destSlug: c.d.slug, destName: c.d.name, area: c.d.area, stay: c.d.stay,
     destAirport: c.d.airport, airportMin: c.d.airportMin,
-    windowId: c.w?.id ?? null, start: c.w?.start ?? "", end: c.w?.end ?? "", nights: c.nights,
+    windowId: c.w?.id ?? null, start: c.w?.start ?? "", end: c.w?.end ?? "", nights: c.nights, overnight: groupOvernight(golfers.map((g) => g.homeAirport), c.d.airport, input.answers.zone),
     // Save the best-ranked course for last.
     courses: [...c.courses].sort((x, y) => (y.rank ?? 999) - (x.rank ?? 999) || (x.stars ?? 0) - (y.stars ?? 0))
       .map((x) => { const t = tough.get(x.id); return t ? { ...x, tough: { easier: t.easier && { id: t.easier.id, name: t.easier.name, fee: t.easier.fee, sure: t.sure } } } : x; }),

@@ -4,9 +4,9 @@
 import { DESTINATIONS } from "./allDestinations";
 import { addDays, nightsBetween } from "./format";
 import { funFor, wantedFun, type FunItem } from "./fun";
+import { landDay } from "./flights";
 import { ground } from "./logistics";
 import { PARTS, type Answers, type Part, type PlanItem, type PlanKind, type TripCourse } from "./types";
-import { WORLD_AIRPORTS } from "./worldAirports";
 
 const weekday = (iso: string) => new Date(iso + "T12:00:00Z").getUTCDay();
 const has = (a: Answers, k: string, v: string) => Array.isArray(a[k]) && (a[k] as string[]).includes(v);
@@ -23,12 +23,12 @@ export function planDays(start: string, end: string) {
 export const sortPlan = (items: PlanItem[]) => items.map((x, i) => ({ x, i }))
   .sort((a, b) => (a.x.day < b.x.day ? -1 : a.x.day > b.x.day ? 1 : PARTS.indexOf(a.x.part) - PARTS.indexOf(b.x.part) || a.i - b.i)).map(({ x }) => x);
 
-export function draftPlan(o: { destSlug: string; startDate: string; endDate: string; courses: TripCourse[] }, answers: Answers): PlanItem[] {
+export function draftPlan(o: { destSlug: string; startDate: string; endDate: string; courses: TripCourse[] }, answers: Answers, /** Most of the group flies through the first night. */ overnight = false): PlanItem[] {
   const days = planDays(o.startDate, o.endDate);
   if (days.length < 2 || !o.courses.length) return [];
-  const d = DESTINATIONS.find((x) => x.slug === o.destSlug), town = d?.town, near = town ? `in ${town}` : "near where you're staying", far = d && WORLD_AIRPORTS[d.airport];
-  const last = days.length - 1, overnight = !!far && far[1] > -30 && !["UKI", "EU", "ANY"].includes(String(answers.zone)); // flights to Europe land the next morning
-  const land = overnight && last >= 2 ? 1 : 0;
+  const d = DESTINATIONS.find((x) => x.slug === o.destSlug), town = d?.town, near = town ? `in ${town}` : "near where you're staying";
+  const last = days.length - 1;
+  const land = landDay(o.startDate, o.endDate, overnight) === o.startDate ? 0 : 1;
   const items: PlanItem[] = [], n: Record<string, number> = {};
   // Ids only depend on the trip, so a thumbs up on our draft still fits after the captain starts editing.
   const add = (day: number, part: Part, kind: PlanKind, title: string, note = "") => {
@@ -67,7 +67,7 @@ export function draftPlan(o: { destSlug: string; startDate: string; endDate: str
   });
 
   // 3. Getting there and back.
-  if (land) { add(0, "evening", "travel", "Fly out overnight", "Most flights across the Atlantic land the next morning."); add(1, "morning", "travel", "Land and check in", `Drop the bags${town ? ` in ${town}` : ""} and stay awake.`); }
+  if (land) { add(0, "evening", "travel", "Fly out overnight", "Flights across the Atlantic leave in the evening and land the next day."); add(1, "morning", "travel", "Land and check in", `Drop the bags${town ? ` in ${town}` : ""} and stay awake.`); }
   else add(0, "midday", "travel", "Everyone gets in", `Meet up ${near}.`);
   slots.forEach((s, i) => add(s.day, s.part, "golf", line[i].c.name, line[i].again ? "Second time around." : NOTE[line[i].c.id] ? NOTE[line[i].c.id] : s.day === land && land ? "Later tee time, since you just landed." : ""));
   add(last, slots.some((s) => s.day === last) ? "afternoon" : "morning", "travel", "Head home");

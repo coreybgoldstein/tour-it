@@ -6,6 +6,7 @@ import { AREAS } from "./areas";
 import { AIRPORTS } from "./airports";
 import { WORLD_AIRPORTS } from "./worldAirports";
 import { place } from "./places";
+import { landDay, leaveDay } from "./flights";
 import { span } from "./format";
 import type { Destination, TripCourse } from "./types";
 
@@ -44,17 +45,18 @@ export function safeSite(raw: string | null | undefined) {
  */
 export function bookingPlan(o: {
   dest: Pick<Destination, "slug" | "name" | "area" | "state" | "town" | "airport" | "abroad"> | null; start: string; end: string; courses: TripCourse[];
-  crew: number; home?: string | null; sites?: Record<string, string>; town?: string | null;
+  crew: number; home?: string | null; sites?: Record<string, string>; town?: string | null; /** Most of the group flies through the first night. */ overnight?: boolean;
 }): BookPlan {
   // Region names like "Central Florida" make poor searches, so the courses' own town comes first.
   const where = o.town || (!o.dest ? "" : `${o.dest.town ?? o.dest.area}, ${o.dest.abroad?.country ?? o.dest.state.split("-")[0]}`);
   const near = where.split(",")[0];
   const people = String(Math.max(1, Math.min(16, o.crew)));
+  const checkIn = landDay(o.start, o.end, !!o.overnight), takeOff = leaveDay(o.home, o.dest?.airport ?? "", o.start, o.end, !!o.overnight);
   const stay: BookLink[] = where && o.start && o.end ? [
     { label: "Houses on Vrbo", note: `Whole houses near ${near} for ${people}`, paid: true,
-      href: vrbo(`https://www.vrbo.com/search?${q({ destination: where, startDate: o.start, endDate: o.end, adults: people })}`) },
+      href: vrbo(`https://www.vrbo.com/search?${q({ destination: where, startDate: checkIn, endDate: o.end, adults: people })}`) },
     { label: "Hotels on Expedia", note: `Hotels and resorts near ${near}`, paid: true,
-      href: expedia(`https://www.expedia.com/Hotel-Search?${q({ destination: where, startDate: o.start, endDate: o.end })}`) },
+      href: expedia(`https://www.expedia.com/Hotel-Search?${q({ destination: where, startDate: checkIn, endDate: o.end })}`) },
   ] : [];
 
   const golf = o.courses.map((c) => {
@@ -71,8 +73,8 @@ export function bookingPlan(o: {
   // The closest airport is fine at home. Overseas, start with the one that has the flights.
   const out = from && ((abroad && GATEWAYS.find((g) => from.airports.includes(g))) || from.airports[0]);
   const fly = from && to && !from.airports.includes(to)
-    ? { label: `Flights from ${from.name}`, note: `Into ${to}, ${span(o.start, o.end)}${big ? `. ${o.dest!.airport} is closer but needs a connection` : ""}`, paid: false,
-        href: `https://www.google.com/travel/flights?${q({ q: `Flights to ${to} from ${out ?? from.name} on ${o.start} through ${o.end}` })}` }
+    ? { label: `Flights from ${from.name}`, note: `Into ${to}, ${span(takeOff, o.end)}${big ? `. ${o.dest!.airport} is closer but needs a connection` : ""}`, paid: false,
+        href: `https://www.google.com/travel/flights?${q({ q: `Flights to ${to} from ${out ?? from.name} on ${takeOff} through ${o.end}` })}` }
     : null;
   return { stay, golf, fly };
 }

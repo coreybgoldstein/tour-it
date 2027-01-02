@@ -8,9 +8,10 @@ import { CompanyBookings, type BookedOp } from "./Booked";
 import { CostIcon } from "./icons";
 import Thread from "./Thread";
 import { Shell, api, message } from "./ui";
+import { day } from "@/lib/group-trip/format";
 import css from "./groupTrip.module.css";
 
-type Brief = { where: string; area: string; dates: string; nights: number; golfers: number; rounds: number; courses: string[]; wants: { label: string; value: string }[]; note: string | null };
+type Brief = { where: string; area: string; dates: string; nights: number; lands?: string; golfers: number; rounds: number; courses: string[]; wants: { label: string; value: string }[]; note: string | null };
 type View = { company: string; brief: Brief; offer: Offer | null; extras: string[]; state: "open" | "quoted" | "passed" | "closed" | "won"; talk: Talk[]; booking: CompanyBooking | null };
 type Kind = CostLine["kind"];
 const COVERS: [Kind, string][] = [["golf", "Golf"], ["stay", "Lodging"], ["food", "Food and drinks"], ["around", "Getting around"]];
@@ -79,7 +80,7 @@ export default function QuoteForm({ token }: { token: string }) {
 
         <dl className={css.brief}>
           <div><dt>Where</dt><dd>{b.where}<small>{b.area}</small></dd></div>
-          <div><dt>When</dt><dd>{b.dates}<small>{b.nights} nights</small></dd></div>
+          <div><dt>When</dt><dd>{b.dates}<small>{b.nights} nights{b.lands ? `. Most of them fly overnight and land ${day(b.lands, { weekday: "long", month: "short", day: "numeric" })}` : ""}</small></dd></div>
           <div><dt>Who</dt><dd>{b.golfers} golfers<small>{b.rounds} rounds each</small></dd></div>
           <div className={css.span}><dt>Courses they picked</dt><dd>{b.courses.map((c) => <div key={c}>{c}</div>)}</dd></div>
           {b.wants.map((w) => <div key={w.label}><dt>{w.label}</dt><dd>{w.value}</dd></div>)}

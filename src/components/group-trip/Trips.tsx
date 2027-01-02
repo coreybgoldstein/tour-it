@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, ChevronDown, ExternalLink, Flag, Plane } from "lucide-react";
+import { AlertTriangle, ChevronDown, ExternalLink, Flag, Plane, MoonStar } from "lucide-react";
+import { myFlight } from "@/lib/group-trip/flights";
 import { about, likely, near25, nightsBetween, usd, whenText } from "@/lib/group-trip/format";
 import { sayOdds, type FunItem } from "@/lib/group-trip/fun";
 import { tripPhoto } from "@/lib/group-trip/photos";
@@ -111,8 +112,8 @@ export const HeadsUp = ({ children }: { children: ReactNode }) => <p className={
 const TAG: Record<string, string> = { "Best fit for this crew": "Our top choice", "Easiest on the wallet": "Best value", "Another good one": "Also recommended", "One more to look at": "Also recommended", "Worth a look": "Also recommended", "Your must-play": "Your course" };
 
 /** Every card has the same rows in the same order, so four of them line up and read across. */
-export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, over = 0, writing, said, dates = [], fun, on, index = 0, deal, onPick, easier, children }: {
-  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; /** Dollars past the budget the captain gave. Captain only. */ over?: number; writing?: boolean; /** Already said above the cards. */ said?: string | null; /** Dates still on the table. */ dates?: { start: string; end: string }[]; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; /** Lets the captain trade a tough course for the easier one. */ easier?: { at: Record<string, number>; go: (swap: number, from: string) => void; /** Puts the big one back. */ undo?: { name: string; go: () => void } }; children?: ReactNode;
+export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, why, ai, over = 0, writing, said, dates = [], flight, fun, on, index = 0, deal, onPick, easier, children }: {
+  tag: string; slug: string; name: string; start: string; end: string; avg: number; courses: TripCourse[]; rounds: number; why: string[]; ai?: AiNote | null; /** Dollars past the budget the captain gave. Captain only. */ over?: number; writing?: boolean; /** Already said above the cards. */ said?: string | null; /** Dates still on the table. */ dates?: { start: string; end: string }[]; /** When most of them fly overnight. */ flight?: string | null; fun: FunItem[]; on?: boolean; index?: number; deal?: boolean; onPick?: () => void; /** Lets the captain trade a tough course for the easier one. */ easier?: { at: Record<string, number>; go: (swap: number, from: string) => void; /** Puts the big one back. */ undo?: { name: string; go: () => void } }; children?: ReactNode;
 }) {
   const many = rounds > courses.length;
   // The passport line is already above the cards, so only say what's extra here. The full version is under Getting there.
@@ -127,6 +128,7 @@ export function TripCard({ tag, slug, name, start, end, avg, courses, rounds, wh
       <div className={css.priceRow}><span className={css.price}>{about(avg)}</span><span>a person<br />{likely(avg)}</span></div>
       {over > 0 && <p className={css.overBudget}>{about(over)} over your budget</p>}
       <p className={css.when}><b>{whenText(dates, start, end)}</b>{many ? `, ${rounds} rounds` : `, ${courses.length} ${courses.length === 1 ? "round" : "rounds"}`}</p>
+      {flight && <p className={css.redeye}><MoonStar size={17} strokeWidth={2.4} aria-hidden="true" />{flight}</p>}
       <TripTags slug={slug} max={3} />
       <div className={css.pitch} aria-live="polite">{writing ? <><p className={css.mut}>Checking this one against your answers</p><i className={css.wait} /><i className={css.wait} /></> : ai && <><p>{ai.why}</p>{watch && <HeadsUp>{watch}</HeadsUp>}</>}</div>
       <ul className={css.cardRounds}>
@@ -186,7 +188,7 @@ function More({ kind, amount, g, nights, rounds }: { kind: CostLine["kind"] | "t
 export function CostList({ costs, there, thereNote, totalNote, trip, showPort }: { costs: CostLine[]; there: number; thereNote: string; totalNote: string; trip: { slug: string; courses: TripCourse[]; start: string; end: string }; /** Start with the airport details open. */ showPort?: boolean }) {
   const lines = [...costs, { kind: "there" as const, amount: there, detail: thereNote }];
   const total = lines.reduce((s, x) => s + near25(x.amount), 0), g = ground(trip.slug, trip.courses);
-  const nights = nightsBetween(trip.start, trip.end), rounds = parseInt(costs.find((x) => x.kind === "golf")?.detail ?? "", 10) || null;
+  const nights = parseInt(costs.find((x) => x.kind === "stay")?.detail ?? "", 10) || nightsBetween(trip.start, trip.end), rounds = parseInt(costs.find((x) => x.kind === "golf")?.detail ?? "", 10) || null;
   return (
     <div className={css.costs}>
       <div className={css.costBar} aria-hidden="true">{lines.map((x) => <i key={x.kind} data-kind={x.kind} style={{ flexGrow: x.amount }} />)}</div>
@@ -204,8 +206,8 @@ export function CostList({ costs, there, thereNote, totalNote, trip, showPort }:
 const HOW = { drive: "Drive from", fly: "Fly from", unknown: "" };
 
 /** What it costs, the map, and what each person pays. Only uses where they live, never budgets. */
-export function TripDetail({ destName, destAirport, airportMin, base, costs, golfers, trip }: {
-  trip: { slug: string; courses: TripCourse[]; start: string; end: string }; destName: string; destAirport: string; airportMin: number; base: number; costs: CostLine[] | null; golfers: { id: string; name: string; homeAirport: string | null }[];
+export function TripDetail({ destName, destAirport, airportMin, base, costs, golfers, trip, overnight, open }: {
+  trip: { slug: string; courses: TripCourse[]; start: string; end: string }; overnight: boolean; /** Dates not settled yet. */ open: boolean; destName: string; destAirport: string; airportMin: number; base: number; costs: CostLine[] | null; golfers: { id: string; name: string; homeAirport: string | null }[];
 }) {
   const legs = golfers.map((g) => travel(g.homeAirport, destAirport, airportMin));
   const g = ground(trip.slug, trip.courses), into = g ? (g.gate ? `${g.gate.code} or ${g.port.code}` : g.port.code) : destAirport;
@@ -225,11 +227,11 @@ export function TripDetail({ destName, destAirport, airportMin, base, costs, gol
               <thead><tr><th>Golfer</th><th>Getting there</th><th className={css.r}>Travel</th>{costs ? costs.map((c) => <th key={c.kind} className={`${css.r} ${css.colWide}`}>{COST_NAME[c.kind]}</th>) : <th className={`${css.r} ${css.colWide}`}>Golf and lodging</th>}<th className={css.r}>All in</th></tr></thead>
               <tbody>
                 {golfers.map((g, i) => {
-                  const t = legs[i], p = place(g.homeAirport);
+                  const t = legs[i], p = place(g.homeAirport), when = myFlight(g.homeAirport, destAirport, trip.start, trip.end, overnight, open);
                   return (
                     <tr key={g.id}>
                       <td>{g.name}</td>
-                      <td>{t.how === "unknown" || !p ? "No city yet" : <>{HOW[t.how]} {p.name}{t.how === "fly" && <small className={css.ports}>{airportsOf(p)} into {into}</small>}</>}</td>
+                      <td>{t.how === "unknown" || !p ? "No city yet" : <>{HOW[t.how]} {p.name}{t.how === "fly" && <small className={css.ports}>{airportsOf(p)} into {into}</small>}{when && <small className={css.ports}>{when}</small>}</>}</td>
                       <td className={css.r}>{t.cost < 25 ? "Gas" : about(t.cost)}</td>
                       {costs ? costs.map((c) => <td key={c.kind} className={`${css.r} ${css.colWide}`}>{about(c.amount)}</td>) : <td className={`${css.r} ${css.colWide}`}>{about(base)}</td>}
                       <td className={css.r}><b>{about(base + t.cost)}</b></td>

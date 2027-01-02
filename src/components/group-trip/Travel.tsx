@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Car, CarFront, Megaphone, Pencil, Plane, Plus } from "lucide-react";
+import { Car, CarFront, Megaphone, Pencil, Plane, Plus, MoonStar } from "lucide-react";
 import { clock, mins, rides } from "@/lib/group-trip/booked";
 import { addDays, day } from "@/lib/group-trip/format";
 import type { TravelLegView } from "@/lib/group-trip/types";
@@ -39,9 +39,9 @@ function LegFields({ way, leg, days, onChange }: { way: Way; leg: Leg; days: str
  * Who lands when, and who could share a ride. Everyone adds their own, and the
  * captain can fill one in for anybody.
  */
-export default function Travel({ golfers, legs, me, captain, address, days, overnight, airport, busy, onSave, onAsk }: {
+export default function Travel({ golfers, legs, me, captain, address, days, overnight, note, airport, busy, onSave, onAsk }: {
   golfers: { id: string; name: string; /** Names this phone could still be. */ free: boolean }[]; legs: TravelLegView[]; me: string | null; captain: boolean; /** Where to forward airline emails. */ address: string | null;
-  days: string[]; /** Most people land the morning after the trip starts. */ overnight: boolean; airport: string; busy: boolean;
+  days: string[]; /** Most people land the morning after the trip starts. */ overnight: boolean; /** What we'd suggest for whoever is looking. */ note?: string | null; airport: string; busy: boolean;
   onSave: (b: TravelSave) => Promise<boolean>; onAsk?: (waiting: string[]) => void;
 }) {
   const [edit, setEdit] = useState<{ id: string; in: Leg; out: Leg } | null>(null);
@@ -80,6 +80,7 @@ export default function Travel({ golfers, legs, me, captain, address, days, over
     <section className={css.booked} aria-labelledby="travel">
       <h2 id="travel">{inn.length ? "Who lands when" : "When do you get in?"}</h2>
       <p className={css.lead}>{!inn.length ? "Everyone adds their own, so you know who to wait for and who can share a ride." : waiting.length ? `Still waiting on ${names(waiting.map((g) => g.name))}.` : "That's everyone."}</p>
+      {note && !mine && <p className={css.redeye}><MoonStar size={17} strokeWidth={2.4} aria-hidden="true" />{note}</p>}
       {inn.length > 0 && <div className={css.flightBox}>{list(inn, "in")}</div>}
       {out.length > 0 && <details className={css.more}><summary>Who leaves when</summary><div className={css.flightBox} style={{ marginTop: 4 }}>{list(out, "out")}</div></details>}
       {address && waiting.length > 0 && <TripAddress address={address}><b>Booked a flight? Forward the airline&apos;s email here</b> and we&apos;ll put your times on.</TripAddress>}

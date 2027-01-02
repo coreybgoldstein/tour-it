@@ -14,6 +14,7 @@ import { bookedView, travelView } from "./bookedServer";
 import { inboxView, tripAddress } from "./inbox";
 import { playView } from "./playServer";
 import { bookingView, planView } from "./planServer";
+import { groupOvernight } from "./flights";
 import { travel } from "./travel";
 import { voteClosed } from "./deadline";
 import { textsReady } from "./text";
@@ -174,14 +175,14 @@ function dateVotes(t: TripRow, golfers: GolferRow[]): DateVotes[] {
 /** Each course's own website, when we know it. */
 export const withSites = (courses: TripCourse[]) => courses.map((c) => { const site = c.url ?? (SITES as Record<string, string>)[c.id]; return site ? { ...c, site } : c; });
 
-function optionView(o: OptionRow, votes: VoteRow[]): OptionView {
+function optionView(o: OptionRow, votes: VoteRow[], t: TripRow, golfers: GolferRow[]): OptionView {
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
   const mine = votes.filter((v) => v.optionId === o.id);
   return {
     id: o.id, label: o.label, destSlug: o.destSlug, destName: o.destName, start: o.startDate, end: o.endDate,
     courses: withSites(o.courses), baseCost: o.baseCost, avgCost: o.avgCost, costs: o.costs ?? null,
     points: mine.reduce((s, v) => s + Math.max(0, 4 - v.rank), 0), firsts: mine.filter((v) => v.rank === 1).length,
-    destAirport: d?.airport ?? "", airportMin: d?.airportMin ?? 0, stay: d?.stay ?? "",
+    destAirport: d?.airport ?? "", airportMin: d?.airportMin ?? 0, stay: d?.stay ?? "", overnight: groupOvernight(golfers.map((g) => g.homeAirport), d?.airport ?? "", t.answers.zone),
   };
 }
 
@@ -221,7 +222,7 @@ export async function captainView(t: TripRow): Promise<CaptainTrip> {
       isCaptain: g.isCaptain, answered: !!g.answeredAt, claimed: !!g.claimHash, voted: voted.has(g.id), reach: g.reachBy ?? null,
     })),
     options: options.map((o) => {
-      const v = optionView(o, votes);
+      const v = optionView(o, votes, t, golfers);
       const w = t.windows.find((x) => x.start === o.startDate && x.end === o.endDate);
       return {
         ...v,
@@ -257,7 +258,7 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
     golfers: golfers.map((g) => ({ id: g.id, name: g.name, claimed: !!g.claimHash, voted: voted.has(g.id), mine: g.id === me?.id, handicap: t.status === "LOCKED" ? g.handicap : null,
       prefill: g.claimHash ? null : { homeAirport: g.homeAirport, handicap: g.handicap, canMake: g.canMake ?? {} },
     })),
-    options: options.map((o) => optionView(o, votes)),
+    options: options.map((o) => optionView(o, votes, t, golfers)),
     me: me && {
       id: me.id, name: me.name, homeAirport: me.homeAirport, handicap: me.handicap, maxBudget: me.maxBudget,
       canMake: me.canMake ?? {}, answered: !!me.answeredAt, votes: votes.filter((v) => v.golferId === me.id).map((v) => v.optionId),

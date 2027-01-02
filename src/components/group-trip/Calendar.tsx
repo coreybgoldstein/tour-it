@@ -62,7 +62,7 @@ export function RangeCalendar({ windows, near, onChange }: { windows: DateWindow
   return (
     <>
       <p className={css.calHelp} role="status">
-        {from ? <>Starting <b>{day(from, { weekday: "short", month: "short", day: "numeric" })}</b>. Now tap the last day.</> : full ? "That's six options, plenty for a vote." : done.length ? "Got it. Tap two more days to add another option." : "Tap the first day, then the last day."}
+        {from ? <>Starting <b>{day(from, { weekday: "short", month: "short", day: "numeric" })}</b>. Now tap the day you&apos;d get back.</> : full ? "That's six options, plenty for a vote." : done.length ? "Got it. Tap two more days to add another option." : "Tap the day you'd leave home, then the day you'd get back."}
       </p>
       <Months first={done[0]?.start ?? near} cell={(d) => {
         const w = done.find((x) => d >= x.start && d <= x.end);

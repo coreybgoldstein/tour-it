@@ -1,6 +1,8 @@
 import "server-only";
 import { randomUUID } from "crypto";
 import { withBooked } from "./booked";
+import { DESTINATIONS } from "./allDestinations";
+import { groupOvernight } from "./flights";
 import { draftPlan, planDays, sortPlan } from "./plan";
 import { ApiError, cleanName, db, now, ok, type GolferRow, type OptionRow, type TripRow } from "./server";
 import { PARTS, PLAN_KINDS, type BookedThing, type BookingView, type Offer, type PlanItem, type PlanView } from "./types";
@@ -16,14 +18,16 @@ export async function pickedOption(t: TripRow) {
   return o;
 }
 /** The captain's version, or our draft until they change something. */
-const current = (t: TripRow, o: OptionRow) => (t.plan?.optionId === o.id ? t.plan.items : draftPlan(o, t.answers));
+const current = (t: TripRow, o: OptionRow, homes: (string | null)[]) => (t.plan?.optionId === o.id ? t.plan.items
+  : draftPlan(o, t.answers, groupOvernight(homes, DESTINATIONS.find((d) => d.slug === o.destSlug)?.airport ?? "", t.answers.zone)));
+const homesOf = async (tripId: string) => (ok(await db().from("GroupTripGolfer").select("homeAirport").eq("tripId", tripId)) as { homeAirport: string | null }[]).map((g) => g.homeAirport);
 
 export async function planView(t: TripRow, o: OptionRow | null, golfers: GolferRow[], me: string | null, booked: BookedThing[] = []): Promise<PlanView | null> {
   if (!o || t.status !== "LOCKED") return null;
   const days = planDays(o.startDate, o.endDate);
   if (days.length < 2) return null;
   const rows = ok(await db().from("GroupTripPlanNote").select("id,golferId,itemId,day,vote,text,createdAt").eq("tripId", t.id).eq("optionId", o.id).order("createdAt")) as NoteRow[];
-  const items = withBooked(sortPlan(current(t, o)), booked, days), name = new Map(golfers.map((g) => [g.id, g.name]));
+  const items = withBooked(sortPlan(current(t, o, golfers.map((g) => g.homeAirport))), booked, days), name = new Map(golfers.map((g) => [g.id, g.name]));
   return {
     days, items, draft: t.plan?.optionId !== o.id,
     notes: rows.filter((n) => name.has(n.golferId) && (n.itemId ? items.some((x) => x.id === n.itemId) : days.includes(n.day ?? "")))
@@ -45,7 +49,7 @@ export async function planAct(t: TripRow, b: Record<string, unknown>) {
   if (days.length < 2) throw new ApiError(409, "This trip needs dates before it can have a day by day.");
   const save = async (items: PlanItem[] | null) => ok(await db().from("GroupTrip").update({ plan: items && { optionId: o.id, items }, updatedAt: now() }).eq("id", t.id));
   const drop = (noteId: string) => db().from("GroupTripPlanNote").delete().eq("id", noteId).eq("tripId", t.id);
-  const items = current(t, o);
+  const items = current(t, o, await homesOf(t.id));
   const add = (x: Omit<PlanItem, "id">) => {
     if (items.length >= MAX_ITEMS) throw new ApiError(409, "That's a full trip already. Take something off first.");
     return save(sortPlan([...items, { id: `c-${randomUUID().slice(0, 8)}`, ...x }]));
@@ -82,7 +86,7 @@ export async function weighIn(t: TripRow, golferId: string, b: Record<string, un
   const mine = () => db().from("GroupTripPlanNote").select("id,itemId,vote,text").eq("golferId", golferId).eq("optionId", o.id);
   if (typeof b.remove === "string") { ok(await db().from("GroupTripPlanNote").delete().eq("id", b.remove).eq("golferId", golferId)); return; }
   if (typeof b.itemId === "string") {
-    if (!current(t, o).some((x) => x.id === b.itemId)) throw new ApiError(404, "Your captain changed that one. Refresh to see the latest.");
+    if (!current(t, o, await homesOf(t.id)).some((x) => x.id === b.itemId)) throw new ApiError(404, "Your captain changed that one. Refresh to see the latest.");
     const old = (ok(await mine().eq("itemId", b.itemId)) as { id: string; vote: number; text: string | null }[])[0];
     const vote = b.vote === undefined ? old?.vote ?? 0 : b.vote === 1 || b.vote === -1 ? b.vote : 0, say = b.text === undefined ? old?.text ?? null : text;
     if (old && !vote && !say) ok(await db().from("GroupTripPlanNote").delete().eq("id", old.id));

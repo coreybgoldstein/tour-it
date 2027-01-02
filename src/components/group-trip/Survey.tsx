@@ -41,7 +41,7 @@ export function StartForm({ form, change, email, setEmail, size, setSize, days, 
         </div>
       </div>
       <div className={css.q}>
-        <h2 className={css.lb}>Possible dates</h2><p className={css.hint}>Add a few options. Your group will tell you which ones work and can suggest others.</p>
+        <h2 className={css.lb}>Possible dates</h2><p className={css.hint}>Add a few options. For an overnight flight, start with the evening you take off.</p>
         <RangeCalendar windows={form.windows} onChange={(windows) => change({ ...form, windows })} />
       </div>
       <div className={css.q} role="group" aria-label="How many rounds?">

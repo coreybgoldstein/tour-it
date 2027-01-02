@@ -1,4 +1,5 @@
 import "server-only";
+import { groupOvernight } from "./flights";
 import { createHash } from "crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { isMarquee, playsTough, wantsEasier } from "./difficulty";
@@ -101,6 +102,7 @@ function describe(input: AiInput, groups: Candidate[][], list: Candidate[]) {
         name: d.name, area: d.area, ...(d.abroad ? { country: d.abroad.country, know_before_you_go: knowBefore(d, found[0].w?.start, input.golfers) } : { state: d.state.slice(0, 2) }), known_for: d.tags.join(", "), best_months: `${d.season[0]} to ${d.season[1]}`,
         close_to: groups.filter(([x]) => x.d !== d && milesBetween(x.d, d) < CLOSE).map(([x]) => x.d.name).join("; ") || undefined,
         lodging_idea: d.stay, minutes_from_airport: d.airportMin,
+        arrival: groupOvernight(input.golfers.map((g) => g.homeAirport), d.airport, input.answers.zone) ? "Most of them fly overnight on the first date and land the next day, so the golf starts from the second date" : undefined,
         getting_there: input.golfers.map((g, j) => `${g.name}: ${legs[j].how === "unknown" ? "unknown" : `${legs[j].how} ${legs[j].hours.toFixed(1)}h`}`).join("; "),
         trips: found.map((c) => {
           const fit = candidateFit(c, input.golfers);

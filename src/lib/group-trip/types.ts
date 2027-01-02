@@ -69,7 +69,7 @@ export type TripPick = {
   plain: AiNote;
   destSlug: string; destName: string; area: string; stay: string;
   destAirport: string; airportMin: number;
-  windowId: string | null; start: string; end: string; nights: number;
+  windowId: string | null; start: string; end: string; /** Nights that need a bed. */ nights: number; /** Most of the group flies through the first night. */ overnight: boolean;
   courses: TripCourse[];
   /** Everything but getting there. `costs` adds up to it. */
   baseCost: number; avgCost: number; costs: CostLine[];
@@ -136,7 +136,7 @@ export type OptionView = {
   baseCost: number; avgCost: number; points: number; firsts: number;
   /** null on ballots sent before we broke prices out. Those leave food off. */
   costs: CostLine[] | null;
-  destAirport: string; airportMin: number; stay: string;
+  destAirport: string; airportMin: number; stay: string; /** Most of the group flies through the first night. */ overnight: boolean;
 };
 
 /** What a company fills in. Same questions for everyone, so offers can be compared. */

@@ -2,7 +2,8 @@ import "server-only";
 import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DESTINATIONS } from "./allDestinations";
-import { near25, nightsBetween, span } from "./format";
+import { bedNights, groupOvernight, landDay } from "./flights";
+import { day, near25, span } from "./format";
 import { CANONICAL_HOST } from "@/lib/seo";
 import { live, send, tellOwner } from "./mail";
 import { companyBooking } from "./bookedServer";
@@ -28,7 +29,7 @@ export const KINDS: CostLine["kind"][] = ["golf", "stay", "food", "around"];
 export const EXTRAS = ["Taxes and fees", "Carts", "Airport transfers", "Breakfast", "One free golfer", "Replays"];
 
 export type Brief = {
-  where: string; area: string; dates: string; start: string; end: string; nights: number; golfers: number; rounds: number;
+  where: string; area: string; dates: string; start: string; end: string; /** Nights that need a bed. */ nights: number; /** Set when most of them fly overnight and land the day after `start`. */ lands?: string; golfers: number; rounds: number;
   courses: string[]; wants: { label: string; value: string }[]; note: string | null;
 };
 export type Partner = { id: string; name: string; kind: string; areas: string[]; email: string | null; phone: string | null; contactUrl: string | null; status: string; notes: string | null; sourceUrl: string | null; checkedAt: string | null };
@@ -49,8 +50,9 @@ export async function partnersFor(state: string, abroad: boolean) {
 
 const FOOD_LABEL = "Food allergies and diets";
 /** Everything a company needs to price it, and nothing about who's going. */
-function briefFor(t: TripRow, o: OptionRow, golfers: number): Brief {
+function briefFor(t: TripRow, o: OptionRow, golfers: number, homes: (string | null)[]): Brief {
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
+  const overnight = groupOvernight(homes, d?.airport ?? "", t.answers.zone), lands = landDay(o.startDate, o.endDate, overnight);
   const list = (k: string) => (Array.isArray(t.answers[k]) ? (t.answers[k] as string[]).join(", ") : "");
   const wants = [["Lodging", "stay"], ["Rooms", "share"], ["Getting around", "car"], ["Walk or ride", "walk"], ["Tee times", "tee"], ["36 in a day", "double"], ["Skill level", "level"], ["Group type", "type"], ["Would love to work in", "fun"], ["Might want tickets to", "event"], ["Deal breakers", "no"]]
     .map(([label, k]) => ({ label, value: list(k) })).filter((x) => x.value);
@@ -58,7 +60,7 @@ function briefFor(t: TripRow, o: OptionRow, golfers: number): Brief {
   if (typeof t.answers.food === "string" && t.answers.food) wants.push({ label: FOOD_LABEL, value: t.answers.food });
   return {
     where: o.destName, area: d ? `${d.area}, ${d.abroad?.country ?? d.state.slice(0, 2)}` : o.destName, dates: span(o.startDate, o.endDate), start: o.startDate, end: o.endDate,
-    nights: nightsBetween(o.startDate, o.endDate), golfers, rounds: typeof t.answers.rounds === "number" ? t.answers.rounds : 3,
+    nights: bedNights(o.startDate, o.endDate, overnight), ...(lands !== o.startDate ? { lands } : {}), golfers, rounds: typeof t.answers.rounds === "number" ? t.answers.rounds : 3,
     courses: o.courses.map((c: TripCourse) => c.name), wants, note: t.quoteNote,
   };
 }
@@ -81,7 +83,7 @@ export async function askForQuotes(t: TripRow, b: Record<string, unknown>) {
   const o = ok(await db().from("GroupTripOption").select("*").eq("id", t.pickedOptionId).maybeSingle()) as OptionRow | null;
   if (!o) throw new ApiError(404, "We can't find that trip. Refresh and try again.");
   if (!o.startDate) throw new ApiError(409, "Companies need dates to give you a price. Reopen the vote and add some.");
-  const count = ok(await db().from("GroupTripGolfer").select("id,survey,maxBudget,answeredAt").eq("tripId", t.id)) as { id: string; survey: Survey | null; maxBudget: number | null; answeredAt: string | null }[];
+  const count = ok(await db().from("GroupTripGolfer").select("id,survey,maxBudget,answeredAt,homeAirport").eq("tripId", t.id)) as { id: string; survey: Survey | null; maxBudget: number | null; answeredAt: string | null; homeAirport: string | null }[];
   const have = ok(await db().from("GroupTripQuote").select("partnerId").eq("tripId", t.id).eq("optionId", o.id)) as { partnerId: string }[];
   const d = DESTINATIONS.find((x) => x.slug === o.destSlug);
   const fits = (await partnersFor(d?.state ?? "", !!d?.abroad)).filter((p) => !have.some((h) => h.partnerId === p.id));
@@ -91,7 +93,7 @@ export async function askForQuotes(t: TripRow, b: Record<string, unknown>) {
   const all = combine(answers, count);
   if (answers.target == null) delete all.target;
   if (typeof b.food === "string") { if (answers.food) all.food = answers.food; else delete all.food; }
-  const brief = briefFor({ ...t, answers: all as TripRow["answers"], quoteNote: note }, o, t.crewSize && count.length < t.crewSize ? t.crewSize : count.length);
+  const brief = briefFor({ ...t, answers: all as TripRow["answers"], quoteNote: note }, o, t.crewSize && count.length < t.crewSize ? t.crewSize : count.length, count.map((g) => g.homeAirport));
   if (fits.length) ok(await db().from("GroupTripQuote").insert(fits.map((p) => ({ id: randomUUID(), tripId: t.id, optionId: o.id, partnerId: p.id, brief }))));
   if (!stillAsked(t)) await tellOwner(`Quote request: ${brief.golfers} golfers, ${brief.where}`, `${brief.golfers} golfers want quotes on ${brief.where}, ${brief.dates}.\n\nRickie lined up ${fits.length} ${fits.length === 1 ? "company" : "companies"}. Nothing goes out until you send it:\n${SITE()}/admin/quotes`);
 }
@@ -208,7 +210,7 @@ export function draft(q: { brief: Brief; partner: { name: string } }, link = "[t
   const b = q.brief;
   return {
     subject: `${b.golfers} golfers, ${b.where}, ${b.dates}: can you quote it?`,
-    text: `Hi ${q.partner.name} team,\n\nI run Tour It, where golf groups plan and vote on trips. A group of ${b.golfers} just voted on ${b.where} and wants a real price, so I'd love for you to have a shot at it.\n\nDates: ${b.dates}, ${b.end.slice(0, 4)} (${b.nights} nights)\nGolf: ${b.rounds} rounds\nCourses they picked:${b.courses.map((c) => `\n  * ${c}`).join("")}${b.wants.map((w) => `\n${w.label}: ${w.value}`).join("")}${b.note ? `\nFrom the captain: ${b.note}` : ""}\n\nYou can send a price here in a couple of minutes, no account needed:\n${link}\n\n${form ? "Or email me at corey@touritgolf.com" : "Or just reply to this email"} with your price per golfer and what it covers. If you have a question for the group, ask away and I'll get you an answer.\n\nThe captain sees every offer side by side, priced the same way. If you can do better with different courses or rooms, put that in the notes. If it's not a fit, there's a button to pass and I won't chase you.\n\nOne thing on our side: if they book with you, we ask for the referral fee you'd pay a travel advisor. Tell me what yours is, and please keep the group's price the same either way.\n\nThanks for taking a look,\nCorey\nTour It, touritgolf.com`,
+    text: `Hi ${q.partner.name} team,\n\nI run Tour It, where golf groups plan and vote on trips. A group of ${b.golfers} just voted on ${b.where} and wants a real price, so I'd love for you to have a shot at it.\n\nDates: ${b.dates}, ${b.end.slice(0, 4)} (${b.nights} nights)${b.lands ? `\nArriving: most of them fly overnight and land ${day(b.lands, { weekday: "long", month: "long", day: "numeric" })}, so lodging starts that day` : ""}\nGolf: ${b.rounds} rounds\nCourses they picked:${b.courses.map((c) => `\n  * ${c}`).join("")}${b.wants.map((w) => `\n${w.label}: ${w.value}`).join("")}${b.note ? `\nFrom the captain: ${b.note}` : ""}\n\nYou can send a price here in a couple of minutes, no account needed:\n${link}\n\n${form ? "Or email me at corey@touritgolf.com" : "Or just reply to this email"} with your price per golfer and what it covers. If you have a question for the group, ask away and I'll get you an answer.\n\nThe captain sees every offer side by side, priced the same way. If you can do better with different courses or rooms, put that in the notes. If it's not a fit, there's a button to pass and I won't chase you.\n\nOne thing on our side: if they book with you, we ask for the referral fee you'd pay a travel advisor. Tell me what yours is, and please keep the group's price the same either way.\n\nThanks for taking a look,\nCorey\nTour It, touritgolf.com`,
   };
 }
 

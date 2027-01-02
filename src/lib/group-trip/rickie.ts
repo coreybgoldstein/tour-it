@@ -1,6 +1,5 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { nightsBetween } from "./format";
 import type { Brief } from "./quotes";
 import type { CostLine, ReplyRead } from "./types";
 
@@ -63,7 +62,7 @@ export async function readReply(raw: string, brief: Brief): Promise<ReplyRead> {
   if (!process.env.ANTHROPIC_API_KEY) return { ...blank, check: ["Rickie can't read right now, so fill this in by hand."] };
   try {
     const client = new Anthropic({ timeout: 40_000, maxRetries: 1 });
-    const ask = { where: brief.where, dates: brief.dates, nights: nightsBetween(brief.start, brief.end), golfers: brief.golfers, rounds: brief.rounds, courses: brief.courses };
+    const ask = { where: brief.where, dates: brief.dates, nights: brief.nights, ...(brief.lands ? { most_of_them_land: brief.lands } : {}), golfers: brief.golfers, rounds: brief.rounds, courses: brief.courses };
     const msg = await client.messages.create({
       model: MODEL, max_tokens: 3000, system: SYSTEM,
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },

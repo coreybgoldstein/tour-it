@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, MoonStar } from "lucide-react";
 import { showToast } from "@/lib/toast";
 import { about, day, span, usd, whenText, isEmail } from "@/lib/group-trip/format";
+import { groupFlight, myFlight } from "@/lib/group-trip/flights";
 import { funFor } from "@/lib/group-trip/fun";
 import { HERO, tripPhoto } from "@/lib/group-trip/photos";
 import { place } from "@/lib/group-trip/places";
@@ -107,7 +108,7 @@ export default function GroupVote({ slug }: { slug: string }) {
             <BookedList booked={trip.booked} where={trip.town ?? picked.destName} />
             <GroupBooking trip={trip} picked={picked} home={f.homeAirport} />
             <Travel golfers={trip.golfers.map((g) => ({ id: g.id, name: g.name, free: !g.claimed && (trip.isCaptainDevice || g.name !== captain) }))} legs={trip.travel} me={trip.me?.id ?? null} captain={false} address={trip.address}
-              days={days} overnight={landsNextDay(trip.plan)} airport={picked.destAirport} busy={busy} onSave={async (b) => {
+              days={days} note={myFlight(f.homeAirport, picked.destAirport, picked.start, picked.end, picked.overnight)} overnight={landsNextDay(trip.plan)} airport={picked.destAirport} busy={busy} onSave={async (b) => {
                 setBusy(true);
                 try { accept((await api<{ trip: GroupView }>(`/api/group-trips/${slug}/travel`, { method: "POST", body: b })).trip); showToast("Saved. Everyone on the trip can see it.", "success"); setBusy(false); return true; }
                 catch (e) { showToast(message(e)); setBusy(false); return false; }
@@ -237,7 +238,7 @@ export default function GroupVote({ slug }: { slug: string }) {
 
         <section id="when" className={css.step}>
           <StepHead n={2} done={!needDates && trip.windows.length > 0} title={trip.windows.length ? "When can you go?" : "Any dates in mind?"} />
-          <p className={css.askNow}>{trip.windows.length ? `Select every date that works. ${captain} makes the final choice.` : `${captain} hasn't set dates yet. Please suggest any that suit you.`}</p>
+          <p className={css.askNow}>{trip.windows.length ? `Select every date that works. Each one runs from the day you leave home to the day you're back. ${captain} makes the final choice.` : `${captain} hasn't set dates yet. Please suggest any that suit you.`}</p>
           <div className={css.whens}>
             {trip.windows.map((w) => <button key={w.id} type="button" aria-pressed={f.canMake[w.id] === true} onClick={() => set({ canMake: { ...Object.fromEntries(trip.windows.map((x) => [x.id, f.canMake[x.id] === true])), [w.id]: f.canMake[w.id] !== true }, unsure: false })}>
               <i>{f.canMake[w.id] === true && <Check size={18} strokeWidth={3.2} aria-hidden="true" />}</i><b>{span(w.start, w.end)}</b><small>{[day(w.start, { weekday: "short" }) + " to " + day(w.end, { weekday: "short" }), w.by && `${w.by}'s idea`, w.yes > 0 && `${w.yes} can go`].filter(Boolean).join(", ")}</small>
@@ -263,7 +264,8 @@ export default function GroupVote({ slug }: { slug: string }) {
           <div className={css.vote}>
             {trip.options.map((o) => {
               const r = f.votes.indexOf(o.id), pic = tripPhoto(o.destSlug, o.courses), fun = funFor(o.destSlug, o.start, o.end).slice(0, 3);
-              const leg = travel(f.homeAirport, o.destAirport, o.airportMin), there = f.homeAirport ? leg.cost : Math.max(0, o.avgCost - o.baseCost);
+              const leg = travel(f.homeAirport, o.destAirport, o.airportMin), there = f.homeAirport ? leg.cost : Math.max(0, o.avgCost - o.baseCost), open = trip.windows.length > 1;
+              const flight = f.homeAirport ? myFlight(f.homeAirport, o.destAirport, o.start, o.end, o.overnight, open) : groupFlight(o.start, o.end, o.overnight, open);
               return (
                 <article key={o.id} className={css.voteCard} data-on={r >= 0}>
                   <div className={css.voteShot}>{pic ? <Pic path={pic.path} alt={pic.name} sizes="(max-width: 600px) 100vw, 520px" /> : <Poster slug={o.destSlug} courses={o.courses} />}{pic && <Emblem slug={o.destSlug} courses={o.courses} />}{r >= 0 && <em>{PLACE[r]} choice</em>}</div>
@@ -271,6 +273,7 @@ export default function GroupVote({ slug }: { slug: string }) {
                     <span><b>{o.destName}</b><br /><span className={css.sm}>{whenText(trip.windows, o.start, o.end)}, {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}</span></span>
                     <span className={css.votePrice}><b>{about(priceFor(o))}</b><br /><span className={css.sm}>{f.homeAirport ? "for you, all in" : "average, all in"}</span></span>
                   </div>
+                  {flight && <p className={css.redeye}><MoonStar size={17} strokeWidth={2.4} aria-hidden="true" />{flight}</p>}
                   <TripTags slug={o.destSlug} max={3} />
                   <details><summary>Courses, prices and things to do</summary>
                     <Rounds courses={o.courses} />
