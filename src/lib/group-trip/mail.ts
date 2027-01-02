@@ -20,8 +20,14 @@ export async function send({ replyCode, look, plain, ...m }: Mail) {
   const replyTo = replyCode && process.env.INBOUND_DOMAIN ? [`quote-${replyCode}@${process.env.INBOUND_DOMAIN}`, OWNER] : OWNER;
   if (process.env.MAIL_OUTBOX) { await appendFile(process.env.MAIL_OUTBOX, JSON.stringify({ ...mail, replyTo }) + "\n"); return; }
   if (!process.env.RESEND_API_KEY) throw new Error("No email key on this server.");
-  const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: "Corey at Tour It <trips@touritgolf.com>", replyTo, ...mail });
-  if (error) throw new Error(error.message);
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  // Resend takes 10 a second, and a big group goes out all at once. Anyone it turns away gets another try.
+  for (let go = 1; ; go++) {
+    const { error } = await resend.emails.send({ from: "Corey at Tour It <trips@touritgolf.com>", replyTo, ...mail });
+    if (!error) return;
+    if (error.name !== "rate_limit_exceeded" || go >= 6) throw new Error(error.message);
+    await new Promise((r) => setTimeout(r, 1000 * go + Math.random() * 900));
+  }
 }
 /** For heads-ups that shouldn't break the thing that triggered them. */
 export const trySend = (m: Mail) => send(m).catch((e) => console.error("[group-trips] email failed", e instanceof Error ? e.message : e));
