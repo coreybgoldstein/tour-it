@@ -370,7 +370,7 @@
 .page .overBudget{margin:6px 0 0;font-size:16px;font-weight:700;color:var(--warm)}
 
 /* The short start, the golfer survey and the captain's replies page. */
-.start{max-width:760px;margin:0 auto;padding-bottom:120px}.startTwo{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.page .startTwo .q+.q{border-top:0}
+.start{max-width:760px;margin:0 auto;padding-bottom:120px}.startTwo{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.startTwo .q:first-child{grid-column:1/-1;padding-bottom:0}.page .startTwo .q+.q{border-top:0}.page .startTwo .q:nth-child(2){padding-bottom:0}
 .around{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;margin-top:18px!important;padding:12px 16px;background:#fff;border-radius:10px}
 .stepper{display:flex;align-items:center;gap:8px;margin-top:14px}.stepper button{display:grid;place-items:center;width:60px;height:60px;background:#fff;border:2px solid #b4c9b6;border-radius:10px}.stepper button:disabled{opacity:.4}.stepper output{min-width:84px;text-align:center;font:800 54px/1 var(--d)}
 .solo{display:block;margin:26px auto 0;min-height:48px}

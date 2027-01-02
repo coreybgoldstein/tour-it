@@ -7,7 +7,7 @@ import { matchTrips, onDates } from "@/lib/group-trip/engine";
 import { TRIPS } from "@/lib/group-trip/types";
 import { combine } from "@/lib/group-trip/survey";
 import { captainSays } from "@/lib/group-trip/messages";
-import { welcomeCaptain, autoTell, captainUpdate, notCaptain } from "@/lib/group-trip/updates";
+import { captainEmail, welcomeCaptain, autoTell, captainUpdate, notCaptain } from "@/lib/group-trip/updates";
 import { askForQuotes, chooseQuote, cleanEmail } from "@/lib/group-trip/quotes";
 import { bookedAct, readBooking } from "@/lib/group-trip/bookedServer";
 import { inboxAct } from "@/lib/group-trip/inbox";
@@ -151,7 +151,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
       if (!email) throw new ApiError(400, "Check that email address.");
       const key = captainKey(req, slug);
       if (!key) throw new ApiError(403, "Open this trip from your captain link first.");
-      ok(await db().from("GroupTrip").update({ contactEmail: email, updatedAt: now() }).eq("id", t.id));
+      await captainEmail(t, email);
       const link = `${req.nextUrl.origin}/plan/${t.slug}#key=${key}`;
       await welcomeCaptain(email, t.slug, link, !!t.crewSize && t.status === "SETUP");
       break;
@@ -159,7 +159,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
     case "again": { // Run it back: a fresh trip with the same people.
       const key = newSecret(), id = newId(), { name, windows } = nextYear(t), slug = newSlug(name), at = now(), crew = await loadGolfers(t.id);
       ok(await db().from("GroupTrip").insert({ id, slug, captainKeyHash: hash(key), name, answers: t.answers, windows, updatedAt: at, captainUserId: t.captainUserId, contactEmail: t.contactEmail }));
-      ok(await db().from("GroupTripGolfer").insert(crew.map((g, i) => ({ id: newId(), tripId: id, name: g.name, homeAirport: g.homeAirport, handicap: g.handicap, isCaptain: g.isCaptain, sortOrder: i, updatedAt: at }))));
+      ok(await db().from("GroupTripGolfer").insert(crew.map((g, i) => ({ id: newId(), tripId: id, name: g.name, homeAirport: g.homeAirport, handicap: g.handicap, isCaptain: g.isCaptain, sortOrder: i, updatedAt: at, ...(g.isCaptain && t.contactEmail ? { email: t.contactEmail, reachBy: "email", reachOkAt: at } : {}) }))));
       const res = NextResponse.json({ slug });
       setCaptain(res, slug, key);
       return res;

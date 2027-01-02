@@ -23,3 +23,6 @@ export const addDays = (iso: string, n: number) => {
 };
 export const nightsBetween = (start: string, end: string) =>
   start && end ? Math.max(1, Math.round((noon(end).getTime() - noon(start).getTime()) / 864e5)) : 3;
+
+/** A quick look before we send it. The server has the final say. */
+export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim());

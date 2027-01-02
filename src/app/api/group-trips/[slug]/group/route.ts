@@ -7,7 +7,7 @@ import { todayIn, voteClosed } from "@/lib/group-trip/deadline";
 import { day, span } from "@/lib/group-trip/format";
 import { cleanSurvey } from "@/lib/group-trip/survey";
 import { SITE } from "@/lib/group-trip/quotes";
-import { tellCaptain } from "@/lib/group-trip/updates";
+import { captainEmail, needEmail, sayHello, tellCaptain } from "@/lib/group-trip/updates";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ slug: string }> };
@@ -24,6 +24,10 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
   const b = await body(req);
   const golfers = await loadGolfers(t.id);
   const mine = myGolfer(req, t.slug, golfers);
+
+  const them = mine ?? golfers.find((x) => x.id === b.golferId);
+  if (them?.isCaptain && !isCaptain(req, t) && !mine) throw new ApiError(403, `${them.name} is the captain. Captains answer from the device they made the trip on.`);
+  const mail = needEmail(t, them, b.email);
 
   // Work out the vote before writing anything.
   const { options } = await loadBallot(t.id);
@@ -46,7 +50,7 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
 
   const answers = {
     homeAirport: cleanHome(b.homeAirport), handicap: cleanHandicap(b.handicap), maxBudget: cleanBudget(b.maxBudget),
-    canMake: cleanCanMake(can, t.windows), answeredAt: now(), updatedAt: now(),
+    canMake: cleanCanMake(can, t.windows), answeredAt: now(), updatedAt: now(), ...mail.row,
     ...(t.crewSize && t.status === "SETUP" && b.survey ? { survey: cleanSurvey(b.survey) } : {}),
   };
 
@@ -74,6 +78,9 @@ export const POST = (req: NextRequest, { params }: Ctx) => handle(async () => {
     secret = newSecret();
     ok(await db().from("GroupTripGolfer").insert({ id, tripId: t.id, name, sortOrder: golfers.length, claimHash: hash(secret), ...answers }));
   }
+
+  if (them?.isCaptain && mail.changed) await captainEmail(t, mail.email);
+  else if (mail.changed) await sayHello(t, mail.email);
 
   if (added.length) {
     ok(await db().from("GroupTrip").update({ windows: t.windows, updatedAt: now() }).eq("id", t.id));

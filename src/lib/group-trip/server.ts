@@ -261,10 +261,10 @@ export async function groupView(req: NextRequest, t: TripRow, meOverride?: strin
     me: me && {
       id: me.id, name: me.name, homeAirport: me.homeAirport, handicap: me.handicap, maxBudget: me.maxBudget,
       canMake: me.canMake ?? {}, answered: !!me.answeredAt, votes: votes.filter((v) => v.golferId === me.id).map((v) => v.optionId),
-      reach: reachView(me), survey: me.survey ?? null,
+      reach: reachView(me), email: me.email ?? (me.isCaptain ? t.contactEmail : null), survey: me.survey ?? null,
     },
     canText: textsReady(), updates: await recentUpdates(t.id),
-    isCaptainDevice: isCaptain(req, t),
+    isCaptainDevice: isCaptain(req, t), captainEmailed: isCaptain(req, t) && !!t.contactEmail,
     booking: await bookingView(t),
     plan, play: await playView(t, o, plan, me?.id ?? null, false), booked, travel: legs, address: tripAddress(t.slug),
   };

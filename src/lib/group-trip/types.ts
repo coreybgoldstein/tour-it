@@ -217,10 +217,10 @@ export type GroupView = {
   options: OptionView[];
   me: {
     id: string; name: string; homeAirport: string | null; handicap: number | null;
-    maxBudget: number | null; canMake: Record<string, boolean>; answered: boolean; votes: string[]; reach: Reach | null; survey: Survey | null;
+    maxBudget: number | null; canMake: Record<string, boolean>; answered: boolean; votes: string[]; reach: Reach | null; /** Only ever sent to its owner. */ email: string | null; survey: Survey | null;
   } | null;
   canText: boolean; updates: TripUpdate[];
-  isCaptainDevice: boolean;
+  isCaptainDevice: boolean; /** We already have the captain's email, so don't ask twice. */ captainEmailed: boolean;
   /** Both only once a trip is locked in. */
   booking: BookingView | null; plan: PlanView | null;
   booked: BookedThing[]; travel: TravelLegView[]; play: PlayView | null;

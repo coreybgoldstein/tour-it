@@ -30,7 +30,33 @@ export async function recentUpdates(tripId: string): Promise<TripUpdate[]> {
   return rows.map((r) => ({ id: r.id, text: r.text, sent: r.sent, at: r.createdAt }));
 }
 
-const forget = (id: string) => db().from("GroupTripGolfer").update({ phone: null, email: null, reachBy: null, reachOkAt: null }).eq("id", id);
+// Turning updates off keeps the email on file, since everyone on a trip gives one. We just stop writing to it.
+const forget = (id: string) => db().from("GroupTripGolfer").update({ phone: null, reachBy: null, reachOkAt: null }).eq("id", id);
+
+/** The captain's email lives on the trip and on their own row. Change one and the other has to follow. */
+export async function captainEmail(t: Pick<TripRow, "id">, email: string) {
+  ok(await db().from("GroupTrip").update({ contactEmail: email, updatedAt: now() }).eq("id", t.id));
+  // Never turns updates back on for a captain who turned them off.
+  ok(await db().from("GroupTripGolfer").update({ reachBy: "email", reachOkAt: now() }).eq("tripId", t.id).eq("isCaptain", true).is("email", null).is("reachBy", null));
+  ok(await db().from("GroupTripGolfer").update({ email, updatedAt: now() }).eq("tripId", t.id).eq("isCaptain", true));
+}
+
+/**
+ * Everyone who answers gives an email, so we can always reach them. Returns what to save on their row.
+ * The first one turns on trip emails. After that we leave their choice alone.
+ */
+export function needEmail(t: Pick<TripRow, "contactEmail">, g: GolferRow | undefined | null, raw: unknown) {
+  const typed = cleanEmail(raw), had = g?.email ?? null, known = had ?? (g?.isCaptain ? t.contactEmail : null);
+  if (!typed && typeof raw === "string" && raw.trim()) throw new ApiError(400, "Please check your email address.");
+  const email = typed ?? known;
+  if (!email) throw new ApiError(400, "Please add your email so we can reach you about the trip.");
+  const changed = email.toLowerCase() !== known?.toLowerCase();
+  if (changed && (g?.reachTries ?? 0) >= MAX_TRIES) throw new ApiError(429, "That's been changed a few times already. Email corey@touritgolf.com and we'll fix it.");
+  return { email, changed, row: email === had ? {} : { email, ...(changed ? { reachTries: (g?.reachTries ?? 0) + 1 } : {}), ...(had || g?.reachBy ? {} : { reachBy: "email" as const, reachOkAt: now() }) } };
+}
+/** Says hello, and proves the address works. A bounce never loses someone's answers. */
+export const sayHello = (t: Pick<TripRow, "slug" | "status">, to: string) => hello(t, to).catch((e) => console.error("[group-trips] hello didn't go out", e instanceof Error ? e.message : e));
+const hello = (t: Pick<TripRow, "slug" | "status">, to: string) => send({ to, subject: "Your golf trip with Tour It", look: { title: "We'll take it from here", over: "Welcome to Tour It", why: "You joined a golf trip on Tour It." }, text: welcomeGolfer(`${SITE()}/t/${t.slug}`, t.status === "LOCKED", t.status === "VOTING") });
 
 /** The trip's own photo and name, so an email feels like their trip. Places we don't have a photo of get our green. */
 async function lookOf(t: { id: string }, title?: string) {
@@ -130,14 +156,16 @@ export async function setReach(t: TripBits & Pick<TripRow, "status">, g: GolferR
   if (b.agree !== true) throw new ApiError(400, text ? "Tick the box so we know it's okay to text you." : "Tick the box so we know it's okay to email you.");
   if (text ? g.reachBy === "text" && g.phone === phone : g.reachBy === "email" && g.email === email) return;
   if ((g.reachTries ?? 0) >= MAX_TRIES) throw new ApiError(429, "That's been changed a few times already. Email corey@touritgolf.com and we'll fix it.");
-  ok(await db().from("GroupTripGolfer").update({ phone, email, reachBy: text ? "text" : "email", reachOkAt: now(), reachTries: (g.reachTries ?? 0) + 1, updatedAt: now() }).eq("id", g.id));
+  ok(await db().from("GroupTripGolfer").update({ phone, ...(email ? { email } : {}), reachBy: text ? "text" : "email", reachOkAt: now(), reachTries: (g.reachTries ?? 0) + 1, updatedAt: now() }).eq("id", g.id));
   // Only our own words here, so nobody can use a sign-up to send their message to a stranger.
   const link = `${SITE()}/t/${t.slug}`;
   try {
     if (phone) await sendText(phone, `Tour It: You're signed up for updates on your golf trip. A few texts per trip. Msg and data rates may apply. Reply STOP to end, HELP for help. ${link}`);
-    else await send({ to: email!, subject: "Your golf trip with Tour It", look: { title: "We'll take it from here", over: "Welcome to Tour It", why: "You signed up for updates on a golf trip." }, text: welcomeGolfer(link, t.status === "LOCKED", t.status === "VOTING") });
+    else await hello(t, email!);
+    if (email && g.isCaptain) await captainEmail(t, email);
   } catch (e) {
-    ok(await forget(g.id));
+    // Back to how it was, so a bad number doesn't cost them their emails.
+    ok(await db().from("GroupTripGolfer").update({ phone: g.phone, email: g.email, reachBy: g.reachBy }).eq("id", g.id));
     if (e instanceof OptedOut) throw new ApiError(409, "That number opted out of our texts before. Text START to the number that texted you, then try again. Or use your email.");
     console.error("[group-trips] welcome didn't go out", e instanceof Error ? e.message : e);
     throw new ApiError(502, text ? "We couldn't text that number. Check it, or use your email." : "We couldn't email that address. Check it and try again.");

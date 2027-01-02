@@ -15,8 +15,8 @@ const pretty = (s: string) => {
 };
 
 /** Phone first, email if they'd rather. Nobody can sign someone else up. */
-export function ReachForm({ id, reach, canText, draft, busy, note, onDraft, onSave }: {
-  id: string; reach: Reach | null; canText: boolean; draft: ReachDraft; busy: boolean; note: string;
+export function ReachForm({ id, reach, canText, draft, busy, note, textOnly, onDraft, onSave }: {
+  id: string; reach: Reach | null; canText: boolean; draft: ReachDraft; busy: boolean; note: string; /** We already have their email. */ textOnly?: boolean;
   onDraft: (d: ReachDraft) => void; onSave: (b: ReachDraft | { by: "off" }) => Promise<boolean>;
 }) {
   const [edit, setEdit] = useState(false);
@@ -41,7 +41,7 @@ export function ReachForm({ id, reach, canText, draft, busy, note, onDraft, onSa
         : <>Yes, Tour It can email me about this trip. I can turn it off here any time. <Link href="/privacy" target="_blank">Privacy</Link>.</>}</span></label>
       <button type="submit" className={css.btn} disabled={busy || !draft.to.trim() || !draft.agree}>{text ? "Text me updates" : "Email me updates"}</button>
       <div className={css.row}>
-        {canText && <button type="button" className={css.link} onClick={() => onDraft(newReach(false).by === draft.by ? newReach(true) : newReach(false))}>{text ? "I'd rather get emails" : "I'd rather get texts"}</button>}
+        {canText && !textOnly && <button type="button" className={css.link} onClick={() => onDraft(newReach(false).by === draft.by ? newReach(true) : newReach(false))}>{text ? "I'd rather get emails" : "I'd rather get texts"}</button>}
         {edit && <button type="button" className={css.link} onClick={() => { setEdit(false); onDraft(newReach(canText)); }}>Never mind</button>}
       </div>
     </form>

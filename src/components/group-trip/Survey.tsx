@@ -17,8 +17,8 @@ const WHERE = ask<"places">("where"), PRIO = ask<"chips">("prio"), LEVEL = ask<"
 const long = (d: string) => day(d, { weekday: "long", month: "long", day: "numeric" });
 
 /** The captain's start. Just enough to send the link. Everyone answers for themselves after that. */
-export function StartForm({ form, change, size, setSize, days, setDays, busy, onStart, onSolo }: {
-  form: Form; change: (f: Form) => void; size: number; setSize: (n: number) => void; days: number; setDays: (n: number) => void; busy: boolean; onStart: () => void; onSolo: () => void;
+export function StartForm({ form, change, email, setEmail, size, setSize, days, setDays, busy, onStart, onSolo }: {
+  form: Form; change: (f: Form) => void; email: string; setEmail: (e: string) => void; size: number; setSize: (n: number) => void; days: number; setDays: (n: number) => void; busy: boolean; onStart: () => void; onSolo: () => void;
 }) {
   const me = form.golfers[0], around = [form.answers.mustPlay, ...(Array.isArray(form.answers.where) ? form.answers.where : [])].filter(Boolean).join(", ");
   const rounds = typeof form.answers.rounds === "number" ? form.answers.rounds : 0;
@@ -29,7 +29,8 @@ export function StartForm({ form, change, size, setSize, days, setDays, busy, on
       {around && <p className={css.around}><span>Planning around <b>{around}</b></span><button type="button" className={css.link} onClick={() => { const a = { ...form.answers }; delete a.mustPlay; delete a.where; change({ ...form, answers: a }); }}>Let the group decide</button></p>}
       <div className={css.startTwo}>
         <div className={css.q}><label className={css.lb} htmlFor="tripName">Trip name</label><input id="tripName" type="text" className={css.in} maxLength={60} placeholder="Spring golf trip" value={form.name} onChange={(e) => change({ ...form, name: e.target.value })} /></div>
-        <div className={css.q}><label className={css.lb} htmlFor="myName">Your name</label><input id="myName" type="text" className={css.in} maxLength={40} autoComplete="given-name" value={me.name} onChange={(e) => change({ ...form, golfers: form.golfers.map((g, i) => (i ? g : { ...g, name: e.target.value })) })} /></div>
+        <div className={css.q}><label className={css.lb} htmlFor="myName">Your name</label><input id="myName" type="text" required className={css.in} maxLength={40} autoComplete="given-name" value={me.name} onChange={(e) => change({ ...form, golfers: form.golfers.map((g, i) => (i ? g : { ...g, name: e.target.value })) })} /></div>
+        <div className={css.q}><label className={css.lb} htmlFor="myEmail">Your email</label><input id="myEmail" type="email" inputMode="email" className={css.in} maxLength={190} autoComplete="email" placeholder="you@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} /><p className={css.hint}>We&apos;ll send your private trip link here. Your group never sees it.</p></div>
       </div>
       <div className={css.q} role="group" aria-label="How many golfers?">
         <h2 className={css.lb}>How many golfers?</h2><p className={css.hint}>Including you. An estimate is fine.</p>
@@ -52,7 +53,7 @@ export function StartForm({ form, change, size, setSize, days, setDays, busy, on
         <div className={css.chips}>{[3, 5, 7, 14].map((n) => <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)}>{day(shiftDay(todayIn(), n), { weekday: "short", month: "short", day: "numeric" })}</button>)}</div>
       </div>
       <button type="button" className={`${css.link} ${css.solo}`} onClick={onSolo}>I know everyone&apos;s details and will answer for the group</button>
-      <div className={css.dock} data-hero="true"><div className={css.dockIn}><p className={css.wideOnly}>Next, you&apos;ll share one link with your group.</p><button type="button" className={css.hero} data-ready="true" disabled={busy} onClick={onStart}>{busy ? "Creating your trip" : "Create the trip"}<ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" /></button></div></div>
+      <div className={css.dock} data-hero="true"><div className={css.dockIn}><p className={css.wideOnly}>Next, you&apos;ll share one link with your group.</p><button type="button" className={css.hero} data-ready="true" disabled={busy} onClick={onStart}>{busy ? "Creating your trip" : "Invite your group"}<ArrowRight size={22} strokeWidth={2.6} aria-hidden="true" /></button></div></div>
     </div>
   );
 }

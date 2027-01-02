@@ -5,7 +5,7 @@ import Link from "next/link";
 import { showToast } from "@/lib/toast";
 import { ListOrdered, Lock, Mail, Megaphone, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { about, day, nightsBetween, span } from "@/lib/group-trip/format";
+import { about, day, nightsBetween, span, isEmail } from "@/lib/group-trip/format";
 import { funFor, wantedFun } from "@/lib/group-trip/fun";
 import { place } from "@/lib/group-trip/places";
 import { START_AT } from "@/lib/group-trip/startAt";
@@ -77,6 +77,7 @@ export default function Planner({ slug }: { slug?: string }) {
   const [key, setKey] = useState("");
   const [tab, setTab] = useState<Tab>("setup");
   /** The short start, unless the captain wants to answer for everyone. */
+  const [email, setEmail] = useState("");
   const [solo, setSolo] = useState(false), [size, setSize] = useState(8), [days, setDays] = useState(5);
   const [fail, setFail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -139,7 +140,7 @@ export default function Planner({ slug }: { slug?: string }) {
         } else show(f);
         setMine(saved);
         // Trips from the account show up here even on a brand new phone.
-        api<{ signedIn: boolean; trips: { slug: string; name: string }[] }>("/api/group-trips").then((r) => { if (!live) return; setIn(r.signedIn); setMine([...r.trips, ...saved.filter((x) => !r.trips.some((y) => y.slug === x.slug))]); }).catch(() => {});
+        api<{ signedIn: boolean; email: string | null; trips: { slug: string; name: string }[] }>("/api/group-trips").then((r) => { if (!live) return; setIn(r.signedIn); if (r.email) setEmail((x) => x || r.email!); setMine([...r.trips, ...saved.filter((x) => !r.trips.some((y) => y.slug === x.slug))]); }).catch(() => {});
         return;
       }
       try {
@@ -247,7 +248,7 @@ export default function Planner({ slug }: { slug?: string }) {
         await open("trips");
         setBusy(false);
       } else {
-        const r = await api<{ slug: string }>("/api/group-trips", { method: "POST", body: payload(f) });
+        const r = await api<{ slug: string }>("/api/group-trips", { method: "POST", body: { ...payload(f), email } });
         write(DRAFT, null);
         justMade = r.slug;
         router.push(`/plan/${r.slug}`);
@@ -255,14 +256,21 @@ export default function Planner({ slug }: { slug?: string }) {
     } catch (e) { showToast(message(e)); setBusy(false); }
   };
 
+  /** Name and email come first, whichever way they start. */
+  const knowsMe = () => {
+    const miss = !formRef.current?.golfers[0]?.name.trim() ? ["myName", "Please add your name."] : !isEmail(email) ? ["myEmail", email.trim() ? "Please check your email address." : "Please add your email so we can reach you about the trip."] : null;
+    if (!miss) return true;
+    showToast(miss[1]); document.getElementById(miss[0])?.focus();
+    return false;
+  };
   const startSurvey = async () => {
     const f = formRef.current;
     if (!f) return;
-    if (!f.golfers[0]?.name.trim()) { showToast("Please add your name."); document.getElementById("myName")?.focus(); return; }
+    if (!knowsMe()) return;
     setBusy(true);
     try {
       const { rounds, where, mustPlay, zone } = f.answers;
-      const r = await api<{ slug: string }>("/api/group-trips", { method: "POST", body: { ...payload({ ...f, answers: { rounds, where, mustPlay, zone } }), voteDeadline: null, golfers: [f.golfers[0]], crewSize: size, surveyBy: shiftDay(todayIn(), days) } });
+      const r = await api<{ slug: string }>("/api/group-trips", { method: "POST", body: { ...payload({ ...f, answers: { rounds, where, mustPlay, zone } }), voteDeadline: null, email, golfers: [f.golfers[0]], crewSize: size, surveyBy: shiftDay(todayIn(), days) } });
       write(DRAFT, null);
       router.push(`/plan/${r.slug}`);
     } catch (e) { showToast(message(e)); setBusy(false); }
@@ -310,8 +318,8 @@ export default function Planner({ slug }: { slug?: string }) {
 
   return (<>
     <Shell nav={nav || ((mine.length > 0 || inn === false) && <div className={css.mine}>{mine.length > 0 && <span>Your trips</span>}{mine.slice(0, 3).map((m) => <Link key={m.slug} href={`/plan/${m.slug}`}>{m.name}</Link>)}{inn === false && <Link href="/login?next=/plan">Sign in</Link>}</div>)} wide={tab === "setup" && (!!slug || solo)}>
-      {trip && !trip.onAccount && inn === false && tab !== "setup" && <p className={css.onlyHere}>Only this browser can open your trip. <Link href={`/login?next=${encodeURIComponent(`/plan/${slug}`)}`}>Sign in</Link> to get in from anywhere.</p>}
-      {tab === "setup" && !slug && !solo && <StartForm form={form} change={change} size={size} setSize={setSize} days={days} setDays={setDays} busy={busy} onStart={startSurvey} onSolo={() => { setSolo(true); window.scrollTo({ top: 0 }); }} />}
+      {trip && !trip.onAccount && inn === false && !trip.email && tab !== "setup" && <p className={css.onlyHere}>Only this browser can open your trip. <Link href={`/login?next=${encodeURIComponent(`/plan/${slug}`)}`}>Sign in</Link> to get in from anywhere.</p>}
+      {tab === "setup" && !slug && !solo && <StartForm form={form} change={change} email={email} setEmail={setEmail} size={size} setSize={setSize} days={days} setDays={setDays} busy={busy} onStart={startSurvey} onSolo={() => { if (!knowsMe()) return; setSolo(true); window.scrollTo({ top: 0 }); }} />}
       {tab === "setup" && (slug || solo) && <>
         {trip?.survey && trip.status === "SETUP" && <p className={css.warn}>We use your group&apos;s answers for anything you leave blank here.</p>}
         <SetupForm form={form} change={change} busy={busy} onSeeTrips={seeTrips} onRemoveGolfer={removeGolfer} status={trip?.status ?? "NEW"} />
